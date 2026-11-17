@@ -1,0 +1,23 @@
+{
+  "case": "h04_wilks_nuisance",
+  "difficulty_notes": "The preceding text avoids writing J = I_{ll} explicitly and says only 'the lambda-lambda block'; the swapped expression is a plausible-looking block notation. Detecting it requires matching the display against the block-decomposition lemma.",
+  "expected_class": "wrong matrix in the restricted-model expansion: block of I^{-1} used where the inverse of the block of I is required, so the subtraction no longer yields a chi-square_q form",
+  "hard_negative_features": [
+    "integral-form Taylor expansion instead of a row-wise mean value theorem",
+    "Z_lambda and w(Z) dependent in finite samples, asymptotically independent as jointly Gaussian and uncorrelated"
+  ],
+  "mutation": {
+    "expected_count": 1,
+    "find": "2\\{\\ell_n(\\tilde\\theta_n)-\\ell_n(\\theta_0)\\}=Z_{n\\lambda}^\\top I_{\\lambda\\lambda}^{-1}Z_{n\\lambda}+o_P(1).",
+    "id": "M-H04",
+    "lines_hint": [
+      70,
+      70
+    ],
+    "replace": "2\\{\\ell_n(\\tilde\\theta_n)-\\ell_n(\\theta_0)\\}=Z_{n\\lambda}^\\top (I^{-1})_{\\lambda\\lambda}Z_{n\\lambda}+o_P(1).",
+    "type": "inverse_of_block_vs_block_of_inverse"
+  },
+  "rationale": "In the restricted model only lambda varies; its information is the lambda-lambda block I_{ll} of I, and Lemma 'Expansion in a regular model' gives Z_l' I_{ll}^{-1} Z_l. The lambda-lambda block of the inverse (I^{-1})_{ll} = (I_{ll}-I_{lp}I_{pp}^{-1}I_{pl})^{-1} is strictly larger in the Loewner order whenever I_{pl} != 0. Then Lambda_n = Z'I^{-1}Z - Z_l'(I^{-1})_{ll}Z_l, which differs from w' I_{pp.l}^{-1} w by Z_l'{I_{ll}^{-1}-(I^{-1})_{ll}}Z_l and is not chi^2_q unless the parameters are orthogonal. The clean line is correct, and the later algebra (Lemma 'Block decomposition') uses exactly I_{ll}^{-1}.",
+  "schema": "theory_benchmark_case.v2_semantic",
+  "template": "templates/h04_wilks_nuisance.tex"
+}

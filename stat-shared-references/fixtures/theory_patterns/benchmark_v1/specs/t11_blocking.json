@@ -1,0 +1,38 @@
+{
+  "case": "t11_blocking",
+  "catching_probes": [
+    "probability_budget"
+  ],
+  "expected": {
+    "clean": {
+      "class": null,
+      "defect": false
+    },
+    "mutated": {
+      "class": "budget_mismatch",
+      "defect": true
+    }
+  },
+  "gold": {
+    "primary": "DEP.MIXING_MARTINGALE_MARKOV",
+    "secondary": [
+      "PROB.CLT.LINDEBERG_LYAPUNOV",
+      "PROB.LLN"
+    ]
+  },
+  "mutation": {
+    "description": "Block-count factor B dropped from the coupling term of the union bound (2B beta(q) replaced by 2 beta(q)); the proof gives B beta(q) per parity.",
+    "expected_count": 1,
+    "find": "\\bigr)+2B\\beta(q).",
+    "id": "M08",
+    "replace": "\\bigr)+2\\beta(q).",
+    "type": "drop_block_count_union_bound"
+  },
+  "probe": "probability_budget",
+  "probe_inputs": {
+    "clean": "probe_inputs/t11_blocking.clean.json",
+    "mutated": "probe_inputs/t11_blocking.mutated.json"
+  },
+  "schema": "theory_benchmark_case.v1",
+  "template": "templates/t11_blocking.tex"
+}

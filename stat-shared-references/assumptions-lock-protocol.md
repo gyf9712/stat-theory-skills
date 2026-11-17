@@ -8,16 +8,15 @@ submission-side analogue of `cited-results-lock-protocol.md` (citations) and
 they get one thin lock artifact rather than schema duplicated into every skill.
 
 This is a **convention + tiny protocol**, not a governance layer. There is no
-`/lock-assumptions` skill. `theory-design` initializes the file; `proof-writer` and
-`proof-repair` append under the rules below; `proofcheck`, `assumption-loadbearing-audit.md`,
+`/lock-assumptions` skill. `theory-design` initializes the file; `proof-repair` (its L4 registry step, through the CLI) appends under the rules below, `proof-writer` only **requests** an addition; `proofcheck`, `assumption-loadbearing-audit.md`,
 and `stat-mock-review` consume and audit it.
 
 ## When to Read
 
 - `theory-design` — before writing the framework's assumption profile (initializes the file).
-- `proof-writer` — before declaring any theorem's assumptions (invoke by ID, do not restate).
+- `proof-writer` — before declaring any theorem's assumptions (invoke by ID, do not restate; **read-only** on this file: a needed new assumption is returned as an `ASSUMPTION_CHANGE_REQUEST` with the premise written `PROPOSED:<issue-id>:<n>`).
 - `proofcheck` — Pass 2A (resolve invoked IDs) and Pass 3 (consistency triage).
-- `proof-repair` — when a repair adds an assumption (L4 Add-Assumption appends a registry row).
+- `proof-repair` — when a repair adds an assumption (L4 Add-Assumption appends a registry row, only after the Phase A exhaustion record and the Assumption-Extension Change Log exist).
 
 ## The Schema
 
@@ -42,19 +41,20 @@ append-only and immutable per entry; usage evolves and lives in the matrix.
   `dependence`, `dimension_regime`). Ties the audit vocabulary together.
 - **Relation to other IDs**: `base` / `strengthens A3 on <axis>` / `variant-of A2` /
   `incompatible-with A5`. The relation is how variants enter without silent restatement.
-- **Introduced by**: `theory-design` / `proof-writer:<theorem>` / `proof-repair:<issue>`.
-- **Status**: `active` / `retired` (retired rows stay for provenance; never deleted).
+- **Introduced by**: `theory-design` / `proof-repair:<issue>` (a `proof-writer` request is recorded as `proof-repair:<issue>` once accepted).
+- **Status**: `active` / `retired`. The registry is an **event log with a rendered table**: a row's content never changes after it is written; `Status` is the one field that changes, by an appended event (`retired`), never by editing the row, and rows are never deleted.
 - **used-by is NOT a registry column** — it is derived from the Invocation Matrix.
 
 ## Update Discipline
 
 - **Read before write.** Before adding an assumption, search the registry for one that
   already says it (possibly under a different short name). If it exists, invoke that ID.
-- **Registry is append-only.** A new assumption is a new row with a new ID. A *variant* of
+- **Registry is append-only (rows immutable; only the appended `Status` event changes the displayed status).** Only the repair/registry CLI step writes it; `proof-writer` and the audit never do. A new assumption is a new row with a new ID. A *variant* of
   an existing assumption is also a new row, with an explicit `Relation to other IDs`
   (`strengthens A3 on tail_condition`), never an edit of the base row.
-- **Matrix is mutable.** A theorem's invoked set can change across revisions; record the
-  change with `Version` and `Supersedes`.
+- **Matrix is mutable by append.** A theorem's invoked set can change across revisions; record the
+  change as a new row with `Version` and `Supersedes`; the older row stays marked superseded (not edited, not deleted), so "one row per site" means one *current* row per theorem.
+- **Location.** `assumptions.lock.md` lives at the paper root. `audit/02_ledgers/assumption_ledger` is a derived audit view of the paper's assumptions and never replaces the registry.
 
 ## Namespace Hygiene (resolves the promotion question)
 
@@ -67,7 +67,7 @@ One namespace for every **real** assumption; proof-internal devices stay local b
   `H_k`, bridge lemmas `B_k`, obligation states `O_k`, notation conveniences. These stay in
   the package and must be **discharged from registry assumptions**, not assumed.
 
-A terminal `PROOF_PACKAGE.md` carries **no local `A_k` declarations**. It states
+A terminal proof package carries **no local `A_k` declarations**. (`proof-strategy.md` "(A1), (A2)" labels mean registry IDs when a lock file exists; without one they are provisional local labels and flagged as such. Never `A_new1`-style names; a proposed assumption is `PROPOSED:<issue-id>:<n>` until registered.) It states
 `Invoked assumptions: A1, A3, A7 from assumptions.lock.md`. A hidden assumption that
 survives as a premise is either promoted to the registry or the package is not
 `PROVABLE AS STATED`.
@@ -101,7 +101,7 @@ a false-authority trap, the same class as certifying proof correctness from a cl
 
 ## Integration with proof-repair
 
-An L4 `Add-Assumption` repair appends a registry row (`Introduced by: proof-repair:<issue>`,
+An L4 `Add-Assumption` repair appends a registry row (through the repair CLI step, not by `proof-writer`) (`Introduced by: proof-repair:<issue>`,
 `Relation` set to the base it strengthens) **and** records the existing Assumption-Extension
 Change Log in `proof-closure-machinery.md`. The two mechanisms merge: the change log is the
 justification (natural weaker variant considered, why it fails), the registry row is the

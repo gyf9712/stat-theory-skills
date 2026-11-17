@@ -1,0 +1,26 @@
+\begin{theorem}[Deviation inequality for beta-mixing sequences by blocking]\label{thm:block}
+Let $(X_t)_{t\ge1}$ be a strictly stationary sequence with $\beta$-mixing coefficients $\beta(q)$, and let
+$f$ satisfy $|f|\le1$. Let $n=2Bq$ with integers $B,q\ge1$ and set $Y_t=f(X_t)-\mathbb Ef(X_1)$. Then for every $\varepsilon\in(0,1)$,
+\[
+P\Bigl(\Bigl|\frac1n\sum_{t=1}^nY_t\Bigr|>\varepsilon\Bigr)\le 4\exp\bigl(-B\varepsilon^2/8\bigr)+2B\beta(q).
+\]
+In particular, if $B\beta(q)\to0$ and $B\to\infty$, then $n^{-1}\sum_tf(X_t)\to\mathbb Ef(X_1)$ in probability.
+A stationary Markov chain with $\beta(q)\le C\rho^q$ for some $\rho<1$ satisfies these requirements with $q\asymp\log n$.
+\end{theorem}
+
+\begin{proof}
+Cut $\{1,\dots,n\}$ into $2B$ consecutive blocks $I_1,\dots,I_{2B}$ of length $q$, and let $Z_j=\sum_{t\in I_j}Y_t$,
+so that $|Z_j|\le 2q$. Split the sum into odd blocks $O=\sum_{j\ \mathrm{odd}}Z_j$ and even blocks $E=\sum_{j\ \mathrm{even}}Z_j$.
+It suffices to bound $P(|O|>n\varepsilon/2)$ and, identically, $P(|E|>n\varepsilon/2)$.
+
+Odd blocks are separated by gaps of length $q$, so Berbee's coupling lemma provides independent blocks
+$(Z^*_j)_{j\ \mathrm{odd}}$ with the same marginals as $(Z_j)$ such that each block is replaced with probability at most $\beta(q)$.
+A union bound over the $B$ odd blocks gives $P(\exists j:\ Z_j\ne Z^*_j)\le B\beta(q)$.
+For the independent variables, each in $[-2q,2q]$ with mean zero, Hoeffding's inequality with deviation $s=n\varepsilon/2=Bq\varepsilon$ gives
+\[
+P\Bigl(\Bigl|\sum_{j\ \mathrm{odd}}Z^*_j\Bigr|>s\Bigr)\le2\exp\Bigl(-\frac{2s^2}{B(4q)^2}\Bigr)=2\exp\bigl(-B\varepsilon^2/8\bigr).
+\]
+Therefore $P(|O|>n\varepsilon/2)\le2\exp(-B\varepsilon^2/8)+B\beta(q)$. The same bound holds for $E$.
+Adding the two parities yields the inequality in the theorem. For the consequence, the right-hand side tends to zero for each fixed
+$\varepsilon$ when $B\to\infty$ and $B\beta(q)\to0$. For the Markov chain, choosing $q\ge-2\log n/\log\rho$ gives $B\beta(q)\le n\,C\rho^q\to0$, while $B=n/(2q)\to\infty$.
+\end{proof}

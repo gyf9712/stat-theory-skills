@@ -1,0 +1,81 @@
+\begin{theorem}[Variance and asymptotic normality of a second-order U-statistic]\label{thm:ustat}
+Let $X_1,X_2,\dots$ be i.i.d.\ and $h$ a symmetric kernel with $\mathbb Eh(X_1,X_2)^2<\infty$.
+Put $\theta=\mathbb Eh(X_1,X_2)$,
+$h_1(x)=\mathbb E h(x,X_2)-\theta$, $\zeta_1=\operatorname{Var}h_1(X_1)$, $\zeta_2=\operatorname{Var}h(X_1,X_2)$, and
+$U_n=\binom n2^{-1}\sum_{i<j}h(X_i,X_j)$, $\hat U_n=\theta+\frac2n\sum_{i\le n}h_1(X_i)$.
+Then for $n\ge2$:
+
+\smallskip
+\noindent(a) $\operatorname{Var}U_n=\dfrac{4(n-2)\zeta_1+2\zeta_2}{n(n-1)}$;
+
+\noindent(b) $\mathbb E(U_n-\hat U_n)^2=\dfrac{2(\zeta_2-2\zeta_1)}{n(n-1)}$;
+
+\noindent(c) if $\zeta_1>0$ then $\sqrt n(U_n-\theta)\Rightarrow N(0,4\zeta_1)$.
+\end{theorem}
+
+\begin{lemma}[Hoeffding decomposition]\label{lem:hoeff}
+Let $h_2(x,y)=h(x,y)-\theta-h_1(x)-h_1(y)$.
+Then $h_2$ is symmetric, square integrable, $\mathbb E[h_2(x,X_2)]=0$ for $P$-almost every $x$, $\mathbb Eh_2(X_1,X_2)^2=\zeta_2-2\zeta_1$, and
+\[
+U_n-\theta=\frac2n\sum_{i\le n}h_1(X_i)+R_n,\qquad R_n=\binom n2^{-1}\sum_{i<j}h_2(X_i,X_j).
+\]
+\end{lemma}
+\begin{proof}
+Each index $i$ belongs to $n-1$ pairs, so $\binom n2^{-1}\sum_{i<j}\{h_1(X_i)+h_1(X_j)\}=\binom n2^{-1}(n-1)\sum_ih_1(X_i)=\frac2n\sum_ih_1(X_i)$, which gives the decomposition.
+Since $\mathbb Eh(x,X_2)=\theta+h_1(x)$ and $\mathbb Eh_1(X_2)=0$, we get $\mathbb E h_2(x,X_2)=0$.
+Square integrability follows from $h\in L^2$ and $h_1\in L^2$ (Jensen).
+Finally $\zeta_2=\operatorname{Var}\{h_1(X_1)+h_1(X_2)+h_2(X_1,X_2)\}$.
+The variables $h_1(X_1),h_1(X_2)$ are independent with variance $\zeta_1$, and $h_2(X_1,X_2)$ is uncorrelated with each of them
+because $\mathbb E[h_2(X_1,X_2)\mid X_1]=0=\mathbb E[h_2(X_1,X_2)\mid X_2]$.
+Hence $\zeta_2=2\zeta_1+\mathbb Eh_2^2$.
+\end{proof}
+
+\begin{lemma}[Orthogonality]\label{lem:orth}
+(i) For $k\le n$ and $i<j$, $\mathbb E[h_1(X_k)h_2(X_i,X_j)]=0$.
+(ii) For distinct pairs $\{i,j\}\ne\{k,l\}$, $\mathbb E[h_2(X_i,X_j)h_2(X_k,X_l)]=0$.
+\end{lemma}
+\begin{proof}
+(i) If $k\notin\{i,j\}$, the factors are independent and $\mathbb Eh_2=0$.
+If $k=i$, condition on $X_i$: $\mathbb E[h_1(X_i)\mathbb E[h_2(X_i,X_j)\mid X_i]]=0$; the case $k=j$ is symmetric.
+(ii) If the pairs are disjoint, the factors are independent with mean zero.
+If they share exactly one index, say $i$, then $h_2(X_i,X_j)$ and $h_2(X_i,X_l)$ are not independent,
+but they are conditionally independent given $X_i$, because $X_j$ and $X_l$ are independent of each other and of $X_i$.
+Therefore
+\[
+\mathbb E[h_2(X_i,X_j)h_2(X_i,X_l)]=\mathbb E\bigl[\mathbb E[h_2(X_i,X_j)\mid X_i]\,\mathbb E[h_2(X_i,X_l)\mid X_i]\bigr]=0.
+\]
+All expectations exist by the Cauchy--Schwarz inequality and $\mathbb Eh_2^2<\infty$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ustat}]
+By Lemma~\ref{lem:hoeff}, $U_n-\hat U_n=R_n$.
+By Lemma~\ref{lem:orth}(ii) the $\binom n2$ summands of $R_n$ are pairwise uncorrelated, so
+\[
+\mathbb ER_n^2=\binom n2^{-2}\binom n2\,\mathbb Eh_2^2=\frac{2(\zeta_2-2\zeta_1)}{n(n-1)},
+\]
+which is (b).
+By Lemma~\ref{lem:orth}(i), the linear part $\frac2n\sum_ih_1(X_i)$ and $R_n$ are uncorrelated, and the linear part has variance $4\zeta_1/n$ by independence.
+Hence
+\[
+\operatorname{Var}U_n=\frac{4\zeta_1}n+\frac{2(\zeta_2-2\zeta_1)}{n(n-1)}=\frac{4(n-1)\zeta_1-4\zeta_1+2\zeta_2}{n(n-1)}=\frac{4(n-2)\zeta_1+2\zeta_2}{n(n-1)},
+\]
+which is (a).
+For (c), $\zeta_1\le\zeta_2<\infty$, so the central limit theorem gives $\sqrt n(\hat U_n-\theta)=2n^{-1/2}\sum_ih_1(X_i)\Rightarrow N(0,4\zeta_1)$.
+Moreover $\mathbb E\{\sqrt nR_n\}^2=2(\zeta_2-2\zeta_1)/(n-1)\to0$, so $\sqrt nR_n\to0$ in $L^2$ and hence in probability, and Slutsky's lemma gives (c).
+\end{proof}
+
+\begin{remark}
+Part (b) shows $\zeta_2\ge2\zeta_1$, and the bound is informative at every $n$: the Hajek projection error is of order $n^{-2}$ in mean square, against the leading variance of order $n^{-1}$.
+The assumption $\zeta_1>0$ is used only to make the limit in (c) non-degenerate; (a) and (b) hold without it.
+\end{remark}
+
+\begin{corollary}[Sample variance]\label{cor:var}
+Let $h(x,y)=(x-y)^2/2$ and $\mathbb EX_1^4<\infty$, with $\mu=\mathbb EX_1$, $\sigma^2=\operatorname{Var}X_1$ and $\mu_4=\mathbb E(X_1-\mu)^4>\sigma^4$.
+Then $U_n$ is the unbiased sample variance $s_n^2$ and $\sqrt n(s_n^2-\sigma^2)\Rightarrow N(0,\mu_4-\sigma^4)$.
+\end{corollary}
+\begin{proof}
+$\mathbb Eh^2<\infty$ is equivalent to $\mathbb EX_1^4<\infty$ and $\theta=\sigma^2$.
+Since $\mathbb Eh(x,X_2)=\{(x-\mu)^2+\sigma^2\}/2$, we have $h_1(x)=\{(x-\mu)^2-\sigma^2\}/2$,
+so $\zeta_1=\operatorname{Var}\{(X_1-\mu)^2\}/4=(\mu_4-\sigma^4)/4>0$ and $4\zeta_1=\mu_4-\sigma^4$.
+Apply Theorem~\ref{thm:ustat}(c).
+\end{proof}

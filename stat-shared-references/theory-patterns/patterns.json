@@ -1,0 +1,4661 @@
+{
+  "schema_version": 1,
+  "patterns": [
+    {
+      "id": "CORE.QUANTIFIER_SCOPE",
+      "version": 1,
+      "module": "core",
+      "title": "Quantifier order, uniformity and constant dependence",
+      "stage_ids": [
+        "L00_CONTRACT",
+        "L23_MODE_QUANTIFIER",
+        "X_SCALE"
+      ],
+      "triggers": {
+        "keywords": [
+          "for all",
+          "for every",
+          "for each",
+          "for any",
+          "there exists",
+          "there is a constant",
+          "uniformly",
+          "uniform over",
+          "such that",
+          "with probability at least",
+          "holds for all n",
+          "for all sufficiently large",
+          "constant depends",
+          "does not depend on",
+          "depends only on"
+        ],
+        "latex_features": [
+          "\\forall",
+          "\\exists",
+          "\\sup_",
+          "\\inf_",
+          "\\limsup",
+          "\\liminf",
+          "\\sup\\limits"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "SCOPE_ORDER",
+          "theorem_family": "quantifier order and uniformity of a stated conclusion",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "The statement fixes the order of every quantifier over parameters, sample size, tolerance and probability event, and the proof proves the same order.",
+                  "use_point_required": true,
+                  "probe": "quantifier_diff"
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "Every 'uniformly over' set is named and the proof's constants are shown to be free of anything outside the declared dependence list.",
+                  "use_point_required": true,
+                  "probe": "quantifier_diff"
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "The probability level (for each epsilon vs simultaneously; for each n vs for all n) in the proof matches the one in the statement.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "EXISTS_FORALL_SWAP",
+          "description": "An existential quantifier is moved past a universal one (a constant or event chosen after the parameter, used as if chosen before).",
+          "category": "QUANTIFIER_ORDER",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "FIXED_PARAMETER_AS_UNIFORM",
+          "description": "A convergence or bound proved at each fixed parameter is stated or used uniformly over a parameter set.",
+          "category": "NONUNIFORM_CONVERGENCE",
+          "axis_a_candidates": [
+            "OVERSTATED",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "HIDDEN_CONSTANT_DEPENDENCE",
+          "description": "A constant silently depends on n, p, the parameter or the data.",
+          "category": "CONSTANT_DEPENDENCE",
+          "axis_a_candidates": [
+            "UNJUSTIFIED",
+            "UNCLEAR"
+          ]
+        },
+        {
+          "id": "AS_VS_IN_PROBABILITY_ORDER",
+          "description": "'For every omega and all n' versus 'for each n with probability tending to 1' are interchanged.",
+          "category": "STOCHASTIC_MODE_CONFUSION",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "PROOF_COVERS_SMALLER_SCOPE",
+          "description": "The proof establishes a conclusion over a smaller parameter set or weaker quantifier pattern than the statement claims.",
+          "category": "SCOPE_OVERCLAIM",
+          "axis_a_candidates": [
+            "OVERSTATED"
+          ]
+        }
+      ],
+      "probes": [
+        "quantifier_diff"
+      ],
+      "impact_questions": [
+        "Does the corrected quantifier order still support the downstream use of this result?",
+        "Which later steps need the uniform version rather than the pointwise one?"
+      ],
+      "references": [
+        {
+          "file": "modules/core.md",
+          "anchor": "CORE.QUANTIFIER_SCOPE"
+        }
+      ]
+    },
+    {
+      "id": "CORE.DOMAIN_BOUNDARY",
+      "version": 1,
+      "module": "core",
+      "title": "Parameter-space endpoints, degenerate laws and domain of every expression",
+      "stage_ids": [
+        "L10_DOMAIN",
+        "L11_DEFINEDNESS",
+        "X_BOUNDARY"
+      ],
+      "triggers": {
+        "keywords": [
+          "denominator",
+          "nondegenerate",
+          "non-degenerate",
+          "degenerate",
+          "positive definite",
+          "invertible",
+          "boundary",
+          "interior",
+          "endpoint",
+          "square root",
+          "variance is positive",
+          "strictly positive",
+          "half-open",
+          "open interval",
+          "closed interval",
+          "mixture weight",
+          "zero variance",
+          "log of",
+          "inverse of",
+          "empty set",
+          "maximum over",
+          "minimum over"
+        ],
+        "latex_features": [
+          "^{-1}",
+          "\\in[0,1]",
+          "\\in(0,1)",
+          "\\in[0,1)",
+          "\\in(0,1]",
+          "\\neq0",
+          "\\ne0",
+          ">0",
+          "\\min",
+          "\\max",
+          "\\arg\\max",
+          "\\arg\\min"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "ENDPOINT_DEGENERACY",
+          "theorem_family": "definedness at endpoints and degenerate cases",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "The parameter space is stated with its endpoints (open, closed or half-open) and the statement holds on all of it, or the excluded points are named.",
+                  "use_point_required": true,
+                  "probe": "boundary_scan"
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "Every denominator, logarithm, root, inverse and normalisation is nonzero or in its domain at every admitted parameter value, including endpoints.",
+                  "use_point_required": true,
+                  "probe": "boundary_scan"
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "Degenerate laws (zero variance, point masses, empty index sets, weights equal to 0 or 1) are excluded by an assumption or handled by a separate case.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H4",
+                  "text": "Strict and non-strict inequalities are consistent between the assumption, the statement and the proof.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "DIVISION_BY_ZERO_AT_ENDPOINT",
+          "description": "An expression is divided by, or has a log or root of, a quantity that vanishes at an admitted endpoint.",
+          "category": "DOMAIN_AMBIGUITY",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "CLOSED_FOR_HALF_OPEN",
+          "description": "An interval is closed in the statement but the proof needs it half-open (or the reverse), so an endpoint case is unproved.",
+          "category": "DOMAIN_AMBIGUITY",
+          "axis_a_candidates": [
+            "UNJUSTIFIED",
+            "OVERSTATED"
+          ]
+        },
+        {
+          "id": "ZERO_VARIANCE_STUDENTIZED",
+          "description": "A statistic is studentized by an estimate that can be zero, or the limit variance can be zero.",
+          "category": "DOMAIN_AMBIGUITY",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "EMPTY_SET_EXTREMUM",
+          "description": "A max, min, sup or argmax is taken over a set that can be empty or whose extremum is not attained.",
+          "category": "CASE_INCOMPLETE",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "ROOT_OF_SIGNED_QUANTITY",
+          "description": "A square root or fractional power is applied to a quantity not shown to be nonnegative.",
+          "category": "DOMAIN_AMBIGUITY",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "boundary_scan"
+      ],
+      "impact_questions": [
+        "Is the excluded or degenerate case reachable in the intended application of the theorem?",
+        "Does a boundary failure change the limit distribution or only the proof route?"
+      ],
+      "references": [
+        {
+          "file": "modules/core.md",
+          "anchor": "CORE.DOMAIN_BOUNDARY"
+        }
+      ]
+    },
+    {
+      "id": "CORE.THEOREM_USEPOINT",
+      "version": 1,
+      "module": "core",
+      "title": "Hypotheses of a cited theorem verified at the point of use",
+      "stage_ids": [
+        "L20_USEPOINT",
+        "L13_EXTERNAL_INPUTS"
+      ],
+      "triggers": {
+        "keywords": [
+          "by theorem",
+          "by lemma",
+          "by proposition",
+          "by corollary",
+          "follows from",
+          "apply",
+          "applying",
+          "invoke",
+          "standard result",
+          "well known",
+          "well-known",
+          "by assumption",
+          "cf.",
+          "by the",
+          "by (",
+          "invoking",
+          "it follows from",
+          "in view of",
+          "cauchy schwarz",
+          "holder",
+          "jensen",
+          "markov's inequality",
+          "chebyshev",
+          "fatou",
+          "vitali",
+          "slutsky",
+          "mean value theorem",
+          "taylor",
+          "hoeffding's inequality",
+          "bernstein's inequality",
+          "tower property"
+        ],
+        "latex_features": [
+          "\\cite",
+          "\\citep",
+          "\\citet",
+          "\\ref{thm",
+          "\\ref{lem",
+          "\\ref{prop",
+          "\\ref{cor",
+          "\\cref",
+          "\\eqref",
+          "\\ref{"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "CITED_THEOREM_APPLICATION",
+          "theorem_family": "a cited or earlier theorem applied to the objects of this proof",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "The exact version of the cited result is identified (statement, not only a name), and the version used matches its source.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "Each hypothesis of that version is verified for the actual objects of this proof (sample, parameter, function class), not for the source setting.",
+                  "use_point_required": true,
+                  "probe": "usepoint_matrix"
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "The conclusion used is no stronger than the conclusion given (mode of convergence, uniformity, rate, constants).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H4",
+                  "text": "No hypothesis is discharged only by a later step that itself uses the result.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "HYPOTHESIS_NOT_CHECKED",
+          "description": "A hypothesis of the cited theorem is neither assumed nor derived at the use point.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "WRONG_VERSION",
+          "description": "The cited theorem is stated with different hypotheses or conclusion than the way it is used.",
+          "category": "CITATION_MISMATCH",
+          "axis_a_candidates": [
+            "UNJUSTIFIED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "CONCLUSION_STRONGER_THAN_THEOREM",
+          "description": "The step uses a uniform, a.s. or rate conclusion the theorem does not give.",
+          "category": "SCOPE_OVERCLAIM",
+          "axis_a_candidates": [
+            "OVERSTATED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "CIRCULAR_USE",
+          "description": "A hypothesis is verified only through the result being proved.",
+          "category": "CIRCULAR_DEPENDENCY",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "SAME_NAME_DIFFERENT_RESULT",
+          "description": "A result carrying a standard name is applied although the cited statement is a different theorem.",
+          "category": "CITATION_MISMATCH",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "usepoint_matrix"
+      ],
+      "impact_questions": [
+        "If an unmet hypothesis is repaired by an added assumption, which results inherit it?",
+        "Is the cited theorem itself true, so that only the use step is faulty?"
+      ],
+      "references": [
+        {
+          "file": "modules/core.md",
+          "anchor": "CORE.THEOREM_USEPOINT"
+        }
+      ]
+    },
+    {
+      "id": "PROB.CONVERGENCE_MODES_UI",
+      "version": 1,
+      "module": "probability",
+      "title": "Modes of convergence, uniform integrability and domination",
+      "stage_ids": [
+        "L23_MODE_QUANTIFIER",
+        "L21_EXCHANGE",
+        "L20_USEPOINT"
+      ],
+      "triggers": {
+        "keywords": [
+          "in probability",
+          "almost surely",
+          "a.s.",
+          "in distribution",
+          "weakly",
+          "converges weakly",
+          "in l1",
+          "in l2",
+          "mean square",
+          "uniformly integrable",
+          "uniform integrability",
+          "dominated convergence",
+          "dominated by",
+          "convergence of expectations",
+          "converges in mean",
+          "vitali",
+          "subsequence",
+          "mode of convergence",
+          "modes of convergence",
+          "convergence in probability",
+          "convergence in distribution",
+          "convergence almost surely",
+          "converges in probability",
+          "converges almost surely"
+        ],
+        "latex_features": [
+          "\\xrightarrow{p}",
+          "\\xrightarrow{d}",
+          "\\xrightarrow{a.s.}",
+          "\\xrightarrow{as}",
+          "\\xrightarrow{l^",
+          "\\to_p",
+          "\\to_d",
+          "\\overset{p}",
+          "\\overset{d}",
+          "\\stackrel{p}",
+          "\\stackrel{d}",
+          "\\rightsquigarrow",
+          "\\mathbb{E}",
+          "\\lim_{n",
+          "\\Rightarrow"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "MODE_HIERARCHY",
+          "theorem_family": "valid implications between modes of convergence",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "Each convergence statement names its mode (a.s., in probability, L^p, in distribution), and the mode used in the next step equals or is implied by the one proved.",
+                  "use_point_required": true,
+                  "probe": "convergence_modes"
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "Only valid implications are used: a.s. or L^p implies in probability, in probability implies in distribution, in distribution implies in probability only for a constant limit, in probability implies a.s. only along a subsequence.",
+                  "use_point_required": true,
+                  "probe": "convergence_modes"
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "Joint convergence of a pair is not inferred from marginal convergence unless one limit is constant or independence is established.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "EXPECTATION_CONVERGENCE",
+          "theorem_family": "convergence of expectations or L1 convergence from convergence in probability",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "X_n converges to X in probability (or a.s.).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "The family {X_n} is uniformly integrable: lim_{M->inf} sup_n E[|X_n| 1{|X_n|>M}] = 0 (for instance sup_n E|X_n|^{1+delta} < infinity).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "The conclusion claimed is E|X_n - X| -> 0 or E X_n -> E X.",
+                  "use_point_required": false
+                }
+              ]
+            },
+            {
+              "set_id": "S3",
+              "all_of": [
+                {
+                  "id": "S3.H1",
+                  "text": "X_n converges to X a.s. or in probability.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H2",
+                  "text": "There is a single integrable Y, not depending on n, with |X_n| <= Y a.s. for all n.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H3",
+                  "text": "The conclusion claimed is E|X_n - X| -> 0 or E X_n -> E X.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "DISTRIBUTION_USED_AS_PROBABILITY",
+          "description": "Convergence in distribution is used as convergence in probability for a non-degenerate limit.",
+          "category": "STOCHASTIC_MODE_CONFUSION",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "EXPECTATION_WITHOUT_UI",
+          "description": "Expectation or moment convergence is deduced from convergence in probability without uniform integrability or domination.",
+          "category": "INTEGRABILITY_GAP",
+          "axis_a_candidates": [
+            "UNJUSTIFIED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "MARGINAL_AS_JOINT",
+          "description": "Joint convergence is deduced from marginal convergence in distribution.",
+          "category": "STOCHASTIC_MODE_CONFUSION",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "PROBABILITY_TO_AS",
+          "description": "Almost sure convergence is claimed from convergence in probability without a subsequence or summable tail bound.",
+          "category": "STOCHASTIC_MODE_CONFUSION",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "DOMINATION_DEPENDS_ON_N",
+          "description": "The dominating function in dominated convergence depends on n.",
+          "category": "MISSING_DOMINATION",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "BOUNDED_MOMENT_AS_UI",
+          "description": "A bounded first moment is taken to imply uniform integrability.",
+          "category": "INTEGRABILITY_GAP",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "convergence_modes"
+      ],
+      "impact_questions": [
+        "Is the weaker mode enough for the later step that consumes it?",
+        "Does an added uniform-integrability assumption restrict the stated model class?"
+      ],
+      "references": [
+        {
+          "file": "modules/probability.md",
+          "anchor": "PROB.CONVERGENCE_MODES_UI"
+        }
+      ]
+    },
+    {
+      "id": "PROB.LLN",
+      "version": 1,
+      "module": "probability",
+      "title": "Weak and strong laws of large numbers",
+      "stage_ids": [
+        "L30_CONSISTENCY",
+        "L21_EXCHANGE"
+      ],
+      "triggers": {
+        "keywords": [
+          "law of large numbers",
+          "strong law",
+          "weak law",
+          "sample mean converges",
+          "sample average converges",
+          "converges almost surely to the mean",
+          "converges to the mean",
+          "consistent for the mean",
+          "kolmogorov",
+          "khinchin",
+          "ergodic theorem",
+          "empirical mean",
+          "consistency of the sample mean",
+          "laws of large numbers",
+          "sample mean",
+          "sample average",
+          "time average",
+          "averages converge",
+          "stationary ergodic"
+        ],
+        "latex_features": [
+          "\\frac{1}{n}\\sum_{i=1}^n",
+          "\\frac1n\\sum_{i=1}^{n}",
+          "\\xrightarrow{a.s.}",
+          "\\xrightarrow{p}",
+          "\\to_{a.s.}",
+          "\\bar{X}_n\\to",
+          "\\bar{X}_n\\xrightarrow{p}",
+          "\\bar{X}_n\\xrightarrow{a.s.}",
+          "\\frac{1}{n}\\sum",
+          "\\frac1n\\sum",
+          "n^{-1}\\sum"
+        ],
+        "negative_signals": [
+          "asymptotically normal",
+          "limiting distribution"
+        ]
+      },
+      "variants": [
+        {
+          "variant_id": "WEAK_LLN",
+          "theorem_family": "convergence in probability of averages",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "X_i are iid with E|X_1| < infinity (Khinchin).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "The conclusion is mean(X) -> E X_1 in probability, not almost surely.",
+                  "use_point_required": false
+                }
+              ]
+            },
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "X_i are pairwise uncorrelated with finite variances and n^{-2} sum_{i<=n} Var(X_i) -> 0 (Chebyshev).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "The conclusion is mean(X_i - E X_i) -> 0 in probability.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "STRONG_LLN",
+          "theorem_family": "almost sure convergence of averages",
+          "hypothesis_sets": [
+            {
+              "set_id": "S3",
+              "all_of": [
+                {
+                  "id": "S3.H1",
+                  "text": "X_i are iid with E|X_1| < infinity (Kolmogorov's SLLN), all on one probability space as an infinite sequence.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H2",
+                  "text": "The conclusion is a.s. convergence of the running mean to E X_1.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "SLLN_FROM_WEAK_CONDITIONS",
+          "description": "An almost sure conclusion is drawn from a result giving only convergence in probability (pairwise uncorrelated, no summable tail bound).",
+          "category": "STOCHASTIC_MODE_CONFUSION",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "INFINITE_MEAN",
+          "description": "The law is applied to a heavy-tailed law without a finite first moment (Cauchy).",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "TRIANGULAR_ARRAY_AS_SEQUENCE",
+          "description": "A strong law for a fixed sequence is applied to a triangular array whose law changes with n.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "DEPENDENCE_WITHOUT_ERGODICITY",
+          "description": "Averages of dependent data are asserted to converge with no mixing or ergodicity assumption.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "POINTWISE_AS_UNIFORM_LLN",
+          "description": "A pointwise-in-theta law is used as a uniform law over a parameter set.",
+          "category": "NONUNIFORM_CONVERGENCE",
+          "axis_a_candidates": [
+            "UNJUSTIFIED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "RANDOM_SAMPLE_SIZE",
+          "description": "The sample size is random or data-dependent and the law is applied at a fixed n.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "convergence_modes",
+        "quantifier_diff"
+      ],
+      "impact_questions": [
+        "Is convergence in probability enough for the consistency step that uses this law?",
+        "Does a uniform law over a parameter set follow from a separate argument?"
+      ],
+      "references": [
+        {
+          "file": "modules/probability.md",
+          "anchor": "PROB.LLN"
+        }
+      ]
+    },
+    {
+      "id": "PROB.CLT.LINDEBERG_LYAPUNOV",
+      "version": 1,
+      "module": "probability",
+      "title": "Central limit theorems: iid, Lindeberg-Feller, Lyapunov",
+      "stage_ids": [
+        "L50_LIMIT_LAW",
+        "L23_MODE_QUANTIFIER"
+      ],
+      "triggers": {
+        "keywords": [
+          "central limit theorem",
+          "clt",
+          "asymptotically normal",
+          "asymptotic normality",
+          "lindeberg",
+          "lyapunov",
+          "triangular array",
+          "limiting normal",
+          "converges in distribution to a normal",
+          "gaussian limit",
+          "normal approximation",
+          "berry-esseen",
+          "sqrt(n)",
+          "root-n",
+          "central limit",
+          "martingale clt",
+          "functional clt",
+          "limit distribution",
+          "asymptotically gaussian"
+        ],
+        "latex_features": [
+          "\\sqrt{n}",
+          "\\mathcal{N}(0",
+          "\\mathrm{N}(0",
+          "\\xrightarrow{d}",
+          "\\to_d",
+          "\\rightsquigarrow",
+          "\\sigma^2",
+          "\\mathbb{1}\\{|",
+          "\\Rightarrow N(0",
+          "\\to N(0",
+          "\\xrightarrow{d}N(0",
+          "\\sqrt{n}(\\bar{X}"
+        ],
+        "negative_signals": [
+          "law of large numbers"
+        ]
+      },
+      "variants": [
+        {
+          "variant_id": "IID_CLT",
+          "theorem_family": "classical CLT for iid summands",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "X_i are iid with finite variance 0 < sigma^2 < infinity.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "The normalisation is sqrt(n)(mean - mu)/sigma with sigma > 0 fixed, and the conclusion is convergence in distribution to N(0,1), pointwise in the law.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "LINDEBERG_FELLER",
+          "theorem_family": "triangular arrays under Lindeberg's condition",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "Rows (X_{n,i})_{i<=k_n} are independent with mean zero and s_n^2 = sum_i Var(X_{n,i}) > 0.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "Lindeberg: for every eps > 0, s_n^{-2} sum_i E[X_{n,i}^2 1{|X_{n,i}| > eps s_n}] -> 0.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "The normalisation is by s_n and the conclusion is sum_i X_{n,i}/s_n -> N(0,1) in distribution.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "LYAPUNOV",
+          "theorem_family": "triangular arrays under a Lyapunov moment condition",
+          "hypothesis_sets": [
+            {
+              "set_id": "S3",
+              "all_of": [
+                {
+                  "id": "S3.H1",
+                  "text": "Rows are independent with mean zero, s_n^2 > 0, and finite (2+delta)-th moments.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H2",
+                  "text": "Lyapunov: s_n^{-(2+delta)} sum_i E|X_{n,i}|^{2+delta} -> 0 for some delta > 0 (this implies Lindeberg).",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "ZERO_OR_VANISHING_VARIANCE",
+          "description": "The normalising variance can be zero or tends to zero along the sequence but the limit is stated as N(0,1).",
+          "category": "DOMAIN_AMBIGUITY",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "FIXED_PARAMETER_CLT_UNIFORM",
+          "description": "A CLT proved at a fixed law is used uniformly over a family of laws or over local sequences.",
+          "category": "NONUNIFORM_CONVERGENCE",
+          "axis_a_candidates": [
+            "OVERSTATED",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "INFINITE_VARIANCE",
+          "description": "A CLT with sqrt(n) scaling is applied to summands without finite variance.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "DEPENDENT_SUMMANDS_AS_INDEPENDENT",
+          "description": "The iid or independent-row CLT is applied to dependent or overlapping summands.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "LINDEBERG_NOT_VERIFIED",
+          "description": "Lindeberg or Lyapunov is cited without a computation for the actual array.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "RANDOM_NORMALISATION",
+          "description": "The normaliser is random (studentization) and Slutsky is not invoked with a consistency proof of the normaliser.",
+          "category": "MISSING_DERIVATION",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "convergence_modes",
+        "boundary_scan"
+      ],
+      "impact_questions": [
+        "Does the limit law enter a variance estimator or interval downstream?",
+        "Is uniformity over a model class required by the final claim?"
+      ],
+      "references": [
+        {
+          "file": "modules/probability.md",
+          "anchor": "PROB.CLT.LINDEBERG_LYAPUNOV"
+        }
+      ]
+    },
+    {
+      "id": "PROB.CMT_SLUTSKY_DELTA",
+      "version": 1,
+      "module": "probability",
+      "title": "Continuous mapping, Slutsky and the delta method",
+      "stage_ids": [
+        "L50_LIMIT_LAW",
+        "L60_VARIANCE_INTERVAL",
+        "L23_MODE_QUANTIFIER"
+      ],
+      "triggers": {
+        "keywords": [
+          "continuous mapping",
+          "slutsky",
+          "delta method",
+          "delta-method",
+          "studentized",
+          "studentised",
+          "plug-in",
+          "consistent variance estimator",
+          "converges in probability to a constant",
+          "variance stabilizing",
+          "variance stabilising",
+          "nonlinear function of",
+          "differentiable function of the",
+          "cramer-wold",
+          "cramer wold",
+          "slutsky's lemma",
+          "mean value theorem",
+          "continuously differentiable",
+          "smooth function of",
+          "functional delta method",
+          "mean value expansion",
+          "taylor expansion",
+          "first order expansion"
+        ],
+        "latex_features": [
+          "\\nabla g",
+          "g'(\\theta",
+          "g^{\\prime}(\\theta",
+          "\\dot{g}",
+          "\\hat{\\sigma}",
+          "\\xrightarrow{d}",
+          "\\xrightarrow{p}",
+          "\\sqrt{n}(g(",
+          "\\sqrt{n}\\left(g(",
+          "g'(\\mu)",
+          "g'(\\theta)",
+          "\\nabla g("
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "CONTINUOUS_MAPPING_SLUTSKY",
+          "theorem_family": "continuous mapping and Slutsky",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "X_n converges in distribution to X and g is measurable with P(X in D_g) = 0, where D_g is the set of discontinuity points of g.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "The conclusion is g(X_n) -> g(X) in distribution (same statement holds for in probability and a.s.).",
+                  "use_point_required": false
+                }
+              ]
+            },
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "X_n -> X in distribution and Y_n -> c in probability with c a CONSTANT.",
+                  "use_point_required": true,
+                  "probe": "convergence_modes"
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "For a quotient, c != 0; the conclusion is joint convergence (X_n,Y_n) -> (X,c), hence X_n + Y_n, X_n Y_n and X_n/Y_n converge.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "DELTA_METHOD",
+          "theorem_family": "first-order delta method",
+          "hypothesis_sets": [
+            {
+              "set_id": "S3",
+              "all_of": [
+                {
+                  "id": "S3.H1",
+                  "text": "r_n (T_n - theta) -> T in distribution with r_n -> infinity.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H2",
+                  "text": "g is differentiable at theta (Frechet in R^k) and the derivative is applied at the true theta, not at a data-dependent point.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H3",
+                  "text": "The conclusion is r_n (g(T_n) - g(theta)) -> g'_theta(T); if g'_theta = 0 the first-order statement is trivial and a second-order expansion is required.",
+                  "use_point_required": true,
+                  "probe": "boundary_scan"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "SLUTSKY_NONCONSTANT_LIMIT",
+          "description": "Slutsky is applied with a random (non-constant) limit for the second sequence.",
+          "category": "STOCHASTIC_MODE_CONFUSION",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "DELTA_AT_ZERO_DERIVATIVE",
+          "description": "The delta method gives a normal limit although the gradient vanishes at theta, so the scaling is wrong.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "DISCONTINUITY_IN_SUPPORT",
+          "description": "The continuous mapping theorem is used with a map discontinuous on a set of positive limit probability.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "DIVISION_BY_VANISHING_LIMIT",
+          "description": "A quotient is formed where the limit of the denominator may be zero.",
+          "category": "DOMAIN_AMBIGUITY",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "DELTA_UNIFORM_CLAIMED",
+          "description": "Pointwise delta-method validity is claimed uniformly over local sequences theta_n -> theta.",
+          "category": "NONUNIFORM_CONVERGENCE",
+          "axis_a_candidates": [
+            "OVERSTATED"
+          ]
+        },
+        {
+          "id": "CONSISTENCY_OF_NORMALISER_ASSUMED",
+          "description": "A variance estimator is used in Slutsky without proof of consistency.",
+          "category": "MISSING_DERIVATION",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "convergence_modes",
+        "boundary_scan"
+      ],
+      "impact_questions": [
+        "Does the plug-in variance appear in a confidence interval that needs uniformity?",
+        "At which parameter values does the gradient vanish?"
+      ],
+      "references": [
+        {
+          "file": "modules/probability.md",
+          "anchor": "PROB.CMT_SLUTSKY_DELTA"
+        }
+      ]
+    },
+    {
+      "id": "PROB.CONDITIONAL_EXPECTATION_STOPPING",
+      "version": 1,
+      "module": "probability",
+      "title": "Conditional expectation calculus, optional stopping and random indices",
+      "stage_ids": [
+        "L20_USEPOINT",
+        "L21_EXCHANGE",
+        "L22_EVENT_BUDGET"
+      ],
+      "triggers": {
+        "keywords": [
+          "conditional expectation",
+          "conditioned on",
+          "conditionally on",
+          "martingale",
+          "submartingale",
+          "supermartingale",
+          "stopping time",
+          "optional stopping",
+          "optional sampling",
+          "tower property",
+          "filtration",
+          "adapted",
+          "predictable",
+          "doob",
+          "wald's identity",
+          "e-value",
+          "random index",
+          "stopped"
+        ],
+        "latex_features": [
+          "\\mathbb{E}[",
+          "\\mathbb{E}\\left[",
+          "\\mid\\mathcal{F}",
+          "|\\mathcal{F}",
+          "\\mathcal{F}_{",
+          "\\tau",
+          "\\wedge\\tau"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "CONDEXP_CALCULUS",
+          "theorem_family": "tower property, pulling out what is known, independence",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "X is integrable (or nonnegative) and G, H are sigma-fields with H contained in G.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "For pull-out, Z is G-measurable and Z X is integrable; then E[ZX|G] = Z E[X|G].",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "For the tower property E[E[X|G]|H] = E[X|H] the sigma-fields are nested in that direction.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H4",
+                  "text": "If X is independent of G then E[X|G] = E X; for E[f(X,Y)|G] = h(Y), X is independent of G, Y is G-measurable and f(X,Y) is integrable.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "OPTIONAL_STOPPING",
+          "theorem_family": "expectation of a stopped martingale",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "(M_n) is a martingale (or supermartingale for an inequality) with respect to the filtration (F_n) and tau is a stopping time for the SAME filtration: {tau <= n} in F_n.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "tau is bounded: tau <= N almost surely for a constant N.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "The conclusion is E M_tau = E M_0 (resp. <=) for that tau, not for tau plus a shift.",
+                  "use_point_required": false
+                }
+              ]
+            },
+            {
+              "set_id": "S3",
+              "all_of": [
+                {
+                  "id": "S3.H1",
+                  "text": "(M_n) is a martingale and tau is a stopping time of the same filtration, tau < infinity almost surely.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H2",
+                  "text": "Either (M_{n^tau}) is uniformly integrable, or E tau < infinity and the increments satisfy |M_n - M_{n-1}| <= c.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H3",
+                  "text": "The conclusion is E M_tau = E M_0.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "NOT_A_STOPPING_TIME",
+          "description": "A random time that looks at the future (for example tau + 1 shifted without adaptedness, or an argmax over the whole sample) is treated as a stopping time.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "FILTRATION_MISMATCH",
+          "description": "The martingale property holds for one filtration while the stopping time or conditioning uses a larger or different one.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "OPTIONAL_STOPPING_WITHOUT_UI",
+          "description": "E M_tau = E M_0 is used for an unbounded tau without uniform integrability or bounded increments.",
+          "category": "INTEGRABILITY_GAP",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "PULL_OUT_WITHOUT_INTEGRABILITY",
+          "description": "A factor is pulled out of a conditional expectation without integrability of the product.",
+          "category": "INTEGRABILITY_GAP",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "OFF_BY_ONE_ADAPTEDNESS",
+          "description": "A statement about time tau is used at time tau + h - 1 (or the reverse) where adaptedness differs.",
+          "category": "QUANTIFIER_ORDER",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "RANDOM_SUM_WALD",
+          "description": "Wald's identity E S_tau = E tau * mu is used without E tau < infinity or independence structure.",
+          "category": "INTEGRABILITY_GAP",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "usepoint_matrix",
+        "probability_budget"
+      ],
+      "impact_questions": [
+        "Does a counterexample with a small bounded horizon refute the claimed identity?",
+        "Which estimates downstream condition on the stopped sigma-field?"
+      ],
+      "references": [
+        {
+          "file": "modules/probability.md",
+          "anchor": "PROB.CONDITIONAL_EXPECTATION_STOPPING"
+        }
+      ]
+    },
+    {
+      "id": "EST.MLE.EXISTENCE_IDENTIFICATION",
+      "version": 1,
+      "module": "estimation",
+      "title": "Existence, uniqueness and identification for likelihood maximisers",
+      "stage_ids": [
+        "L11_DEFINEDNESS",
+        "L12_IDENTIFIABILITY",
+        "L10_DOMAIN"
+      ],
+      "triggers": {
+        "keywords": [
+          "maximum likelihood",
+          "mle",
+          "likelihood maximizer",
+          "likelihood maximiser",
+          "argmax",
+          "identifiable",
+          "identifiability",
+          "unique maximizer",
+          "unique maximiser",
+          "log-likelihood",
+          "exponential family",
+          "kullback-leibler",
+          "well-separated",
+          "measurable selection",
+          "maximizer",
+          "maximiser",
+          "conditional likelihood",
+          "likelihood function"
+        ],
+        "latex_features": [
+          "\\hat{\\theta}_n",
+          "\\arg\\max",
+          "\\ell_n(",
+          "\\log p_{\\theta}",
+          "\\log p_\\theta",
+          "\\mathrm{KL}",
+          "\\prod_{i=1}^n p_",
+          "\\ell(\\theta",
+          "\\ell_n(\\theta",
+          "L_n(\\theta"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "COMPACT_USC_EXISTENCE",
+          "theorem_family": "existence by compactness and upper semicontinuity",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "The parameter set is compact (or the likelihood is coercive, tends to minus infinity at infinity and at open boundaries).",
+                  "use_point_required": true,
+                  "probe": "boundary_scan"
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "theta -> l_n(theta) is upper semicontinuous for almost every sample, and a measurable maximiser selection exists.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "CONCAVE_EXPFAM_EXISTENCE",
+          "theorem_family": "existence for concave log-likelihoods and exponential families",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "Theta is convex and open, and l_n is strictly concave, so any maximiser is unique.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "A maximiser exists iff the observed sufficient statistic lies in the interior of the convex support of the natural statistic (no separation or boundary maximisation).",
+                  "use_point_required": true,
+                  "probe": "boundary_scan"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "KL_IDENTIFICATION",
+          "theorem_family": "identification via the Kullback-Leibler inequality",
+          "hypothesis_sets": [
+            {
+              "set_id": "S3",
+              "all_of": [
+                {
+                  "id": "S3.H1",
+                  "text": "P_theta differs from P_theta0 as a measure for every theta != theta0.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H2",
+                  "text": "E_theta0 |log p_theta0(X)| < infinity, so M(theta) = E log p_theta(X) is well defined, and Jensen's inequality gives M(theta) < M(theta0) strictly.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "BOUNDARY_MAXIMISER",
+          "description": "The maximiser lies on the boundary of an open parameter set with positive probability (so no stationary point), or Theta is not compact and mass escapes.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "UNBOUNDED_LIKELIHOOD",
+          "description": "The likelihood is unbounded (for example mixtures with a vanishing scale), so no global maximiser exists.",
+          "category": "REGULARITY_GAP",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "NON_UNIQUE_ARGMAX",
+          "description": "The maximiser is not unique (label switching, flat directions) but a unique estimator is written.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "MEASURABILITY_OF_ARGMAX",
+          "description": "Measurability of the maximiser is assumed without a selection theorem.",
+          "category": "REGULARITY_GAP",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "LOCAL_ONLY_IDENTIFIABILITY",
+          "description": "Only local identifiability (invertible information) is available, while global identification is used.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "SEPARATION_NONEXISTENCE",
+          "description": "Logistic-type models where the data are perfectly separated are treated as having a finite maximiser.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "boundary_scan",
+        "quantifier_diff"
+      ],
+      "impact_questions": [
+        "Does the failure of existence occur with probability tending to zero, so that consistency still holds?",
+        "Is the estimand redefined as a maximiser over a restricted set?"
+      ],
+      "references": [
+        {
+          "file": "modules/estimation.md",
+          "anchor": "EST.MLE.EXISTENCE_IDENTIFICATION"
+        }
+      ]
+    },
+    {
+      "id": "EST.MLE.CONSISTENCY_WALD",
+      "version": 1,
+      "module": "estimation",
+      "title": "Consistency of likelihood and M-estimators (Wald, argmax uniform convergence)",
+      "stage_ids": [
+        "L30_CONSISTENCY",
+        "L21_EXCHANGE"
+      ],
+      "triggers": {
+        "keywords": [
+          "consistent",
+          "consistency",
+          "wald",
+          "uniform law",
+          "well-separated",
+          "argmax theorem",
+          "m-estimator",
+          "uniform convergence of the criterion",
+          "pseudo-true",
+          "misspecified",
+          "kullback-leibler",
+          "global maximiser",
+          "global maximizer",
+          "consistent root",
+          "mle",
+          "maximum likelihood",
+          "log likelihood",
+          "maximizer",
+          "maximiser",
+          "ergodic theorem",
+          "strong consistency",
+          "weak consistency",
+          "uniform law of large numbers",
+          "true parameter",
+          "identifiable",
+          "consistent estimator",
+          "estimator is consistent"
+        ],
+        "latex_features": [
+          "\\hat{\\theta}_n\\xrightarrow{p}",
+          "\\hat{\\theta}_n\\to_p",
+          "\\hat\\theta_n\\to_p",
+          "\\sup_{\\theta",
+          "\\mathbb{M}_n",
+          "M_n(\\theta",
+          "\\arg\\max",
+          "\\hat{\\theta}_n\\to",
+          "\\hat{\\theta}_n\\xrightarrow{a.s.}",
+          "\\ell_n(\\theta"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "WALD_COMPACT",
+          "theorem_family": "Wald-type consistency on a compact set",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "Theta is compact, theta -> log p_theta(x) is upper semicontinuous, and E sup over small balls of log p_theta(X) is finite (an integrable envelope on neighbourhoods).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "The model is identifiable at theta0 and E|log p_theta0(X)| < infinity.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "The conclusion is theta_hat -> theta0 in probability (a.s. with the a.s. version of the envelope argument).",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "ARGMAX_UNIFORM",
+          "theorem_family": "consistency from uniform convergence of the criterion",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "sup over theta of |M_n(theta) - M(theta)| -> 0 in probability (a uniform law, not a pointwise law).",
+                  "use_point_required": true,
+                  "probe": "quantifier_diff"
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "theta0 is a well-separated maximiser: for every eps > 0, sup over |theta - theta0| >= eps of M(theta) < M(theta0).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "M_n(theta_hat) >= sup M_n - o_p(1) for the estimator actually used.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "POINTWISE_LAW_ONLY",
+          "description": "Only a pointwise law of large numbers for M_n(theta) is proved, but consistency of the argmax is claimed.",
+          "category": "NONUNIFORM_CONVERGENCE",
+          "axis_a_candidates": [
+            "UNJUSTIFIED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "NOT_WELL_SEPARATED",
+          "description": "The maximiser is not well separated (or multiple maximisers exist), so argmax continuity fails.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "NONCOMPACT_ESCAPE",
+          "description": "Mass or the maximiser escapes to infinity because Theta is unbounded and no tightness argument is given.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "MISSPECIFICATION_TARGET",
+          "description": "Under misspecification the limit is stated as the true parameter rather than the pseudo-true KL minimiser.",
+          "category": "SCOPE_OVERCLAIM",
+          "axis_a_candidates": [
+            "OVERSTATED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "ROOT_OF_SCORE_AS_MAXIMISER",
+          "description": "A consistent root of the likelihood equation is identified with the global maximiser.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "DIMENSION_GROWS",
+          "description": "A fixed-dimension consistency theorem is applied with dimension growing in n.",
+          "category": "DIMENSION_TRACKING",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "quantifier_diff",
+        "convergence_modes"
+      ],
+      "impact_questions": [
+        "Is consistency needed with a rate downstream (localization), or only the weak version?",
+        "Which parameter values lie on the boundary of the well-separation condition?"
+      ],
+      "references": [
+        {
+          "file": "modules/estimation.md",
+          "anchor": "EST.MLE.CONSISTENCY_WALD"
+        }
+      ]
+    },
+    {
+      "id": "EST.MLE.ASYMPTOTIC_NORMALITY",
+      "version": 1,
+      "module": "estimation",
+      "title": "Asymptotic normality of the MLE and smooth M-estimators",
+      "stage_ids": [
+        "L40_RATE",
+        "L50_LIMIT_LAW"
+      ],
+      "triggers": {
+        "keywords": [
+          "asymptotic normality",
+          "asymptotically normal",
+          "fisher information",
+          "information matrix",
+          "score equation",
+          "sandwich",
+          "asymptotic variance",
+          "information equality",
+          "likelihood equation",
+          "root-n consistent",
+          "taylor expansion",
+          "differentiable in quadratic mean",
+          "quadratic mean",
+          "cramer conditions",
+          "mle",
+          "maximum likelihood",
+          "log likelihood",
+          "asymptotic distribution",
+          "observed information",
+          "expected information",
+          "asymptotically efficient",
+          "score function",
+          "efficient score",
+          "limiting distribution"
+        ],
+        "latex_features": [
+          "\\sqrt{n}(\\hat{\\theta}",
+          "\\sqrt{n}(\\hat\\theta",
+          "\\sqrt{n}\\left(\\hat{\\theta}",
+          "I(\\theta_0)^{-1}",
+          "I^{-1}(\\theta",
+          "\\dot{\\ell}",
+          "\\ddot{\\ell}",
+          "\\nabla^2",
+          "\\mathcal{I}(\\theta",
+          "\\sqrt{n}(\\hat{",
+          "\\Rightarrow N(0",
+          "\\xrightarrow{d}N(0",
+          "\\mathcal{I}(",
+          "I(\\theta_0)",
+          "\\ell_n(\\theta"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "CRAMER_REGULAR",
+          "theorem_family": "classical regularity for the MLE",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "theta_hat is consistent for an interior point theta0 of Theta.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "The log density is twice continuously differentiable near theta0 with E score = 0, finite and positive definite Fisher information I(theta0) = E[score score'] = -E[hessian], and the third derivative (or the hessian's modulus of continuity) dominated by an integrable envelope.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "The conclusion is sqrt(n)(theta_hat - theta0) -> N(0, I(theta0)^{-1}).",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "SMOOTH_M_SANDWICH",
+          "theorem_family": "sandwich limit for M-estimators",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "theta_hat is consistent for an interior theta0 and M_n(theta_hat) >= sup M_n - o_p(n^{-1}).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "theta -> m_theta(x) is Lipschitz near theta0 with a square-integrable Lipschitz constant (or the model is differentiable in quadratic mean), and M(theta) is twice differentiable at theta0 with nonsingular second derivative V.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "The conclusion is sqrt(n)(theta_hat - theta0) -> N(0, V^{-1} E[g g'] V^{-1}) with g the derivative of m at theta0.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "BOUNDARY_PARAMETER_NORMAL",
+          "description": "A normal limit is claimed when theta0 is on the boundary of Theta.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "SINGULAR_INFORMATION",
+          "description": "The Fisher information is singular or the Jacobian is rank deficient but the inverse is used.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "INFORMATION_EQUALITY_UNDER_MISSPEC",
+          "description": "The information equality is used when the model is misspecified (sandwich variance required).",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "SUPPORT_DEPENDS_ON_THETA",
+          "description": "Regular asymptotics are used where the support depends on theta (uniform, shifted exponential), so the rate is not root n.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "CONSISTENCY_ASSUMED",
+          "description": "Consistency is invoked as an unstated input to the Taylor expansion.",
+          "category": "HIDDEN_ASSUMPTION",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "REMAINDER_NOT_UNIFORM_IN_NEIGHBOURHOOD",
+          "description": "The Taylor remainder is bounded at theta0 only, not uniformly on a neighbourhood containing theta_hat.",
+          "category": "REGULARITY_GAP",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "rate_ledger",
+        "usepoint_matrix"
+      ],
+      "impact_questions": [
+        "Is theta0 interior in the intended application?",
+        "Does the remainder require a rate for theta_hat or only consistency?"
+      ],
+      "references": [
+        {
+          "file": "modules/estimation.md",
+          "anchor": "EST.MLE.ASYMPTOTIC_NORMALITY"
+        }
+      ]
+    },
+    {
+      "id": "EST.MZ_GMM.LINEARIZATION",
+      "version": 1,
+      "module": "estimation",
+      "title": "Z-estimator, M-estimator and GMM linearization",
+      "stage_ids": [
+        "L40_RATE",
+        "L50_LIMIT_LAW",
+        "L12_IDENTIFIABILITY"
+      ],
+      "triggers": {
+        "keywords": [
+          "z-estimator",
+          "m-estimator",
+          "estimating equation",
+          "gmm",
+          "generalized method of moments",
+          "moment condition",
+          "moment function",
+          "influence function",
+          "linearization",
+          "asymptotically linear",
+          "stochastic equicontinuity",
+          "weak identification",
+          "weighting matrix",
+          "overidentified",
+          "j-test",
+          "first-order condition",
+          "moment equation",
+          "optimal weighting",
+          "efficient gmm",
+          "two-step",
+          "mean value expansion",
+          "minimum distance"
+        ],
+        "latex_features": [
+          "\\Psi_n(",
+          "\\bar{g}_n(",
+          "\\hat{W}",
+          "\\dot{\\Psi}",
+          "\\mathbb{P}_n\\psi",
+          "g(x,\\theta",
+          "g(X_i,\\theta",
+          "\\mathrm{IF}"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "Z_ESTIMATOR_LINEARIZATION",
+          "theorem_family": "asymptotic linearization of a Z-estimator",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "Psi_n(theta_hat) = o_p(n^{-1/2}), theta_hat is consistent, and Psi(theta0) = 0.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "Psi is differentiable at theta0 with an invertible derivative.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "Stochastic equicontinuity: sqrt(n)(Psi_n - Psi)(theta_hat) - sqrt(n)(Psi_n - Psi)(theta0) = o_p(1).",
+                  "use_point_required": true,
+                  "probe": "rate_ledger"
+                },
+                {
+                  "id": "S1.H4",
+                  "text": "The conclusion is theta_hat - theta0 = -Psi_dot^{-1} Psi_n(theta0) + o_p(n^{-1/2}).",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "SMOOTH_MEAN_VALUE",
+          "theorem_family": "mean-value linearization for smooth estimating functions",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "theta -> psi_theta(x) is continuously differentiable near theta0 with the derivative dominated by an integrable envelope.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "The empirical derivative converges uniformly near theta0 (a uniform law for the derivative) to a nonsingular limit.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "theta_hat is consistent so that the mean-value point lies in the neighbourhood.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "GMM_ASYMPTOTICS",
+          "theorem_family": "generalized method of moments",
+          "hypothesis_sets": [
+            {
+              "set_id": "S3",
+              "all_of": [
+                {
+                  "id": "S3.H1",
+                  "text": "E g(X, theta) = 0 only at theta0 (global identification) and G = E d g/d theta' has full column rank (not weak identification).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H2",
+                  "text": "The weight W_n -> W in probability, with W positive definite, and sqrt(n) gbar_n(theta0) -> N(0, Omega).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H3",
+                  "text": "The conclusion is sqrt(n)(theta_hat - theta0) -> N(0, (G'WG)^{-1} G'W Omega W G (G'WG)^{-1}); the efficient choice is W = Omega^{-1}.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "WEAK_OR_RANK_DEFICIENT_IDENTIFICATION",
+          "description": "The Jacobian is rank deficient or nearly so (weak instruments), yet standard GMM asymptotics are claimed.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "NO_EQUICONTINUITY",
+          "description": "The linearization remainder is declared o_p(n^{-1/2}) without a stochastic equicontinuity or Donsker argument.",
+          "category": "REGULARITY_GAP",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "REMAINDER_RATE_MISTAKE",
+          "description": "The remainder is shown to be o_p(1) or O_p(n^{-1/2}) where o_p(n^{-1/2}) is needed.",
+          "category": "RATE_ERROR",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "NONSMOOTH_MOMENT",
+          "description": "A non-smooth moment (quantile, indicator) is linearised by the pointwise derivative instead of the derivative of the population map.",
+          "category": "REGULARITY_GAP",
+          "axis_a_candidates": [
+            "UNJUSTIFIED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "DEGREES_OF_FREEDOM_MISCOUNT",
+          "description": "The overidentification test uses wrong degrees of freedom (moments minus parameters).",
+          "category": "DIMENSION_TRACKING",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "EXPANSION_POINT_RANDOM",
+          "description": "The expansion is centred at a data-dependent point without a uniform control.",
+          "category": "REGULARITY_GAP",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "rate_ledger",
+        "usepoint_matrix"
+      ],
+      "impact_questions": [
+        "Is the remainder rate the load-bearing assumption for the final interval?",
+        "Does the argument survive with estimated weights or nuisance parameters?"
+      ],
+      "references": [
+        {
+          "file": "modules/estimation.md",
+          "anchor": "EST.MZ_GMM.LINEARIZATION"
+        }
+      ]
+    },
+    {
+      "id": "EST.USTAT.HOEFFDING",
+      "version": 1,
+      "module": "estimation",
+      "title": "U-statistics: Hoeffding decomposition, nondegenerate and degenerate limits",
+      "stage_ids": [
+        "L50_LIMIT_LAW",
+        "L60_VARIANCE_INTERVAL"
+      ],
+      "triggers": {
+        "keywords": [
+          "u-statistic",
+          "u statistic",
+          "hoeffding decomposition",
+          "symmetric kernel",
+          "degenerate kernel",
+          "kernel of degree",
+          "projection",
+          "pairwise",
+          "all pairs",
+          "weighted chi-square",
+          "first-order degenerate",
+          "rank statistic",
+          "gini mean difference",
+          "kendall",
+          "u-statistics",
+          "pairwise average",
+          "hoeffding's decomposition",
+          "second-order degenerate"
+        ],
+        "latex_features": [
+          "\\binom{n}{2}",
+          "\\binom{n}{m}",
+          "\\tbinom{n}",
+          "\\sum_{i<j}",
+          "\\sum_{i\\neq j}",
+          "\\sum_{1\\le i<j",
+          "h(X_i,X_j)",
+          "\\zeta_1",
+          "\\zeta_2",
+          "\\binom{n}{k}",
+          "\\binom{n}{r}",
+          "\\binom n2",
+          "U_n"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "NONDEGENERATE_U",
+          "theorem_family": "normal limit for a nondegenerate U-statistic",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "X_i are iid, the kernel h of order m is symmetric with E h^2 < infinity, and zeta_1 = Var(E[h(X_1,...,X_m)|X_1]) > 0.",
+                  "use_point_required": true,
+                  "probe": "boundary_scan"
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "m is fixed (does not grow with n); the conclusion is sqrt(n)(U_n - theta) -> N(0, m^2 zeta_1).",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "DEGENERATE_U",
+          "theorem_family": "weighted chi-square limit for a first-order degenerate U-statistic",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "The kernel is first-order degenerate (zeta_1 = 0) and zeta_2 > 0 with E h^2 < infinity.",
+                  "use_point_required": true,
+                  "probe": "boundary_scan"
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "The conclusion is n(U_n - theta) -> binom(m,2) sum_j lambda_j (Z_j^2 - 1) with lambda_j the eigenvalues of the second-order projection kernel, not a normal law.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "DEGENERATE_NORMAL_CLAIM",
+          "description": "A normal limit with sqrt(n) scaling is claimed for a degenerate kernel, or a studentised statistic divides by a zero asymptotic variance.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "NONSYMMETRIC_KERNEL",
+          "description": "The kernel is not symmetrised before applying the decomposition.",
+          "category": "MISSING_DERIVATION",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "INFINITE_SECOND_MOMENT",
+          "description": "The kernel lacks a finite second moment, so the variance expression is not defined.",
+          "category": "INTEGRABILITY_GAP",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "GROWING_ORDER_OR_KERNEL",
+          "description": "The kernel depends on n (bandwidth) or the order grows, so fixed-kernel theory does not apply.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "DEPENDENT_OBSERVATIONS",
+          "description": "Independence is used for dependent data in the projection variances.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "boundary_scan",
+        "rate_ledger"
+      ],
+      "impact_questions": [
+        "Is the null of the test exactly the degenerate case?",
+        "Does a variance estimator for the nondegenerate case remain consistent near degeneracy?"
+      ],
+      "references": [
+        {
+          "file": "modules/estimation.md",
+          "anchor": "EST.USTAT.HOEFFDING"
+        }
+      ]
+    },
+    {
+      "id": "DEC.SUFFICIENCY_COMPLETE_RB_LS",
+      "version": 1,
+      "module": "decision",
+      "title": "Sufficiency, completeness, Rao-Blackwell and Lehmann-Scheffe",
+      "stage_ids": [
+        "L80_OPTIMALITY",
+        "L11_DEFINEDNESS",
+        "L20_USEPOINT"
+      ],
+      "triggers": {
+        "keywords": [
+          "sufficient statistic",
+          "sufficiency",
+          "factorization theorem",
+          "factorisation theorem",
+          "complete statistic",
+          "completeness",
+          "rao-blackwell",
+          "rao blackwell",
+          "lehmann-scheffe",
+          "lehmann scheffe",
+          "umvue",
+          "minimum variance unbiased",
+          "unbiased estimator",
+          "basu",
+          "ancillary",
+          "minimal sufficient",
+          "uniformly minimum variance unbiased",
+          "best unbiased estimator"
+        ],
+        "latex_features": [
+          "\\mathbb{E}[\\delta",
+          "\\mathbb{E}[\\delta(X)\\mid",
+          "\\mid T(X)",
+          "g_\\theta(t(x))h(x)",
+          "g_{\\theta}(T(X))h(X)"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "FACTORIZATION",
+          "theorem_family": "Neyman-Fisher factorisation criterion",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "The family is dominated by one sigma-finite measure mu and has densities p_theta = dP_theta/dmu for all theta.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "p_theta(x) = g_theta(T(x)) h(x) with h not depending on theta; indicators of a theta-dependent support are part of g_theta, not of h.",
+                  "use_point_required": true,
+                  "probe": "boundary_scan"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "RAO_BLACKWELL",
+          "theorem_family": "risk improvement by conditioning on a sufficient statistic",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "T is sufficient for the whole family, so E[delta|T] does not depend on theta.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "The loss is convex in the action and E_theta|delta| < infinity (finite risk).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "The conclusion is risk(E[delta|T]) <= risk(delta) for all theta.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "LEHMANN_SCHEFFE",
+          "theorem_family": "uniqueness of the uniformly minimum variance unbiased estimator",
+          "hypothesis_sets": [
+            {
+              "set_id": "S3",
+              "all_of": [
+                {
+                  "id": "S3.H1",
+                  "text": "T is complete AND sufficient: E_theta f(T) = 0 for all theta implies f(T) = 0 P_theta-almost surely for all theta, for the full family used.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H2",
+                  "text": "delta(T) is unbiased for g(theta) with finite variance (or convex loss with finite risk).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H3",
+                  "text": "The conclusion is that delta(T) is the unique UMVUE.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "LS_WITHOUT_COMPLETENESS",
+          "description": "Lehmann-Scheffe is invoked for a sufficient but not complete statistic (curved family, restricted parameter set).",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "FACTORISATION_SUPPORT_DROPPED",
+          "description": "A theta-dependent support (for example U(0,theta)) is dropped from g, so the factorisation is wrong.",
+          "category": "DOMAIN_AMBIGUITY",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "SUFFICIENT_FOR_SUBFAMILY_ONLY",
+          "description": "T is sufficient only for a sub-model, but Rao-Blackwell is applied over the larger model.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "NONCONVEX_LOSS",
+          "description": "Rao-Blackwell is applied for a non-convex loss.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "COMPLETENESS_ON_RESTRICTED_PARAMETER_SET",
+          "description": "Completeness is established on a parameter set with empty interior (a curve), where it fails.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "UNBIASED_ESTIMATOR_DOES_NOT_EXIST",
+          "description": "UMVUE is claimed for a g(theta) with no unbiased estimator.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        }
+      ],
+      "probes": [
+        "boundary_scan",
+        "usepoint_matrix"
+      ],
+      "impact_questions": [
+        "Does the result require UMVUE or only an improvement of risk?",
+        "Is the family richer than the exponential-family case used for the completeness check?"
+      ],
+      "references": [
+        {
+          "file": "modules/decision.md",
+          "anchor": "DEC.SUFFICIENCY_COMPLETE_RB_LS"
+        }
+      ]
+    },
+    {
+      "id": "DEC.CRAMER_RAO.REGULARITY",
+      "version": 1,
+      "module": "decision",
+      "title": "Cramer-Rao and information inequalities: regularity conditions",
+      "stage_ids": [
+        "L80_OPTIMALITY",
+        "L20_USEPOINT"
+      ],
+      "triggers": {
+        "keywords": [
+          "cramer-rao",
+          "cramer rao",
+          "information inequality",
+          "fisher information",
+          "lower bound on the variance",
+          "efficient estimator",
+          "attains the bound",
+          "unbiased estimator variance",
+          "score function",
+          "regularity conditions",
+          "hodges",
+          "superefficient",
+          "cramer rao bound",
+          "information bound",
+          "variance bound",
+          "differentiate under the integral",
+          "differentiation under the integral",
+          "support does not depend",
+          "fixed support",
+          "score",
+          "chapman robbins",
+          "bhattacharyya",
+          "lower bound for the variance",
+          "variance of any unbiased"
+        ],
+        "latex_features": [
+          "\\frac{1}{nI(\\theta",
+          "\\frac{1}{n\\mathcal{I}",
+          "\\frac{1}{nI",
+          "I(\\theta)^{-1}",
+          "\\mathcal{I}(\\theta)^{-1}",
+          "\\geq\\frac{(g'(\\theta",
+          "\\ge\\frac{g'(\\theta",
+          "\\mathrm{Var}_\\theta",
+          "I(\\theta)",
+          "g'(\\theta)^2",
+          "\\partial_\\theta\\log",
+          "\\frac{\\partial}{\\partial\\theta}\\log",
+          "\\frac{g'(\\theta)^2}{I(\\theta)}"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "SCALAR_UNBIASED_BOUND",
+          "theorem_family": "variance bound for an unbiased estimator of a scalar functional",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "The family is dominated and S = {x: p_theta(x) > 0} does NOT depend on theta.",
+                  "use_point_required": true,
+                  "probe": "boundary_scan"
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "theta lies in an open interval; d/dtheta log p_theta exists and differentiation under the integral is justified for both the identity integral p_theta = 1 and the identity E_theta delta = g(theta).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "0 < I(theta) < infinity, and delta has finite variance and E_theta delta = g(theta).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H4",
+                  "text": "The conclusion is Var_theta(delta) >= g'(theta)^2 / (n I(theta)) for n iid observations.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "VECTOR_INFORMATION_INEQUALITY",
+          "theorem_family": "multi-parameter information inequality",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "The same regularity as the scalar case holds with theta in an open subset of R^d.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "I(theta) is positive definite (nonsingular), and g is differentiable.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "The conclusion is the matrix inequality Cov(delta) >= Dg I^{-1} Dg' / n in the Loewner order.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "SUPPORT_DEPENDS_ON_THETA",
+          "description": "The bound is applied to a model whose support depends on theta (uniform, Pareto with unknown scale), where it fails.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "BIASED_ESTIMATOR_UNBIASED_BOUND",
+          "description": "The unbiased-estimator bound is applied to a biased estimator without the bias-derivative correction.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "ASYMPTOTIC_BOUND_POINTWISE",
+          "description": "The asymptotic version is claimed for all estimators although superefficient estimators exist (Hodges); regularity or local minimax is required.",
+          "category": "SCOPE_OVERCLAIM",
+          "axis_a_candidates": [
+            "OVERSTATED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "INTERCHANGE_NOT_JUSTIFIED",
+          "description": "Differentiation under the integral sign is used without a dominating function.",
+          "category": "ILLEGAL_INTERCHANGE",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "SINGULAR_INFORMATION",
+          "description": "The information is zero or infinite at the parameter of interest.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "ATTAINMENT_BEYOND_EXPFAM",
+          "description": "Attainment of the bound is claimed outside the exponential family case.",
+          "category": "SCOPE_OVERCLAIM",
+          "axis_a_candidates": [
+            "OVERSTATED"
+          ]
+        }
+      ],
+      "probes": [
+        "boundary_scan",
+        "usepoint_matrix"
+      ],
+      "impact_questions": [
+        "Does the claim need attainability or only the inequality?",
+        "Is the estimator unbiased for the exact functional named in the bound?"
+      ],
+      "references": [
+        {
+          "file": "modules/decision.md",
+          "anchor": "DEC.CRAMER_RAO.REGULARITY"
+        }
+      ]
+    },
+    {
+      "id": "TEST.NEYMAN_PEARSON",
+      "version": 1,
+      "module": "testing",
+      "title": "Neyman-Pearson lemma for simple hypotheses",
+      "stage_ids": [
+        "L80_OPTIMALITY",
+        "L60_VARIANCE_INTERVAL"
+      ],
+      "triggers": {
+        "keywords": [
+          "neyman-pearson",
+          "neyman pearson",
+          "most powerful test",
+          "likelihood ratio test",
+          "simple hypothesis",
+          "simple null",
+          "simple alternative",
+          "size alpha",
+          "randomized test",
+          "randomised test",
+          "critical function",
+          "rejection region",
+          "neyman pearson lemma",
+          "likelihood ratio",
+          "size of the test",
+          "power of the test",
+          "type i error",
+          "type ii error",
+          "reject the null"
+        ],
+        "latex_features": [
+          "\\frac{p_1(x)}{p_0(x)}",
+          "\\frac{p_{1}(x)}{p_{0}(x)}",
+          "\\frac{f_1(x)}{f_0(x)}",
+          "\\frac{dP_1}{dP_0}",
+          "\\phi(x)=",
+          "\\varphi(x)=",
+          "\\mathbb{1}\\{p_1",
+          "\\mathbb{1}\\{f_1",
+          "\\geq k",
+          "\\frac{p_1}{p_0}"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "SIMPLE_VS_SIMPLE",
+          "theorem_family": "most powerful test of a simple null against a simple alternative",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "H0 and H1 are each a single distribution with densities p0, p1 with respect to a common dominating measure.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "The test is phi = 1{p1 > k p0} + gamma 1{p1 = k p0} with k, gamma chosen so that E_0 phi = alpha exactly (randomisation gamma when {p1 = k p0} has positive probability).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "k and gamma are constants fixed in advance, not functions of the data.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H4",
+                  "text": "The conclusion is that phi maximises E_1 phi among all tests with E_0 phi <= alpha; it does not claim optimality against composite alternatives.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "SIMPLE_USED_FOR_COMPOSITE",
+          "description": "Most power against one alternative is claimed as UMP for a composite alternative.",
+          "category": "SCOPE_OVERCLAIM",
+          "axis_a_candidates": [
+            "OVERSTATED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "RANDOMISATION_OMITTED",
+          "description": "The likelihood-ratio region has atoms and the size-alpha test is written without the randomisation term.",
+          "category": "CASE_INCOMPLETE",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "DATA_DEPENDENT_THRESHOLD",
+          "description": "The critical value is chosen from the data or estimated, so the exact size is lost.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "NO_COMMON_DOMINATING_MEASURE",
+          "description": "The two laws are mutually singular or no common dominating measure is stated.",
+          "category": "DOMAIN_AMBIGUITY",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "POWER_NOT_UNIFORM",
+          "description": "Power at one alternative is described as power over the alternative set.",
+          "category": "NONUNIFORM_CONVERGENCE",
+          "axis_a_candidates": [
+            "OVERSTATED"
+          ]
+        }
+      ],
+      "probes": [
+        "quantifier_diff"
+      ],
+      "impact_questions": [
+        "Is the claim about one alternative, or about all alternatives of a composite hypothesis?",
+        "Does the test have exact size, or only asymptotic size?"
+      ],
+      "references": [
+        {
+          "file": "modules/testing.md",
+          "anchor": "TEST.NEYMAN_PEARSON"
+        }
+      ]
+    },
+    {
+      "id": "TEST.UMP_UMPU_MLR",
+      "version": 1,
+      "module": "testing",
+      "title": "UMP via monotone likelihood ratio and UMPU tests in exponential families",
+      "stage_ids": [
+        "L80_OPTIMALITY",
+        "L60_VARIANCE_INTERVAL"
+      ],
+      "triggers": {
+        "keywords": [
+          "uniformly most powerful",
+          "ump test",
+          "umpu",
+          "unbiased test",
+          "karlin-rubin",
+          "karlin rubin",
+          "monotone likelihood ratio",
+          "mlr",
+          "one-sided test",
+          "two-sided test",
+          "exponential family",
+          "conditional test",
+          "similar test",
+          "nuisance parameter",
+          "level alpha",
+          "most powerful",
+          "power",
+          "level",
+          "power function",
+          "size of the test",
+          "level of the test",
+          "monotone likelihood",
+          "mlr family",
+          "least favorable",
+          "composite null",
+          "composite alternative",
+          "one parameter exponential family",
+          "natural parameter"
+        ],
+        "latex_features": [
+          "\\theta\\le\\theta_0",
+          "\\theta\\leq\\theta_0",
+          "\\theta>\\theta_0",
+          "\\theta\\neq\\theta_0",
+          "H_0:\\theta",
+          "H_1:\\theta",
+          "\\sup_{\\theta\\in\\Theta_0}",
+          "\\mathbb{E}_{\\theta_0}\\phi",
+          "\\mathbb{E}_{\\theta_0}[\\phi",
+          "H_0:",
+          "H_1:",
+          "\\theta_1>\\theta_0",
+          "\\theta_0<\\theta_1",
+          "\\beta(\\theta"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "KARLIN_RUBIN",
+          "theorem_family": "UMP test for a one-sided hypothesis under monotone likelihood ratio",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "The model is a one-parameter family with monotone likelihood ratio in T(x): p_{theta2}/p_{theta1} is nondecreasing in T for theta1 < theta2.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "The hypotheses are one-sided, H0: theta <= theta0 versus H1: theta > theta0 (not a two-sided null).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "The test rejects for large T with randomisation at the boundary and E_{theta0} phi = alpha; the power function is nondecreasing, so the supremum of the size over H0 is attained at theta0.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "UMPU_EXPONENTIAL_FAMILY",
+          "theorem_family": "UMP unbiased test for two-sided hypotheses",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "The model is an exponential family p_theta = h(x) exp(theta T(x) - A(theta)) (with nuisance parameters, T is conditioned on the complete sufficient statistic for the nuisance parameters).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "The null is H0: theta = theta0 and the alternative is two-sided; the test has two critical values c1 < c2 (with randomisation at the endpoints) satisfying E_{theta0} phi = alpha and E_{theta0}[T phi] = alpha E_{theta0} T.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "The conclusion is UMP among UNBIASED level-alpha tests, not among all level-alpha tests.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "TWO_SIDED_UMP",
+          "description": "A UMP test is claimed for a two-sided alternative, where none exists in general.",
+          "category": "SCOPE_OVERCLAIM",
+          "axis_a_candidates": [
+            "INVALID",
+            "OVERSTATED"
+          ]
+        },
+        {
+          "id": "MLR_NOT_VERIFIED",
+          "description": "Monotone likelihood ratio is assumed in the data statistic, not shown in the parameterisation used for the hypotheses.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "NUISANCE_NOT_CONDITIONED",
+          "description": "A nuisance parameter is present but the test is not conditioned on the complete sufficient statistic for it, so similarity fails.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "UNBIASEDNESS_CONDITION_MISSING",
+          "description": "The second constraint E[T phi] = alpha E T that defines the two-sided test is omitted or replaced by equal tails.",
+          "category": "CASE_INCOMPLETE",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "SIZE_NOT_SUP_OVER_NULL",
+          "description": "Size is computed at the boundary point of a composite null without the monotone-power argument.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "quantifier_diff",
+        "usepoint_matrix"
+      ],
+      "impact_questions": [
+        "Is optimality claimed among all level-alpha tests or only unbiased ones?",
+        "Which nuisance parameters are present in the real model?"
+      ],
+      "references": [
+        {
+          "file": "modules/testing.md",
+          "anchor": "TEST.UMP_UMPU_MLR"
+        }
+      ]
+    },
+    {
+      "id": "TEST.WILKS.REGULAR",
+      "version": 1,
+      "module": "testing",
+      "title": "Wilks' theorem and the regular chi-square limit of likelihood ratios",
+      "stage_ids": [
+        "L50_LIMIT_LAW",
+        "L60_VARIANCE_INTERVAL"
+      ],
+      "triggers": {
+        "keywords": [
+          "wilks",
+          "likelihood ratio statistic",
+          "generalized likelihood ratio",
+          "generalised likelihood ratio",
+          "chi-square",
+          "chi-squared",
+          "chi square",
+          "degrees of freedom",
+          "nested model",
+          "null hypothesis on the boundary",
+          "profile likelihood",
+          "deviance",
+          "local alternatives",
+          "noncentral chi",
+          "non-central chi",
+          "likelihood ratio",
+          "log likelihood ratio",
+          "asymptotic null distribution",
+          "null distribution",
+          "null hypothesis",
+          "under the null",
+          "likelihood ratio test"
+        ],
+        "latex_features": [
+          "-2\\log\\Lambda",
+          "2\\log\\Lambda",
+          "2\\{\\ell_n(\\hat",
+          "2(\\ell_n(\\hat",
+          "\\chi^2_{",
+          "\\chi^{2}_{",
+          "\\chi_{r}^2",
+          "\\mathrm{LR}_n",
+          "\\Lambda_n",
+          "\\chi^2",
+          "\\chi^{2}",
+          "\\chi_d^2"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "WILKS_INTERIOR",
+          "theorem_family": "chi-square limit under a regular null",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "The model is regular (differentiable in quadratic mean, nonsingular Fisher information), and the unrestricted and restricted estimators are consistent and asymptotically normal.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "The true parameter is in the INTERIOR of Theta0, the null is a smooth r-dimensional constraint with full-rank Jacobian (a differentiable manifold), and the alternative is the full model.",
+                  "use_point_required": true,
+                  "probe": "boundary_scan"
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "The conclusion is -2 log Lambda_n -> chi^2_r with r the number of independent constraints.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "WILKS_LOCAL_ALTERNATIVES",
+          "theorem_family": "noncentral chi-square under contiguous alternatives",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "The model is locally asymptotically normal at theta0 and the alternatives are theta_n = theta0 + h/sqrt(n) (root-n local).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "The regular null conditions above hold at theta0.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "The conclusion is -2 log Lambda_n -> a noncentral chi^2_r whose noncentrality is the squared information norm of the constraint-direction part of h.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "BOUNDARY_NULL_CHI_SQUARE",
+          "description": "The chi-square limit is claimed when the null lies on the boundary of the parameter space (the limit is a chi-bar-square mixture).",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "NUISANCE_UNIDENTIFIED_UNDER_NULL",
+          "description": "A nuisance parameter is not identified under the null (mixture component count, change point), so the statistic is a supremum with a non-standard limit.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "MISSPECIFIED_MODEL",
+          "description": "Wilks is applied under misspecification, where the limit is a weighted sum of chi-squares.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "DEGREES_OF_FREEDOM_MISCOUNT",
+          "description": "The degrees of freedom are not the number of independent constraints (dependent restrictions, singular Jacobian).",
+          "category": "DIMENSION_TRACKING",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "SINGULAR_INFORMATION_UNDER_NULL",
+          "description": "The Fisher information is singular at points of the null.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "DIMENSION_GROWS_WITH_N",
+          "description": "A fixed-dimension chi-square limit is claimed when the parameter dimension grows with n.",
+          "category": "DIMENSION_TRACKING",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "boundary_scan",
+        "usepoint_matrix"
+      ],
+      "impact_questions": [
+        "Is the null interior in all applications (zero variance components, mixture weights at 0)?",
+        "Is a critical value from the chi-square law used for finite-sample claims?"
+      ],
+      "references": [
+        {
+          "file": "modules/testing.md",
+          "anchor": "TEST.WILKS.REGULAR"
+        }
+      ]
+    },
+    {
+      "id": "TEST.LAN_CONTIGUITY_LECAM3",
+      "version": 1,
+      "module": "testing",
+      "title": "Local asymptotic normality, contiguity and Le Cam's lemmas",
+      "stage_ids": [
+        "L50_LIMIT_LAW",
+        "L70_UNIFORMITY"
+      ],
+      "triggers": {
+        "keywords": [
+          "local asymptotic normality",
+          "lan",
+          "contiguous",
+          "contiguity",
+          "le cam",
+          "local alternative",
+          "local alternatives",
+          "local power",
+          "asymptotic power",
+          "limit experiment",
+          "likelihood ratio process",
+          "mutually contiguous",
+          "third lemma",
+          "first lemma",
+          "local asymptotic",
+          "quadratic mean differentiable",
+          "differentiability in quadratic mean",
+          "locally asymptotically normal",
+          "local parameter",
+          "local parameters",
+          "score statistic"
+        ],
+        "latex_features": [
+          "\\theta_0+h/\\sqrt{n}",
+          "\\theta_0+\\frac{h}{\\sqrt{n}}",
+          "\\theta_n=\\theta_0+",
+          "\\triangleleft",
+          "\\lhd",
+          "\\log\\frac{dP_n",
+          "\\log\\frac{dQ_n",
+          "\\frac{dQ_n}{dP_n}",
+          "\\Delta_n",
+          "\\theta+h/\\sqrt{n}",
+          "\\frac{h}{\\sqrt{n}}"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "LAN_FROM_DQM",
+          "theorem_family": "local asymptotic normality from differentiability in quadratic mean",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "The model is differentiable in quadratic mean at theta0 with score ell_dot and Fisher information I(theta0) (finite; nonsingular for a nondegenerate limit experiment).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "The data are iid; then log(dP^n_{theta0 + h/sqrt(n)} / dP^n_{theta0}) = h' Delta_n - h' I h / 2 + o_P(1) under theta0, with Delta_n -> N(0, I) in distribution.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "LE_CAM_LEMMAS",
+          "theorem_family": "contiguity and Le Cam's third lemma",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "The log likelihood ratio L_n = log dQ_n/dP_n -> N(-sigma^2/2, sigma^2) under P_n, i.e. the mean equals minus half the variance (this gives Q_n contiguous to P_n, Le Cam's first lemma).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "For the third lemma, (T_n, L_n) converges JOINTLY under P_n to a bivariate normal with covariance tau between T and L (marginal convergence is not enough).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "The conclusion is T_n -> N(mu + tau, Sigma) under Q_n.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "CONTIGUITY_FROM_MARGINAL",
+          "description": "Contiguity is claimed from the marginal limit of the likelihood ratio without the mean condition mu = -sigma^2/2.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "JOINT_LIMIT_NOT_ESTABLISHED",
+          "description": "Le Cam's third lemma is applied with only marginal convergence of the statistic and the likelihood ratio.",
+          "category": "STOCHASTIC_MODE_CONFUSION",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "NON_DQM_MODEL",
+          "description": "LAN is claimed for a model that is not differentiable in quadratic mean (support depends on the parameter, cusp densities).",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "WRONG_LOCAL_RATE",
+          "description": "The local alternative is at a rate other than the LAN rate of the model.",
+          "category": "RATE_ERROR",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "TUNING_PARAMETER_DEPENDS_ON_H",
+          "description": "A data-dependent tuning parameter breaks the sequence of experiments under local alternatives.",
+          "category": "NONUNIFORM_CONVERGENCE",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "SINGULAR_INFORMATION_DIRECTION",
+          "description": "The local direction h lies in the null space of I(theta0).",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "convergence_modes",
+        "rate_ledger"
+      ],
+      "impact_questions": [
+        "Does the local power claim need contiguity in both directions?",
+        "Is uniformity over local sequences needed to rule out a superefficiency phenomenon?"
+      ],
+      "references": [
+        {
+          "file": "modules/testing.md",
+          "anchor": "TEST.LAN_CONTIGUITY_LECAM3"
+        }
+      ]
+    },
+    {
+      "id": "INFER.COVERAGE_UNIFORM_POSTSELECTION",
+      "version": 1,
+      "module": "inference",
+      "title": "Confidence-set coverage: pointwise, uniform, post-selection",
+      "stage_ids": [
+        "L60_VARIANCE_INTERVAL",
+        "L70_UNIFORMITY",
+        "X_EVENT"
+      ],
+      "triggers": {
+        "keywords": [
+          "confidence interval",
+          "confidence set",
+          "confidence band",
+          "coverage",
+          "coverage probability",
+          "uniform coverage",
+          "honest confidence",
+          "simultaneous confidence",
+          "post-selection",
+          "selective inference",
+          "after model selection",
+          "data splitting",
+          "sample splitting",
+          "wald interval",
+          "test inversion",
+          "pivot",
+          "studentized",
+          "studentised",
+          "nominal level",
+          "asymptotically exact",
+          "asymptotic normality",
+          "asymptotically normal",
+          "debiased",
+          "de-biased",
+          "desparsified",
+          "asymptotically valid",
+          "standard error",
+          "pivotal",
+          "valid inference",
+          "type i error rate",
+          "interval estimate",
+          "uniformly valid"
+        ],
+        "latex_features": [
+          "\\mathbb{P}(\\theta\\in",
+          "\\mathbb{P}\\left(\\theta\\in",
+          "P(\\theta\\in",
+          "\\Pr(\\theta\\in",
+          "\\hat{\\sigma}/\\sqrt{n}",
+          "z_{1-\\alpha/2}",
+          "z_{\\alpha/2}",
+          "1-\\alpha",
+          "\\liminf_{n",
+          "\\inf_{P\\in",
+          "\\inf_{\\theta\\in",
+          "\\hat{\\mathcal{M}}",
+          "\\hat{M}",
+          "\\hat{\\sigma}",
+          "\\mathrm{CI}",
+          "C_n",
+          "N(0,1)"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "POINTWISE_WALD",
+          "theorem_family": "pointwise asymptotic coverage of a Wald interval",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "sqrt(n)(theta_hat - theta)/sigma_hat -> N(0,1) at each fixed law, with sigma_hat consistent for a fixed sigma > 0.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "The conclusion is P_theta(theta in CI_n) -> 1 - alpha for each fixed theta (a statement for each theta, not uniform).",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "UNIFORM_COVERAGE",
+          "theorem_family": "uniform asymptotic coverage over a model class",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "The studentised limit holds uniformly: sup over P in the class and t of |P(sqrt(n)(theta_hat - theta(P))/sigma_hat <= t) - Phi(t)| -> 0.",
+                  "use_point_required": true,
+                  "probe": "quantifier_diff"
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "sigma_P >= sigma_min > 0 over the class, a uniform moment bound such as sup_P E|X|^{2+delta} <= C, and sigma_hat/sigma_P -> 1 uniformly in probability.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "The conclusion is liminf inf_P P(theta(P) in CI_n) >= 1 - alpha (the infimum over P sits inside the limit).",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "POST_SELECTION_COVERAGE",
+          "theorem_family": "coverage after data-driven model or parameter selection",
+          "hypothesis_sets": [
+            {
+              "set_id": "S3",
+              "all_of": [
+                {
+                  "id": "S3.H1",
+                  "text": "The inference sample is independent of the selection sample (sample splitting), or the guarantee conditions on the selection event with the correct truncated law, or the interval is simultaneous over all candidate models.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H2",
+                  "text": "The target parameter is a function of the selected model (not of the true model), and it is fixed given the selection.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H3",
+                  "text": "The level 1 - alpha refers to the conditional (or simultaneous) event actually proved.",
+                  "use_point_required": true,
+                  "probe": "probability_budget"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "POINTWISE_AS_UNIFORM",
+          "description": "Pointwise coverage is stated or used as uniform coverage over a parameter set (or local sequences).",
+          "category": "NONUNIFORM_CONVERGENCE",
+          "axis_a_candidates": [
+            "OVERSTATED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "ZERO_STANDARD_ERROR",
+          "description": "The standard error can be zero or vanish, so the interval is degenerate or undefined.",
+          "category": "DOMAIN_AMBIGUITY",
+          "axis_a_candidates": [
+            "UNJUSTIFIED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "SELECTION_IGNORED",
+          "description": "A model or tuning parameter chosen on the same data is treated as fixed.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "SIMULTANEOUS_AS_MARGINAL",
+          "description": "Marginal coverage for each coordinate is reported as simultaneous coverage for all coordinates.",
+          "category": "PROBABILITY_LEVEL",
+          "axis_a_candidates": [
+            "OVERSTATED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "BOUNDARY_PARAMETER_INTERVAL",
+          "description": "A symmetric interval is used for a parameter at or near the boundary of the parameter space.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "VARIANCE_ESTIMATOR_CONSISTENCY_MISSING",
+          "description": "The interval width uses an estimated variance with no consistency proof or with consistency only pointwise.",
+          "category": "MISSING_DERIVATION",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "DATA_DEPENDENT_BANDWIDTH",
+          "description": "A bandwidth or penalty chosen from the data is treated as deterministic in the coverage proof.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "quantifier_diff",
+        "probability_budget",
+        "convergence_modes"
+      ],
+      "impact_questions": [
+        "Does the claim name the exact class over which coverage holds?",
+        "Does the infimum over the class sit inside or outside the limit in the displayed statement?"
+      ],
+      "references": [
+        {
+          "file": "modules/inference.md",
+          "anchor": "INFER.COVERAGE_UNIFORM_POSTSELECTION"
+        }
+      ]
+    },
+    {
+      "id": "RESAMPLE.BOOTSTRAP_SUBSAMPLING",
+      "version": 1,
+      "module": "resampling",
+      "title": "Bootstrap, m-out-of-n bootstrap and subsampling validity",
+      "stage_ids": [
+        "L60_VARIANCE_INTERVAL",
+        "L70_UNIFORMITY",
+        "L23_MODE_QUANTIFIER"
+      ],
+      "triggers": {
+        "keywords": [
+          "bootstrap",
+          "resampling",
+          "subsampling",
+          "m-out-of-n",
+          "m out of n",
+          "block bootstrap",
+          "wild bootstrap",
+          "multiplier bootstrap",
+          "bootstrap consistency",
+          "bootstrap distribution",
+          "hadamard differentiable",
+          "conditionally on the data",
+          "conditional on the sample",
+          "bootstrap world",
+          "percentile interval",
+          "bootstrap-t",
+          "block length",
+          "bootstrap sample",
+          "resample",
+          "resampled",
+          "with replacement",
+          "empirical distribution",
+          "bootstrap percentile",
+          "bootstrap approximation",
+          "bootstrap interval",
+          "bootstrap estimate",
+          "nonparametric bootstrap",
+          "parametric bootstrap",
+          "edgeworth expansion",
+          "conditional on the data"
+        ],
+        "latex_features": [
+          "X^*_1",
+          "X_1^*",
+          "\\hat{P}_n^*",
+          "\\mathbb{P}_n^*",
+          "\\mathbb{P}^*_n",
+          "\\theta^*_n",
+          "\\hat\\theta^*",
+          "\\hat{\\theta}^*",
+          "\\mathbb{P}^*(",
+          "P^*(",
+          "\\sup_t|\\mathbb{P}^*",
+          "\\mathbb{E}^*",
+          "\\hat{F}_n",
+          "F_n^*",
+          "\\bar{X}_n^*",
+          "\\bar{X}^*_n",
+          "\\mathbb{P}^*",
+          "P_*(",
+          "\\mathbb{P}_*"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "NONPARAMETRIC_BOOTSTRAP",
+          "theorem_family": "consistency of Efron's bootstrap for smooth functionals",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "The data are iid and the statistic is phi(P_n) with phi Hadamard differentiable at P (tangentially to a set containing the limit of sqrt(n)(P_n - P)); equivalently a smooth function of means with finite second moments.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "The empirical process sqrt(n)(P_n - P) converges weakly (a Donsker class) and the bootstrap process converges conditionally in probability to the same limit.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "The conclusion is a statement about the bootstrap law CONDITIONAL on the data, in probability (or almost surely), together with the unconditional limit of the statistic.",
+                  "use_point_required": true,
+                  "probe": "convergence_modes"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "M_OUT_OF_N",
+          "theorem_family": "m-out-of-n bootstrap",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "m -> infinity and m/n -> 0, with the statistic having a limit law J(P) that depends continuously on P in the topology in which P_n converges.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "The statistic is computed with the same normalisation tau_m on resamples of size m.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "The conclusion is consistency of the m-out-of-n bootstrap distribution for J(P); it states no optimality or higher-order accuracy.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "SUBSAMPLING",
+          "theorem_family": "subsampling validity (Politis-Romano)",
+          "hypothesis_sets": [
+            {
+              "set_id": "S3",
+              "all_of": [
+                {
+                  "id": "S3.H1",
+                  "text": "Subsample size b -> infinity with b/n -> 0, and tau_n(theta_hat - theta) -> J(P) in distribution for the true P.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H2",
+                  "text": "tau_b / tau_n -> 0, and the limit law J is continuous at the quantile used, or the interval is justified at continuity points only.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H3",
+                  "text": "For dependent data, subsamples are blocks of consecutive observations under a mixing condition.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "NONSMOOTH_FUNCTIONAL",
+          "description": "The ordinary bootstrap is used for a non-Hadamard-differentiable functional (maximum, boundary parameter, non-regular estimator).",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "CONDITIONAL_VS_UNCONDITIONAL",
+          "description": "Statements conditional on the data and unconditional statements are mixed in one probability.",
+          "category": "STOCHASTIC_MODE_CONFUSION",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "BLOCK_LENGTH_CONDITIONS",
+          "description": "Block length conditions (l -> infinity, l = o(n^{1/2}) or the stated polynomial) are not matched by the choice used.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "HEAVY_TAIL_FAILURE",
+          "description": "Resampling is applied to a heavy-tailed or infinite-variance statistic where the full-sample bootstrap fails.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "BOOTSTRAP_CENTERING",
+          "description": "The bootstrap distribution is centred at the true parameter instead of the estimate from the data.",
+          "category": "MISSING_DERIVATION",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "UNIFORM_VALIDITY_CLAIMED",
+          "description": "Pointwise bootstrap consistency is claimed uniformly over a model class.",
+          "category": "NONUNIFORM_CONVERGENCE",
+          "axis_a_candidates": [
+            "OVERSTATED"
+          ]
+        },
+        {
+          "id": "MONTE_CARLO_ERROR_IGNORED",
+          "description": "The finite number of resamples B is ignored in a claimed exactness.",
+          "category": "PROBABILITY_LEVEL",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "convergence_modes",
+        "quantifier_diff"
+      ],
+      "impact_questions": [
+        "Does the claim need a conditional statement, or only the unconditional coverage?",
+        "Is the functional smooth at the true law and at nearby laws?"
+      ],
+      "references": [
+        {
+          "file": "modules/resampling.md",
+          "anchor": "RESAMPLE.BOOTSTRAP_SUBSAMPLING"
+        }
+      ]
+    },
+    {
+      "id": "EP.GC_DONSKER_ENTROPY",
+      "version": 1,
+      "module": "empirical-processes",
+      "title": "Glivenko-Cantelli and Donsker classes via entropy",
+      "stage_ids": [
+        "L30_CONSISTENCY",
+        "L50_LIMIT_LAW",
+        "L70_UNIFORMITY"
+      ],
+      "triggers": {
+        "keywords": [
+          "glivenko-cantelli",
+          "glivenko cantelli",
+          "donsker",
+          "empirical process",
+          "bracketing",
+          "covering number",
+          "metric entropy",
+          "entropy integral",
+          "vc class",
+          "vc dimension",
+          "vapnik",
+          "uniform entropy",
+          "symmetrization",
+          "symmetrisation",
+          "envelope function",
+          "function class",
+          "stochastic equicontinuity",
+          "supremum of the empirical process",
+          "p-donsker",
+          "asymptotic equicontinuity",
+          "equicontinuous",
+          "maximal inequality",
+          "chaining",
+          "covering numbers",
+          "bracketing number",
+          "glivenko cantelli theorem",
+          "empirical measure",
+          "pollard",
+          "vc-subgraph",
+          "totally bounded"
+        ],
+        "latex_features": [
+          "\\mathbb{G}_n",
+          "\\mathbb{P}_n f",
+          "\\sup_{f\\in\\mathcal{F}}",
+          "\\sup_{f\\in \\mathcal{F}}",
+          "N_{[]}",
+          "N_{[\\,]}",
+          "\\log N(",
+          "\\|\\mathbb{P}_n-P\\|_{\\mathcal{F}}",
+          "\\|P_n-P\\|_{\\mathcal{F}}",
+          "\\mathcal{F}_n",
+          "P_n-P",
+          "(P_n-P)",
+          "\\sup_{f\\in"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "GC_BRACKETING",
+          "theorem_family": "uniform law of large numbers via bracketing",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "F is a class of measurable functions with P*||f|| < infinity (integrable envelope) and finite L1(P)-bracketing numbers N_[](eps, F, L1(P)) for every eps > 0.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "F is fixed, not depending on n or on the sample.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "The conclusion is sup_f |P_n f - P f| -> 0 almost surely (and in outer probability).",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "DONSKER_BRACKETING",
+          "theorem_family": "Donsker property via bracketing entropy",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "The bracketing entropy integral is finite: integral_0^1 sqrt(log N_[](eps, F, L2(P))) d eps < infinity.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "F is a fixed class; the conclusion is that F is P-Donsker: sqrt(n)(P_n - P) converges weakly in l^infty(F) to a tight Brownian bridge.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "DONSKER_UNIFORM_ENTROPY",
+          "theorem_family": "Donsker property via uniform entropy",
+          "hypothesis_sets": [
+            {
+              "set_id": "S3",
+              "all_of": [
+                {
+                  "id": "S3.H1",
+                  "text": "F is P-measurable (for example pointwise measurable or image-admissible Suslin) with an envelope F in L2(P).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H2",
+                  "text": "The uniform entropy integral is finite: integral_0^1 sup_Q sqrt(log N(eps ||F||_{Q,2}, F, L2(Q))) d eps < infinity, as for VC-type classes.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "POINTWISE_AS_SUP_NORM",
+          "description": "A pointwise law or CLT (for a fixed f) is used as a statement about the supremum over F.",
+          "category": "NONUNIFORM_CONVERGENCE",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "DATA_DEPENDENT_CLASS",
+          "description": "The class depends on the sample (estimated nuisance, selected model) but is treated as fixed.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "MEASURABILITY_OF_SUPREMUM",
+          "description": "Measurability of sup_f is not addressed (outer expectations, P-measurability).",
+          "category": "REGULARITY_GAP",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "ENVELOPE_NOT_INTEGRABLE",
+          "description": "The envelope lacks the required integrability (L1 for GC, L2 for Donsker).",
+          "category": "INTEGRABILITY_GAP",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "CLASS_GROWS_WITH_N",
+          "description": "A fixed-class Donsker theorem is applied to a class whose complexity grows with n.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "ENTROPY_INTEGRAL_DIVERGES",
+          "description": "The bracketing entropy exponent makes the entropy integral diverge but Donsker is concluded.",
+          "category": "RATE_ERROR",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        }
+      ],
+      "probes": [
+        "quantifier_diff",
+        "rate_ledger"
+      ],
+      "impact_questions": [
+        "Is the estimated function (nuisance) inside a fixed Donsker class with probability tending to 1?",
+        "Is cross-fitting an alternative that removes the Donsker requirement?"
+      ],
+      "references": [
+        {
+          "file": "modules/empirical-processes.md",
+          "anchor": "EP.GC_DONSKER_ENTROPY"
+        }
+      ]
+    },
+    {
+      "id": "SEMI.IF_EFFICIENCY_CROSSFIT",
+      "version": 1,
+      "module": "semiparametric",
+      "title": "Influence functions, efficiency bound and orthogonal cross-fitting",
+      "stage_ids": [
+        "L40_RATE",
+        "L50_LIMIT_LAW",
+        "L80_OPTIMALITY"
+      ],
+      "triggers": {
+        "keywords": [
+          "influence function",
+          "efficient influence",
+          "canonical gradient",
+          "tangent space",
+          "pathwise differentiable",
+          "pathwise derivative",
+          "efficiency bound",
+          "semiparametric efficiency",
+          "neyman orthogonal",
+          "orthogonal score",
+          "double machine learning",
+          "debiased machine learning",
+          "cross-fitting",
+          "cross fitting",
+          "sample splitting",
+          "doubly robust",
+          "nuisance parameter",
+          "nuisance function",
+          "one-step estimator",
+          "positivity",
+          "overlap",
+          "bias correction",
+          "bias corrected",
+          "bias-corrected",
+          "asymptotic normality",
+          "donsker",
+          "donsker class",
+          "asymptotic equicontinuity",
+          "debiased",
+          "orthogonality",
+          "orthogonal moment",
+          "regular estimator",
+          "regular and asymptotically linear",
+          "asymptotically linear",
+          "nuisance parameters",
+          "plug-in bias",
+          "semiparametric",
+          "von mises expansion",
+          "second-order remainder",
+          "product of rates"
+        ],
+        "latex_features": [
+          "\\tilde{\\psi}",
+          "\\psi_{\\mathrm{eff}}",
+          "\\dot{\\psi}_P",
+          "\\eta_0",
+          "\\hat{\\eta}",
+          "\\hat\\eta",
+          "\\partial_\\eta",
+          "\\mathcal{T}_P",
+          "\\dot{\\mathcal{P}}",
+          "\\frac{d}{dt}\\psi(P_t",
+          "\\hat{\\eta}^{(-k)}",
+          "\\hat{\\eta}_{-k}",
+          "\\psi(O",
+          "\\psi(Z",
+          "\\dot{\\psi}",
+          "\\frac{1}{K}\\sum_{k=1}^K"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "PATHWISE_EFFICIENCY_BOUND",
+          "theorem_family": "efficient influence function and efficiency bound",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "The model P is specified with its tangent set (closure of the scores of regular one-dimensional submodels) in L2_0(P).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "psi is pathwise differentiable: there is a gradient psi_tilde in L2_0(P) with d/dt psi(P_t) at 0 = <psi_tilde, g> for EVERY score g in the tangent set (not one submodel).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "The canonical gradient is the projection of any gradient onto the closed tangent space; an estimator is efficient iff it is regular and asymptotically linear with that influence function.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "ORTHOGONAL_SCORE_DML",
+          "theorem_family": "Neyman-orthogonal scores and plug-in nuisance estimation",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "The score psi(W; theta, eta) satisfies E psi(W; theta0, eta0) = 0 with nonsingular Jacobian and Neyman orthogonality: the Gateaux derivative in eta at eta0 vanishes.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "The nuisance estimation error enters only through a second-order (product or squared) term which is o_P(n^{-1/2}) (for example both errors o_P(n^{-1/4}) in L2, or a product of rates o_P(n^{-1/2})).",
+                  "use_point_required": true,
+                  "probe": "rate_ledger"
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "The score has finite second moment so the limit is N(0, sigma^2) with sigma^2 = Var of the orthogonalised score at the truth.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "CROSSFIT_REMAINDER",
+          "theorem_family": "cross-fitting removes the Donsker condition on the nuisance estimator",
+          "hypothesis_sets": [
+            {
+              "set_id": "S3",
+              "all_of": [
+                {
+                  "id": "S3.H1",
+                  "text": "The sample is split into K folds that are disjoint, each of size proportional to n, and the nuisance estimate used on fold k is trained only on the other folds (never on fold k).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H2",
+                  "text": "The data are iid (or the splitting respects the dependence), so that conditional on the training sample the nuisance estimate is a fixed function evaluated on fresh data.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H3",
+                  "text": "Overlap (positivity): the propensity (or analogous weight) is bounded away from 0 and 1, or the remainder uses a weaker moment bound that is stated.",
+                  "use_point_required": true,
+                  "probe": "boundary_scan"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "IF_CHECKED_ON_ONE_SUBMODEL",
+          "description": "The influence function is verified along one submodel or direction but claimed to be the gradient on the whole model.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "NUISANCE_PRODUCT_RATE_NOT_ENOUGH",
+          "description": "The product of nuisance rates is not o_P(n^{-1/2}) under the assumed rates.",
+          "category": "RATE_ERROR",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "CROSSFIT_FOLDS_OVERLAP",
+          "description": "Cross-fitting is claimed but the folds used to train and evaluate overlap, or the nuisance is refitted using the evaluation fold.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "POSITIVITY_AT_BOUNDARY",
+          "description": "Overlap is assumed only in the interior and inverse weights blow up near the boundary.",
+          "category": "DOMAIN_AMBIGUITY",
+          "axis_a_candidates": [
+            "UNJUSTIFIED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "EFFICIENCY_FOR_NONREGULAR",
+          "description": "Efficiency is claimed for a non-regular estimator or a non-pathwise differentiable parameter.",
+          "category": "SCOPE_OVERCLAIM",
+          "axis_a_candidates": [
+            "OVERSTATED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "TANGENT_SPACE_RESTRICTION",
+          "description": "Model restrictions change the tangent space but the unrestricted efficient influence function is used.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "NONORTHOGONAL_SCORE",
+          "description": "Plug-in estimation of nuisance with a non-orthogonal score is claimed to have no first-order effect.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        }
+      ],
+      "probes": [
+        "rate_ledger",
+        "usepoint_matrix",
+        "boundary_scan"
+      ],
+      "impact_questions": [
+        "Is the claim efficiency (a bound) or only root-n normality?",
+        "Which nuisance rate is assumed, and does the product-rate arithmetic close?"
+      ],
+      "references": [
+        {
+          "file": "modules/semiparametric.md",
+          "anchor": "SEMI.IF_EFFICIENCY_CROSSFIT"
+        }
+      ]
+    },
+    {
+      "id": "DEP.MIXING_MARTINGALE_MARKOV",
+      "version": 1,
+      "module": "dependent-data",
+      "title": "Mixing, Berbee blocking, martingale CLT and Markov ergodicity",
+      "stage_ids": [
+        "L21_EXCHANGE",
+        "L22_EVENT_BUDGET",
+        "L40_RATE",
+        "L50_LIMIT_LAW",
+        "X_EVENT"
+      ],
+      "triggers": {
+        "keywords": [
+          "mixing",
+          "alpha-mixing",
+          "beta-mixing",
+          "phi-mixing",
+          "strong mixing",
+          "absolutely regular",
+          "berbee",
+          "coupling",
+          "blocking",
+          "big block",
+          "small block",
+          "gap between blocks",
+          "martingale difference",
+          "martingale clt",
+          "markov chain",
+          "geometric ergodicity",
+          "drift condition",
+          "minorization",
+          "harris recurrent",
+          "stationary",
+          "long-run variance",
+          "autocovariance",
+          "hac",
+          "ergodic",
+          "irreducible",
+          "aperiodic",
+          "stationary sequence",
+          "strictly stationary",
+          "ergodic sequence",
+          "time series",
+          "martingale difference sequence",
+          "conditional lindeberg",
+          "mixing coefficient",
+          "mixing coefficients",
+          "beta mixing",
+          "markov",
+          "transition kernel",
+          "invariant distribution",
+          "stationary distribution",
+          "dependent data",
+          "serial correlation"
+        ],
+        "latex_features": [
+          "\\alpha(k)",
+          "\\beta(k)",
+          "\\alpha_n(k)",
+          "\\beta_{k}",
+          "\\alpha_{\\mathrm{mix}}",
+          "\\beta_{\\mathrm{mix}}",
+          "\\sum_{k=-\\infty}^{\\infty}",
+          "\\sum_{h=-\\infty}^\\infty",
+          "\\sum_{k\\in\\mathbb{Z}}",
+          "\\mathcal{F}_{i-1}",
+          "\\mathcal{F}_{t-1}",
+          "P^n(x,",
+          "\\pi(dx)",
+          "PV\\le",
+          "\\beta(q)",
+          "\\alpha(q)",
+          "\\beta_q",
+          "\\alpha_q"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "MIXING_LLN_CLT",
+          "theorem_family": "CLT for a stationary mixing sequence",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "The sequence is strictly stationary and alpha-mixing (or beta-mixing, which is stronger) with summable mixing coefficients at the rate sum_k alpha(k)^{delta/(2+delta)} < infinity for the moment E|X|^{2+delta} < infinity.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "The long-run variance sigma^2 = sum over k in Z of Cov(X_0, X_k) converges absolutely; sigma^2 > 0 for a nondegenerate limit N(0, sigma^2) of n^{-1/2} sum X_i.",
+                  "use_point_required": true,
+                  "probe": "boundary_scan"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "BERBEE_BLOCKING",
+          "theorem_family": "Berbee coupling with blocks and gaps",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "The sequence is beta-mixing (absolutely regular): Berbee's lemma needs the beta coefficient, not the alpha coefficient.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "Blocks of length b are separated by gaps of length g; each block is coupled to an independent copy with P(block != copy) <= beta(g).",
+                  "use_point_required": true,
+                  "probe": "probability_budget"
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "The coupling error is multiplied by the NUMBER of blocks (union bound), and the number of blocks times beta(g) tends to 0 (or is within the stated probability budget).",
+                  "use_point_required": true,
+                  "probe": "probability_budget"
+                },
+                {
+                  "id": "S2.H4",
+                  "text": "The remainder from discarded gaps is of lower order and is included in the rate ledger, along with any log-n powers from the blocking choice.",
+                  "use_point_required": true,
+                  "probe": "rate_ledger"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "MARTINGALE_CLT",
+          "theorem_family": "martingale difference array CLT",
+          "hypothesis_sets": [
+            {
+              "set_id": "S3",
+              "all_of": [
+                {
+                  "id": "S3.H1",
+                  "text": "(xi_{n,i}, F_{n,i}) is a martingale difference array: E[xi_{n,i} | F_{n,i-1}] = 0, with nested filtrations if the limit variance is random.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H2",
+                  "text": "Conditional variance: sum_i E[xi_{n,i}^2 | F_{n,i-1}] -> sigma^2 in probability (a constant for a normal limit; a random limit gives a mixed normal).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H3",
+                  "text": "Conditional Lindeberg: sum_i E[xi_{n,i}^2 1{|xi_{n,i}| > eps} | F_{n,i-1}] -> 0 in probability for every eps > 0.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "MARKOV_ERGODICITY",
+          "theorem_family": "geometric ergodicity and the CLT for Markov chains",
+          "hypothesis_sets": [
+            {
+              "set_id": "S4",
+              "all_of": [
+                {
+                  "id": "S4.H1",
+                  "text": "The chain is psi-irreducible, aperiodic and Harris recurrent with invariant law pi, with a minorization P(x, .) >= eps nu(.) on a small set C.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S4.H2",
+                  "text": "A drift condition holds: PV <= lambda V + b 1_C with V >= 1 and lambda < 1; this gives V-uniform geometric ergodicity ||P^n(x,.) - pi||_V <= C rho^n V(x).",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S4.H3",
+                  "text": "The function f satisfies f^2 <= V; the initial law satisfies pi_0(V) < infinity, or the chain is started at stationarity.",
+                  "use_point_required": true
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "ALPHA_BETA_SWAPPED",
+          "description": "A result requiring beta-mixing (Berbee coupling) is used with only alpha-mixing, or the coefficients are interchanged.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "COUPLING_ERROR_NOT_SUMMED",
+          "description": "The coupling probability beta(g) is used for a single block instead of multiplied by the number of blocks.",
+          "category": "PROBABILITY_LEVEL",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "GAP_REMAINDER_IGNORED",
+          "description": "The remainder from the gaps or the last partial block is dropped from the rate.",
+          "category": "RATE_ERROR",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "LOG_POWER_LOST",
+          "description": "A power of log n from blocking or a union bound is lost between the lemma and the theorem.",
+          "category": "RATE_ERROR",
+          "axis_a_candidates": [
+            "UNJUSTIFIED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "NONSTATIONARY_INITIAL_LAW",
+          "description": "A Markov chain is started from a non-stationary law but stationary results are used.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "ZERO_LONG_RUN_VARIANCE",
+          "description": "The long-run variance can be zero (degenerate) but a studentised normal limit is claimed.",
+          "category": "DOMAIN_AMBIGUITY",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "UNIT_ROOT_BOUNDARY",
+          "description": "A mixing or ergodicity argument is applied at the boundary of the parameter region (autoregressive coefficient 1, a transition probability 1).",
+          "category": "DOMAIN_AMBIGUITY",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "CONDITIONAL_VARIANCE_NOT_CONSTANT",
+          "description": "The conditional variance sum converges to a random limit but a normal (not mixed normal) limit is claimed.",
+          "category": "STOCHASTIC_MODE_CONFUSION",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "rate_ledger",
+        "probability_budget",
+        "boundary_scan"
+      ],
+      "impact_questions": [
+        "How many blocks are used and what is the total coupling probability budget?",
+        "Does the mixing rate allow the block choice, including log factors, in the final rate?"
+      ],
+      "references": [
+        {
+          "file": "modules/dependent-data.md",
+          "anchor": "DEP.MIXING_MARTINGALE_MARKOV"
+        }
+      ]
+    },
+    {
+      "id": "HD.SPARSE_ORACLE_DEBIASED",
+      "version": 1,
+      "module": "high-dimensional",
+      "title": "Sparse oracle inequalities, debiased estimators, Gaussian approximation",
+      "stage_ids": [
+        "L22_EVENT_BUDGET",
+        "L40_RATE",
+        "L50_LIMIT_LAW",
+        "L70_UNIFORMITY",
+        "X_SCALE"
+      ],
+      "triggers": {
+        "keywords": [
+          "lasso",
+          "sparsity",
+          "sparse",
+          "restricted eigenvalue",
+          "compatibility condition",
+          "oracle inequality",
+          "high-dimensional",
+          "high dimensional",
+          "debiased",
+          "de-biased",
+          "desparsified",
+          "nodewise",
+          "irrepresentable",
+          "beta-min",
+          "union bound",
+          "sub-gaussian",
+          "subgaussian",
+          "concentration inequality",
+          "gaussian approximation",
+          "p much larger than n",
+          "p > n",
+          "p >> n",
+          "maximum of",
+          "s-sparse",
+          "support recovery",
+          "oracle property",
+          "basis pursuit",
+          "dantzig selector",
+          "weak sparsity",
+          "cone condition",
+          "cone constraint",
+          "prediction error",
+          "l1 penalty",
+          "l1-penalized",
+          "l1 penalized",
+          "penalized regression",
+          "nodewise lasso",
+          "precision matrix",
+          "inverse covariance",
+          "debiased lasso",
+          "restricted strong convexity",
+          "elastic net",
+          "scad",
+          "high-dimensional regression",
+          "number of predictors"
+        ],
+        "latex_features": [
+          "\\|\\beta\\|_0",
+          "\\|\\beta^*\\|_0",
+          "\\lambda\\asymp\\sqrt{\\frac{\\log p}{n}}",
+          "\\sqrt{\\frac{\\log p}{n}}",
+          "\\sqrt{\\log p/n}",
+          "\\sqrt{\\log(p)/n}",
+          "\\|X^\\top\\varepsilon\\|_\\infty",
+          "\\|\\cdot\\|_1",
+          "\\ell_1",
+          "\\hat{\\Theta}",
+          "\\hat\\Theta",
+          "s\\log p",
+          "s\\log(p)",
+          "\\|\\beta^0\\|_0",
+          "\\log p/n",
+          "\\frac{\\log p}{n}",
+          "\\ell_0",
+          "\\|\\cdot\\|_\\infty"
+        ],
+        "negative_signals": []
+      },
+      "variants": [
+        {
+          "variant_id": "LASSO_ORACLE",
+          "theorem_family": "oracle inequalities for the Lasso",
+          "hypothesis_sets": [
+            {
+              "set_id": "S1",
+              "all_of": [
+                {
+                  "id": "S1.H1",
+                  "text": "The model is y = X beta* + eps with ||beta*||_0 = s and sub-Gaussian noise with parameter sigma, with columns normalised so that ||X_j||_2^2 / n <= 1.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H2",
+                  "text": "The penalty lambda >= 2 ||X' eps||_infty / n holds on an event whose probability is tracked (typically lambda of order sigma sqrt(log p / n) with probability at least 1 - p^{-c}).",
+                  "use_point_required": true,
+                  "probe": "probability_budget"
+                },
+                {
+                  "id": "S1.H3",
+                  "text": "The restricted eigenvalue or compatibility condition holds for the SAMPLE design X'X/n on the cone {||v_{S^c}||_1 <= 3 ||v_S||_1} with constant kappa > 0, not only for the population covariance.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S1.H4",
+                  "text": "The conclusion is ||beta_hat - beta*||_2^2 of order lambda^2 s / kappa^2 on that event; the log p factor from the union bound over p coordinates appears in the final rate.",
+                  "use_point_required": true,
+                  "probe": "rate_ledger"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "DEBIASED_NORMALITY",
+          "theorem_family": "coordinate-wise normality of the debiased Lasso",
+          "hypothesis_sets": [
+            {
+              "set_id": "S2",
+              "all_of": [
+                {
+                  "id": "S2.H1",
+                  "text": "The inverse-covariance approximation Theta_hat (for example from the nodewise Lasso) satisfies ||Theta_hat Sigma_hat - I||_max of order sqrt(log p / n) on a high-probability event.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S2.H2",
+                  "text": "The sparsity satisfies s log p / sqrt(n) -> 0 (and the same for the row sparsity of the precision matrix), so the bias term is o_P(n^{-1/2}).",
+                  "use_point_required": true,
+                  "probe": "rate_ledger"
+                },
+                {
+                  "id": "S2.H3",
+                  "text": "The conclusion is coordinate-wise: for each fixed j, sqrt(n)(b_j - beta_j)/sigma_hat_j -> N(0,1).",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "variant_id": "GAUSSIAN_APPROXIMATION_MAX",
+          "theorem_family": "simultaneous inference by Gaussian approximation of maxima",
+          "hypothesis_sets": [
+            {
+              "set_id": "S3",
+              "all_of": [
+                {
+                  "id": "S3.H1",
+                  "text": "The summands are independent with sub-exponential (or bounded) coordinates and the coordinate variances are bounded away from zero.",
+                  "use_point_required": true
+                },
+                {
+                  "id": "S3.H2",
+                  "text": "The dimension grows no faster than allowed by the Gaussian-approximation theorem in force, for instance (log(p n))^7 / n -> 0 in the standard statement.",
+                  "use_point_required": true,
+                  "probe": "rate_ledger"
+                },
+                {
+                  "id": "S3.H3",
+                  "text": "The conclusion is a Kolmogorov-distance bound between the maximum of the sum and the maximum of a Gaussian vector with the same covariance; it is a simultaneous, not coordinate-wise, statement.",
+                  "use_point_required": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure_modes": [
+        {
+          "id": "LOGP_LOST_IN_UNION_BOUND",
+          "description": "The log p factor from the union bound over p coordinates (or a smaller power) is lost between the lemma and the theorem.",
+          "category": "RATE_ERROR",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "POPULATION_RE_AS_SAMPLE_RE",
+          "description": "The restricted eigenvalue condition is assumed for the population covariance but used for the sample design.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "UNJUSTIFIED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "COORDINATEWISE_AS_SIMULTANEOUS",
+          "description": "Normality of each coordinate is used as simultaneous normality for all p coordinates.",
+          "category": "SCOPE_OVERCLAIM",
+          "axis_a_candidates": [
+            "OVERSTATED",
+            "INVALID"
+          ]
+        },
+        {
+          "id": "SPARSITY_TOO_WEAK_FOR_DEBIASING",
+          "description": "The sparsity condition s log p / sqrt(n) -> 0 is not implied by the assumed sparsity.",
+          "category": "RATE_ERROR",
+          "axis_a_candidates": [
+            "INVALID",
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "SELECTION_THEN_NORMAL",
+          "description": "A Lasso-selected model is used for ordinary least-squares inference as if fixed.",
+          "category": "UNMET_HYPOTHESIS",
+          "axis_a_candidates": [
+            "INVALID"
+          ]
+        },
+        {
+          "id": "TUNING_PARAMETER_BREAKS_EVENT",
+          "description": "A data-dependent penalty (cross-validation) is used in a proof that assumes lambda deterministic and an event of fixed probability.",
+          "category": "PROBABILITY_LEVEL",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        },
+        {
+          "id": "PROBABILITY_BUDGET_NOT_SUMMED",
+          "description": "The failure probabilities of the several high-probability events are not summed to the final probability level.",
+          "category": "PROBABILITY_LEVEL",
+          "axis_a_candidates": [
+            "UNJUSTIFIED"
+          ]
+        }
+      ],
+      "probes": [
+        "rate_ledger",
+        "probability_budget"
+      ],
+      "impact_questions": [
+        "Which events are intersected, and does the total failure probability stay below the claimed level?",
+        "Does the sparsity-rate arithmetic close with p growing as a power of n?"
+      ],
+      "references": [
+        {
+          "file": "modules/high-dimensional.md",
+          "anchor": "HD.SPARSE_ORACLE_DEBIASED"
+        }
+      ]
+    }
+  ]
+}

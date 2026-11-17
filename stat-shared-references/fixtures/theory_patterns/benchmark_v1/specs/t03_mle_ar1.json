@@ -1,0 +1,39 @@
+{
+  "case": "t03_mle_ar1",
+  "catching_probes": [
+    "boundary_scan"
+  ],
+  "expected": {
+    "clean": {
+      "class": null,
+      "defect": false
+    },
+    "mutated": {
+      "class": "boundary_violation",
+      "defect": true
+    }
+  },
+  "gold": {
+    "primary": "EST.MLE.ASYMPTOTIC_NORMALITY",
+    "secondary": [
+      "CORE.DOMAIN_BOUNDARY",
+      "EST.MLE.CONSISTENCY_WALD",
+      "EST.MLE.EXISTENCE_IDENTIFICATION"
+    ]
+  },
+  "mutation": {
+    "description": "True parameter range widened from [0,1) to [0,1]; at rho_0=1 there is no stationary solution and the limit is non-normal at a faster rate.",
+    "expected_count": 1,
+    "find": "$\\rho_0\\in[0,1)$",
+    "id": "M02",
+    "replace": "$\\rho_0\\in[0,1]$",
+    "type": "half_open_to_closed_interval"
+  },
+  "probe": "boundary_scan",
+  "probe_inputs": {
+    "clean": "probe_inputs/t03_mle_ar1.clean.json",
+    "mutated": "probe_inputs/t03_mle_ar1.mutated.json"
+  },
+  "schema": "theory_benchmark_case.v1",
+  "template": "templates/t03_mle_ar1.tex"
+}

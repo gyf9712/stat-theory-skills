@@ -1,0 +1,39 @@
+{
+  "case": "t08_wilks",
+  "catching_probes": [
+    "usepoint_matrix"
+  ],
+  "expected": {
+    "clean": {
+      "class": null,
+      "defect": false
+    },
+    "mutated": {
+      "class": "usepoint_unmet",
+      "defect": true
+    }
+  },
+  "gold": {
+    "primary": "TEST.WILKS.REGULAR",
+    "secondary": [
+      "CORE.DOMAIN_BOUNDARY",
+      "EST.MLE.ASYMPTOTIC_NORMALITY",
+      "TEST.LAN_CONTIGUITY_LECAM3"
+    ]
+  },
+  "mutation": {
+    "description": "Interior null replaced by a possibly-boundary null; the local parameter set is then a cone and the limit is a projection (chi-bar-square), not chi-square_d.",
+    "expected_count": 1,
+    "find": "Let $\\theta_0$ be an interior point of $\\Theta$.",
+    "id": "M12",
+    "replace": "Let $\\theta_0\\in\\Theta$, possibly on the boundary of $\\Theta$.",
+    "type": "interior_null_to_boundary"
+  },
+  "probe": "usepoint_matrix",
+  "probe_inputs": {
+    "clean": "probe_inputs/t08_wilks.clean.json",
+    "mutated": "probe_inputs/t08_wilks.mutated.json"
+  },
+  "schema": "theory_benchmark_case.v1",
+  "template": "templates/t08_wilks.tex"
+}

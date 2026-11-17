@@ -1,0 +1,38 @@
+{
+  "case": "t09_uniform_coverage",
+  "catching_probes": [
+    "quantifier_diff"
+  ],
+  "expected": {
+    "clean": {
+      "class": null,
+      "defect": false
+    },
+    "mutated": {
+      "class": "quantifier_mismatch",
+      "defect": true
+    }
+  },
+  "gold": {
+    "primary": "INFER.COVERAGE_UNIFORM_POSTSELECTION",
+    "secondary": [
+      "CORE.QUANTIFIER_SCOPE",
+      "RESAMPLE.BOOTSTRAP_SUBSAMPLING"
+    ]
+  },
+  "mutation": {
+    "description": "Uniform-in-P asymptotic normality replaced by pointwise-in-P normality while the conclusion remains an infimum over P; uniform coverage does not follow.",
+    "expected_count": 1,
+    "find": "asymptotically standard normal uniformly over $P\\in\\mathcal P$, that is, $\\sup_{P\\in\\mathcal P}\\sup_{t\\in\\mathbb R}\\bigl|P(T_n\\le t)-\\Phi(t)\\bigr|\\to0$.",
+    "id": "M04",
+    "replace": "asymptotically standard normal under every $P\\in\\mathcal P$, that is, $\\sup_{t\\in\\mathbb R}\\bigl|P(T_n\\le t)-\\Phi(t)\\bigr|\\to0$ for each fixed $P\\in\\mathcal P$.",
+    "type": "drop_uniformly"
+  },
+  "probe": "quantifier_diff",
+  "probe_inputs": {
+    "clean": "probe_inputs/t09_uniform_coverage.clean.json",
+    "mutated": "probe_inputs/t09_uniform_coverage.mutated.json"
+  },
+  "schema": "theory_benchmark_case.v1",
+  "template": "templates/t09_uniform_coverage.tex"
+}

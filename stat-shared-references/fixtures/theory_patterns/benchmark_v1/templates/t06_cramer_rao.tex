@@ -1,0 +1,30 @@
+\begin{theorem}[Cram\'er--Rao bound and Lehmann--Scheff\'e]\label{thm:cr}
+Let $\{f_\theta:\theta\in\Theta\}$ be densities with respect to a $\sigma$-finite measure $\mu$,
+where $\Theta\subset\mathbb R$ is an open interval, and let $X\sim f_\theta$. Assume
+\begin{enumerate}
+\item[(R1)] the support $S=\{x:f_\theta(x)>0\}$ does not depend on $\theta$;
+\item[(R2)] $\theta\mapsto f_\theta(x)$ is differentiable for $\mu$-almost every $x\in S$, and
+locally in $\theta$ there is a $\mu$-integrable $F$ with $|\partial_\theta f_\theta|\le F$ on $S$ and
+$|T|\,|\partial_\theta f_\theta|\le F$ on $S$ for the statistic $T$ below;
+\item[(R3)] the Fisher information $I(\theta)=\mathbb E_\theta[\{\partial_\theta\log f_\theta(X)\}^2]$
+lies in $(0,\infty)$.
+\end{enumerate}
+\emph{(i)} If $T$ satisfies $\mathbb E_\theta T=g(\theta)$ and $\mathbb E_\theta T^2<\infty$, then
+$\mathrm{Var}_\theta(T)\ge g'(\theta)^2/I(\theta)$.
+\emph{(ii)} If $S_*$ is complete and sufficient and $T=\varphi(S_*)$ is unbiased for $g(\theta)$, then
+$\mathrm{Var}_\theta(T)\le\mathrm{Var}_\theta(T')$ for every unbiased $T'$ with finite variance.
+\end{theorem}
+
+\begin{proof}
+(i) Let $s_\theta=\partial_\theta\log f_\theta(X)$. By (R1) the region of integration $S$ is
+fixed, and (R2) lets us differentiate under the integral sign:
+\[
+0=\partial_\theta\!\int_S f_\theta\,d\mu=\mathbb E_\theta s_\theta,\qquad
+g'(\theta)=\partial_\theta\!\int_S Tf_\theta\,d\mu=\mathbb E_\theta[Ts_\theta]=\mathrm{Cov}_\theta(T,s_\theta).
+\]
+The Cauchy--Schwarz inequality gives $g'(\theta)^2\le\mathrm{Var}_\theta(T)\,I(\theta)$.
+
+(ii) Let $T'$ be unbiased with finite variance. By Rao--Blackwell, $\varphi'(S_*)=\mathbb E[T'\mid S_*]$ has no larger
+variance than $T'$ and the same mean. Then $\mathbb E_\theta\{\varphi(S_*)-\varphi'(S_*)\}=0$ for all $\theta$,
+so completeness forces $\varphi=\varphi'$ almost surely, and $\mathrm{Var}_\theta(T)=\mathrm{Var}_\theta(\varphi'(S_*))\le\mathrm{Var}_\theta(T')$.
+\end{proof}

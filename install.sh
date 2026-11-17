@@ -76,11 +76,28 @@ if [[ -d "${SHARED_SRC}" ]]; then
       echo "  [OK]   examples/$(basename "${e}")"
     done
   fi
+
+  # Proof-audit machinery: JSON registries, the proofaudit package, its tests,
+  # the optional theory-pattern library and benchmark fixtures. Copied as trees
+  # (without __pycache__) so a re-install refreshes them.
+  for j in enums.json artifact-paths.json; do
+    [[ -e "${SHARED_SRC}/${j}" ]] && cp "${SHARED_SRC}/${j}" "${SHARED_DST}/${j}" && echo "  [OK]   ${j}"
+  done
+  for d in scripts/proofaudit scripts/tests theory-patterns fixtures; do
+    if [[ -d "${SHARED_SRC}/${d}" ]]; then
+      rm -rf "${SHARED_DST}/${d}"
+      mkdir -p "$(dirname "${SHARED_DST}/${d}")"
+      cp -r "${SHARED_SRC}/${d}" "${SHARED_DST}/${d}"
+      find "${SHARED_DST}/${d}" -name __pycache__ -type d -prune -exec rm -rf {} +
+      echo "  [OK]   ${d}/"
+    fi
+  done
 fi
 
 echo ""
 echo "Done. Available skills:"
 echo "  /proofcheck        — verify mathematical proofs"
+echo "  /proof-checker     — adjudicate a proofcheck run (separate role)"
 echo "  /proof-repair      — literature-backed repair plans"
 echo "  /proof-writer      — write rigorous corrected proofs"
 echo "  /theory-design     — design a theoretical framework from scratch"

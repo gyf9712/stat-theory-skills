@@ -1,0 +1,35 @@
+\begin{theorem}[Uniform asymptotic coverage of Wald and bootstrap intervals]\label{thm:cover}
+Let $\mathcal P$ be a family of distributions, $\theta(P)\in\mathbb R$ a functional, and for $X_1,\dots,X_n$ i.i.d.\ from $P\in\mathcal P$
+let $\hat\theta_n$ and $\hat\sigma_n>0$ be statistics. Write
+$T_n=\sqrt n\,(\hat\theta_n-\theta(P))/\hat\sigma_n$ and $z=\Phi^{-1}(1-\alpha/2)$ for $\alpha\in(0,1)$.
+Assume
+\begin{enumerate}
+\item[(A)] $T_n$ is asymptotically standard normal uniformly over $P\in\mathcal P$, that is, $\sup_{P\in\mathcal P}\sup_{t\in\mathbb R}\bigl|P(T_n\le t)-\Phi(t)\bigr|\to0$.
+\end{enumerate}
+Then the interval $C_n=[\hat\theta_n-z\hat\sigma_n/\sqrt n,\ \hat\theta_n+z\hat\sigma_n/\sqrt n]$ satisfies
+\[
+\lim_{n\to\infty}\ \inf_{P\in\mathcal P}\ P\bigl(\theta(P)\in C_n\bigr)=1-\alpha .
+\]
+If in addition the bootstrap law $\hat F_n$ of the studentised statistic satisfies
+$\sup_{P\in\mathcal P}P\bigl(\sup_t|\hat F_n(t)-\Phi(t)|>\epsilon\bigr)\to0$ for every $\epsilon>0$,
+then the percentile-$t$ interval has the same uniform limit.
+\end{theorem}
+
+\begin{proof}
+For every $P\in\mathcal P$, $\{\theta(P)\in C_n\}=\{|T_n|\le z\}$, hence
+\[
+P\bigl(\theta(P)\in C_n\bigr)=P(T_n\le z)-P(T_n<-z).
+\]
+Since $\Phi$ is continuous, the Kolmogorov-distance bound in (A) applies at $t=z$ and, through left limits, at $-z$. Thus
+\[
+\bigl|P\bigl(\theta(P)\in C_n\bigr)-\{\Phi(z)-\Phi(-z)\}\bigr|\le 2\,\sup_{P'\in\mathcal P}\sup_t|P'(T_n\le t)-\Phi(t)|=:2\delta_n,
+\]
+where the right-hand side does not depend on $P$ and $\delta_n\to0$ by (A). Because $\Phi(z)-\Phi(-z)=1-\alpha$, we get
+$\sup_{P\in\mathcal P}|P(\theta(P)\in C_n)-(1-\alpha)|\le 2\delta_n\to0$, and taking the infimum over $P$ gives the first claim.
+
+For the bootstrap statement, fix $\epsilon>0$. On the event $\{\sup_t|\hat F_n(t)-\Phi(t)|\le\epsilon\}$ the bootstrap quantile
+$\hat q$ of level $1-\alpha/2$ lies in $[\Phi^{-1}(1-\alpha/2-\epsilon),\Phi^{-1}(1-\alpha/2+\epsilon)]$, and likewise for the lower quantile.
+The complementary event has probability at most $\sup_PP(\sup_t|\hat F_n-\Phi|>\epsilon)\to0$. Repeating the display above with these quantiles
+in place of $\pm z$ and using (A) shows that the coverage is within $2\epsilon+4\delta_n+o(1)$ of $1-\alpha$, uniformly in $P$.
+Letting $\epsilon\downarrow0$ gives the second claim.
+\end{proof}

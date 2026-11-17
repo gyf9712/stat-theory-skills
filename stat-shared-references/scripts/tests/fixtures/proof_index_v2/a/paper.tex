@@ -1,0 +1,42 @@
+\documentclass{article}
+\usepackage{amsthm,amsmath,cleveref}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}{Lemma}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{remark}{Remark}
+\newtheorem{assumption}{Assumption}
+\begin{document}
+
+\begin{assumption}\label{ass:a1} Errors are sub-Gaussian. \end{assumption}
+
+\begin{thm}\label{thm:alias} Alias environment theorem (not indexed?). \end{thm}
+
+\begin{theorem*} Starred theorem. \end{theorem*}
+
+\begin{theorem}[Main]
+\begin{equation}\label{eq:inner} x=1 \end{equation}
+\label{thm:main} The estimator is consistent under \Cref{ass:a1}.
+\end{theorem}
+
+\begin{lemma}\label{lem:a} A helper bound.\end{lemma}
+
+\begin{remark}\label{rem:r} In contrast to Theorem~\ref{thm:main}, this is a remark.\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+By Lemma~\ref{lem:a} and \eqref{eq:inner}. Also \cref{lem:a,lem:missing} and \hyperref[lem:nope]{text}.
+Clearly, the rest is routine.
+\end{proof}
+
+\begin{proof}[Proof of Lemma~\ref{lem:a}]
+This is special case of Theorem~\ref{thm:main}? No; we do not use it. The bound
+$50\%$ is trivial. % comment with \ref{thm:commented}
+We use \ref{undefined:one}.
+\end{proof}
+
+\appendix
+Text with \\% percent right after double backslash \ref{thm:hidden}
+\verb|%| \ref{lem:afterverb}
+\begin{lemma}\label{thm:hidden}x\end{lemma}
+\begin{lemma}\label{lem:afterverb}x\end{lemma}
+\end{document}

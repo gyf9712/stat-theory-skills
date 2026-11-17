@@ -1,0 +1,71 @@
+\begin{theorem}[Lasso oracle inequality under a restricted eigenvalue condition]\label{thm:lasso}
+Let $y=X\beta^*+w$ with a deterministic design $X\in\mathbb R^{n\times p}$ whose columns satisfy $\|X_j\|_2^2\le n$, and $w\sim N(0,\sigma^2\mathrm{Id}_n)$.
+Let $S=\operatorname{supp}\beta^*$, $s=|S|\ge1$, and assume the restricted eigenvalue condition
+\[
+\mathrm{RE}(\kappa):\qquad \frac1n\|X\Delta\|_2^2\ \ge\ \kappa^2\|\Delta_S\|_2^2\quad\text{for all }\Delta\in\mathbb R^p\text{ with }\|\Delta_{S^c}\|_1\le3\|\Delta_S\|_1,\qquad\kappa>0.
+\]
+Let $\hat\beta$ be any minimiser of $n^{-1}\|y-X\beta\|_2^2+\lambda\|\beta\|_1$ with $\lambda=8\sigma\sqrt{\log(2p)/n}$.
+Then with probability at least $1-1/(2p)$,
+\[
+\frac1n\|X(\hat\beta-\beta^*)\|_2^2\le\frac{9\lambda^2s}{4\kappa^2}=\frac{144\,\sigma^2s\log(2p)}{\kappa^2n},\qquad \|\hat\beta-\beta^*\|_1\le\frac{6\lambda s}{\kappa^2}.
+\]
+\end{theorem}
+
+\begin{lemma}[Noise event]\label{lem:noise}
+The event $\mathcal A=\{\|X^\top w\|_\infty/n\le\lambda/4\}$ satisfies $\mathbb P(\mathcal A)\ge1-1/(2p)$.
+\end{lemma}
+\begin{proof}
+For each $j$, $X_j^\top w/n\sim N(0,\sigma^2\|X_j\|^2/n^2)$ with variance at most $\sigma^2/n$; no equality $\|X_j\|^2=n$ is needed since only an upper bound on the variance enters.
+The Gaussian tail bound gives
+$\mathbb P(|X_j^\top w|/n>\lambda/4)\le2\exp(-n\lambda^2/(32\sigma^2))=2(2p)^{-2}$.
+All $p$ columns must be controlled even though $S$ is deterministic, because the coordinates of $\Delta$ outside $S$ enter through $\|\Delta\|_1$ in Lemma~\ref{lem:basic}.
+A union bound over $j\in[p]$ gives $\mathbb P(\mathcal A^c)\le2p(2p)^{-2}=1/(2p)$.
+\end{proof}
+
+\begin{lemma}[Basic inequality and cone]\label{lem:basic}
+On $\mathcal A$, with $\Delta=\hat\beta-\beta^*$,
+\[
+\frac1n\|X\Delta\|_2^2+\frac\lambda2\|\Delta_{S^c}\|_1\le\frac{3\lambda}2\|\Delta_S\|_1,\qquad\text{in particular}\qquad \|\Delta_{S^c}\|_1\le3\|\Delta_S\|_1.
+\]
+\end{lemma}
+\begin{proof}
+Optimality of $\hat\beta$ against $\beta^*$ and $y-X\hat\beta=w-X\Delta$ give
+$\frac1n\|X\Delta\|^2\le\frac2nw^\top X\Delta+\lambda(\|\beta^*\|_1-\|\hat\beta\|_1)$.
+On $\mathcal A$, $\frac2n|w^\top X\Delta|\le2\frac{\|X^\top w\|_\infty}n\|\Delta\|_1\le\frac\lambda2\|\Delta\|_1$.
+Since $\beta^*_{S^c}=0$, $\|\hat\beta\|_1=\|\beta^*_S+\Delta_S\|_1+\|\Delta_{S^c}\|_1\ge\|\beta^*\|_1-\|\Delta_S\|_1+\|\Delta_{S^c}\|_1$.
+Combining, $\frac1n\|X\Delta\|^2\le\frac\lambda2(\|\Delta_S\|_1+\|\Delta_{S^c}\|_1)+\lambda(\|\Delta_S\|_1-\|\Delta_{S^c}\|_1)=\frac{3\lambda}2\|\Delta_S\|_1-\frac\lambda2\|\Delta_{S^c}\|_1$.
+Rearranging gives the first claim, and nonnegativity of the left side's first term gives the cone constraint.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:lasso}]
+Work on $\mathcal A$, which has probability at least $1-1/(2p)$ by Lemma~\ref{lem:noise}.
+The argument is deterministic from here on, so it applies to every minimiser $\hat\beta$ simultaneously, whether or not the minimiser is unique.
+By Lemma~\ref{lem:basic}, $\Delta$ lies in the cone of $\mathrm{RE}(\kappa)$, hence $\kappa^2\|\Delta_S\|_2^2\le D:=\frac1n\|X\Delta\|_2^2$.
+Note that $\mathrm{RE}(\kappa)$ is required only on this cone, not on all of $\mathbb R^p$, which is essential when $p>n$.
+Then, using Lemma~\ref{lem:basic} and Cauchy--Schwarz,
+\[
+D\le\frac{3\lambda}2\|\Delta_S\|_1\le\frac{3\lambda}2\sqrt s\,\|\Delta_S\|_2\le\frac{3\lambda\sqrt s}{2\kappa}\sqrt D,
+\]
+so $\sqrt D\le3\lambda\sqrt s/(2\kappa)$ and $D\le9\lambda^2s/(4\kappa^2)$.
+Substituting $\lambda^2=64\sigma^2\log(2p)/n$ gives the explicit form.
+For the $\ell_1$ bound, the cone constraint gives $\|\Delta\|_1=\|\Delta_S\|_1+\|\Delta_{S^c}\|_1\le4\|\Delta_S\|_1\le4\sqrt s\,\|\Delta_S\|_2\le4\sqrt s\sqrt D/\kappa\le6\lambda s/\kappa^2$.
+\end{proof}
+
+\begin{remark}
+The rate $\sigma^2s\log(2p)/n$ has the form of the oracle rate for known support $S$ inflated by the factor $\log(2p)$.
+The constant $9/4$ comes from the factor $3/2$ in Lemma~\ref{lem:basic}, which in turn uses the noise level $\lambda/4$ rather than $\lambda/2$ in the definition of $\mathcal A$.
+\end{remark}
+
+\begin{corollary}[Estimation error on the support]\label{cor:supp}
+Under the assumptions of Theorem~\ref{thm:lasso}, on the same event, $\|(\hat\beta-\beta^*)_S\|_2^2\le9\lambda^2s/(4\kappa^4)$.
+\end{corollary}
+\begin{proof}
+On $\mathcal A$, $\Delta$ lies in the cone of $\mathrm{RE}(\kappa)$, so $\kappa^2\|\Delta_S\|_2^2\le D\le9\lambda^2s/(4\kappa^2)$ by the proof of Theorem~\ref{thm:lasso}; divide by $\kappa^2$.
+No bound on $\|\Delta_{S^c}\|_2$ is claimed,
+since $\mathrm{RE}(\kappa)$ controls only the $S$-block of $\Delta$.
+\end{proof}
+
+\begin{remark}
+The choice $\lambda=8\sigma\sqrt{\log(2p)/n}$ requires knowledge of $\sigma$; if only an upper bound $\bar\sigma\ge\sigma$ is available, the same proof goes through with $\bar\sigma$ in place of $\sigma$,
+since the noise event only uses the upper bound $\operatorname{Var}(X_j^\top w/n)\le\sigma^2/n\le\bar\sigma^2/n$.
+\end{remark}

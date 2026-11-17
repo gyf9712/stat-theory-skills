@@ -1,202 +1,111 @@
 {
   "provenance": {
-    "script_version": "1.0.0",
+    "script_version": "2.0.0",
     "skills_dir": "C:\\Users\\yguo12\\stat-theory-skills\\skills",
-    "skills_checked": 6
+    "skills_checked": 7,
+    "only": [],
+    "baseline": null
   },
   "findings": [
     {
       "id": "bare_shared_filename",
       "status": "WARN",
-      "message": "proof-repair names 'proof-closure-machinery.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
-      "evidence": {
-        "skill": "proof-repair",
-        "ref": "proof-closure-machinery.md"
-      }
-    },
-    {
-      "id": "bare_shared_filename",
-      "status": "WARN",
-      "message": "proof-repair names 'proof-closure-machinery.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
-      "evidence": {
-        "skill": "proof-repair",
-        "ref": "proof-closure-machinery.md"
-      }
-    },
-    {
-      "id": "bare_shared_filename",
-      "status": "WARN",
-      "message": "proof-repair names 'proof-closure-machinery.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
-      "evidence": {
-        "skill": "proof-repair",
-        "ref": "proof-closure-machinery.md"
-      }
-    },
-    {
-      "id": "bare_shared_filename",
-      "status": "WARN",
-      "message": "proof-repair names 'proof-closure-machinery.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
-      "evidence": {
-        "skill": "proof-repair",
-        "ref": "proof-closure-machinery.md"
-      }
-    },
-    {
-      "id": "bare_shared_filename",
-      "status": "WARN",
-      "message": "proof-repair names 'proof_gap_scan.py' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
-      "evidence": {
-        "skill": "proof-repair",
-        "ref": "proof_gap_scan.py"
-      }
-    },
-    {
-      "id": "bare_shared_filename",
-      "status": "WARN",
-      "message": "proof-repair names 'proof-closure-machinery.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
-      "evidence": {
-        "skill": "proof-repair",
-        "ref": "proof-closure-machinery.md"
-      }
-    },
-    {
-      "id": "bare_shared_filename",
-      "status": "WARN",
-      "message": "proof-repair names 'proof-closure-machinery.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
-      "evidence": {
-        "skill": "proof-repair",
-        "ref": "proof-closure-machinery.md"
-      }
-    },
-    {
-      "id": "bare_shared_filename",
-      "status": "WARN",
-      "message": "proof-repair names 'proof-closure-machinery.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
-      "evidence": {
-        "skill": "proof-repair",
-        "ref": "proof-closure-machinery.md"
-      }
-    },
-    {
-      "id": "bare_shared_filename",
-      "status": "WARN",
-      "message": "proof-repair names 'proof-closure-machinery.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
-      "evidence": {
-        "skill": "proof-repair",
-        "ref": "proof-closure-machinery.md"
-      }
-    },
-    {
-      "id": "bare_shared_filename",
-      "status": "WARN",
-      "message": "proof-repair names 'literature-cache-protocol.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
-      "evidence": {
-        "skill": "proof-repair",
-        "ref": "literature-cache-protocol.md"
-      }
-    },
-    {
-      "id": "bare_shared_filename",
-      "status": "WARN",
-      "message": "proof-repair names 'proof_index.py' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
-      "evidence": {
-        "skill": "proof-repair",
-        "ref": "proof_index.py"
-      }
-    },
-    {
-      "id": "bare_shared_filename",
-      "status": "WARN",
-      "message": "proof-writer names 'proof-strategy.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
-      "evidence": {
-        "skill": "proof-writer",
-        "ref": "proof-strategy.md"
-      }
-    },
-    {
-      "id": "bare_shared_filename",
-      "status": "WARN",
-      "message": "proofcheck names 'proof_index.py' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
-      "evidence": {
-        "skill": "proofcheck",
-        "ref": "proof_index.py"
-      }
-    },
-    {
-      "id": "bare_shared_filename",
-      "status": "WARN",
-      "message": "proofcheck names 'proof-closure-machinery.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
-      "evidence": {
-        "skill": "proofcheck",
-        "ref": "proof-closure-machinery.md"
-      }
-    },
-    {
-      "id": "bare_shared_filename",
-      "status": "WARN",
-      "message": "theory-design names 'literature-cache-protocol.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
+      "message": "theory-design:112 names 'literature-cache-protocol.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
       "evidence": {
         "skill": "theory-design",
-        "ref": "literature-cache-protocol.md"
-      }
+        "path": "theory-design",
+        "ref": "literature-cache-protocol.md",
+        "line": 112
+      },
+      "key": "bare_shared_filename|theory-design|literature-cache-protocol.md"
     },
     {
       "id": "bare_shared_filename",
       "status": "WARN",
-      "message": "theory-design names 'citation-purpose-protocol.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
+      "message": "theory-design:113 names 'citation-purpose-protocol.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
       "evidence": {
         "skill": "theory-design",
-        "ref": "citation-purpose-protocol.md"
-      }
+        "path": "theory-design",
+        "ref": "citation-purpose-protocol.md",
+        "line": 113
+      },
+      "key": "bare_shared_filename|theory-design|citation-purpose-protocol.md"
     },
     {
       "id": "bare_shared_filename",
       "status": "WARN",
-      "message": "theory-design names 'applicability-axes.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
+      "message": "theory-design:114 names 'applicability-axes.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
       "evidence": {
         "skill": "theory-design",
-        "ref": "applicability-axes.md"
-      }
+        "path": "theory-design",
+        "ref": "applicability-axes.md",
+        "line": 114
+      },
+      "key": "bare_shared_filename|theory-design|applicability-axes.md"
     },
     {
       "id": "bare_shared_filename",
       "status": "WARN",
-      "message": "theory-design names 'applicability-axes.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
+      "message": "theory-design:725 names 'applicability-axes.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
       "evidence": {
         "skill": "theory-design",
-        "ref": "applicability-axes.md"
-      }
+        "path": "theory-design",
+        "ref": "applicability-axes.md",
+        "line": 725
+      },
+      "key": "bare_shared_filename|theory-design|applicability-axes.md"
     },
     {
       "id": "bare_shared_filename",
       "status": "WARN",
-      "message": "theory-sharpen names 'literature-cache-protocol.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
+      "message": "theory-sharpen:573 names 'literature-cache-protocol.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
       "evidence": {
         "skill": "theory-sharpen",
-        "ref": "literature-cache-protocol.md"
-      }
+        "path": "theory-sharpen",
+        "ref": "literature-cache-protocol.md",
+        "line": 573
+      },
+      "key": "bare_shared_filename|theory-sharpen|literature-cache-protocol.md"
     },
     {
       "id": "bare_shared_filename",
       "status": "WARN",
-      "message": "theory-sharpen names 'citation-purpose-protocol.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
+      "message": "theory-sharpen:574 names 'citation-purpose-protocol.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
       "evidence": {
         "skill": "theory-sharpen",
-        "ref": "citation-purpose-protocol.md"
-      }
+        "path": "theory-sharpen",
+        "ref": "citation-purpose-protocol.md",
+        "line": 574
+      },
+      "key": "bare_shared_filename|theory-sharpen|citation-purpose-protocol.md"
     },
     {
       "id": "bare_shared_filename",
       "status": "WARN",
-      "message": "theory-sharpen names 'applicability-axes.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
+      "message": "theory-sharpen:575 names 'applicability-axes.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
       "evidence": {
         "skill": "theory-sharpen",
-        "ref": "applicability-axes.md"
-      }
+        "path": "theory-sharpen",
+        "ref": "applicability-axes.md",
+        "line": 575
+      },
+      "key": "bare_shared_filename|theory-sharpen|applicability-axes.md"
+    },
+    {
+      "id": "bare_shared_filename",
+      "status": "WARN",
+      "message": "theory-simulation:790 names 'stat-figure-design.md' without a path. Fine in prose if the full path appears elsewhere in the skill; otherwise give the path.",
+      "evidence": {
+        "skill": "theory-simulation",
+        "path": "theory-simulation",
+        "ref": "stat-figure-design.md",
+        "line": 790
+      },
+      "key": "bare_shared_filename|theory-simulation|stat-figure-design.md"
     }
   ],
   "summary": {
     "FAIL": 0,
-    "WARN": 21
+    "WARN": 8
   }
 }

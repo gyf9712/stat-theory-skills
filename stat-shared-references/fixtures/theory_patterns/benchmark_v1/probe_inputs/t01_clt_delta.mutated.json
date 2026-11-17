@@ -1,0 +1,34 @@
+{
+  "payload": {
+    "steps": [
+      {
+        "bridges": [],
+        "have": "PROB",
+        "id": "thm_i_cmt",
+        "need": "AS"
+      },
+      {
+        "bridges": [
+          "CONSTANT_LIMIT"
+        ],
+        "have_a": "AS",
+        "have_b": "DIST",
+        "id": "thm_ii_slutsky",
+        "kind": "combine",
+        "need": "DIST"
+      },
+      {
+        "bridges": [
+          "CONSTANT_LIMIT"
+        ],
+        "have_a": "AS",
+        "have_b": "DIST",
+        "id": "thm_iii_slutsky",
+        "kind": "combine",
+        "need": "DIST"
+      }
+    ]
+  },
+  "probe": "convergence_modes",
+  "schema": "benchmark_probe_input.v1"
+}

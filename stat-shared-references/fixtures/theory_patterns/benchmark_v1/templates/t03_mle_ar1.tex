@@ -1,0 +1,35 @@
+\begin{theorem}[Conditional MLE in the Gaussian AR(1) model]\label{thm:ar1}
+Let $(X_t)_{t\ge0}$ satisfy $X_t=\rho_0X_{t-1}+\varepsilon_t$, where $\varepsilon_t$ are
+i.i.d.\ $N(0,1)$, $\varepsilon_t$ is independent of $(X_s)_{s<t}$, and the true parameter
+satisfies $\rho_0\in[0,1)$. Assume $X_0$ is drawn from the stationary law. The conditional
+Gaussian log-likelihood given $X_0$ is
+$\ell_n(\rho)=-\tfrac12\sum_{t=1}^n (X_t-\rho X_{t-1})^2$ up to a constant.
+Then, almost surely for all large $n$, the maximiser $\hat\rho_n$ over $\mathbb R$ exists, is
+unique, equals $\hat\rho_n=\sum_t X_tX_{t-1}/\sum_t X_{t-1}^2$, and
+\[
+\sqrt n\,(\hat\rho_n-\rho_0)\Rightarrow N\bigl(0,\,1-\rho_0^2\bigr).
+\]
+\end{theorem}
+
+\begin{proof}
+Existence and uniqueness: $\ell_n$ is a strictly concave quadratic in $\rho$ as soon as
+$S_n=\sum_{t=1}^n X_{t-1}^2>0$, which holds almost surely because $X_0$ has a
+continuous law. Setting the derivative to zero gives the stated formula.
+
+Since $\rho_0<1$ in absolute value the recursion has a stationary ergodic solution with
+$\mathrm{Var}(X_t)=1/(1-\rho_0^2)$, and the ergodic theorem gives
+$S_n/n\to 1/(1-\rho_0^2)$ almost surely. Moreover
+\[
+\hat\rho_n-\rho_0=\frac{\sum_{t=1}^n X_{t-1}\varepsilon_t}{S_n}.
+\]
+The summands $X_{t-1}\varepsilon_t$ form a martingale difference sequence with conditional
+variance $X_{t-1}^2$, so $n^{-1}\sum_t \mathbb E[(X_{t-1}\varepsilon_t)^2\mid\mathcal F_{t-1}]
+\to 1/(1-\rho_0^2)$; the conditional Lindeberg condition holds by stationarity and
+finite fourth moments. The martingale central limit theorem gives
+$n^{-1/2}\sum_t X_{t-1}\varepsilon_t\Rightarrow N\bigl(0,1/(1-\rho_0^2)\bigr)$.
+By Slutsky's lemma,
+\[
+\sqrt n(\hat\rho_n-\rho_0)\Rightarrow N\Bigl(0,\;\frac{1/(1-\rho_0^2)}{\{1/(1-\rho_0^2)\}^2}\Bigr)
+=N(0,1-\rho_0^2).
+\]
+\end{proof}

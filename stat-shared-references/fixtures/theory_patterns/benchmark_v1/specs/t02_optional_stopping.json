@@ -1,0 +1,38 @@
+{
+  "case": "t02_optional_stopping",
+  "catching_probes": [
+    "convergence_modes"
+  ],
+  "expected": {
+    "clean": {
+      "class": null,
+      "defect": false
+    },
+    "mutated": {
+      "class": "mode_mismatch",
+      "defect": true
+    }
+  },
+  "gold": {
+    "primary": "PROB.CONDITIONAL_EXPECTATION_STOPPING",
+    "secondary": [
+      "CORE.THEOREM_USEPOINT",
+      "PROB.CONVERGENCE_MODES_UI"
+    ]
+  },
+  "mutation": {
+    "description": "Uniform integrability of the stopped family removed; a.s. convergence of the stopped martingale no longer gives L1 convergence (e.g. simple random walk stopped at its first visit to 1).",
+    "expected_count": 1,
+    "find": "\nand that the family $\\{M_{n\\wedge\\tau}:n\\ge0\\}$ is uniformly integrable",
+    "id": "M06",
+    "replace": "",
+    "type": "drop_moment_condition"
+  },
+  "probe": "convergence_modes",
+  "probe_inputs": {
+    "clean": "probe_inputs/t02_optional_stopping.clean.json",
+    "mutated": "probe_inputs/t02_optional_stopping.mutated.json"
+  },
+  "schema": "theory_benchmark_case.v1",
+  "template": "templates/t02_optional_stopping.tex"
+}

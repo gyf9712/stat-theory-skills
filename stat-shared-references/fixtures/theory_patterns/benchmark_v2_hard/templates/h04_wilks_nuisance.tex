@@ -1,0 +1,81 @@
+\begin{theorem}[Wilks phenomenon with nuisance parameters]\label{thm:wilks}
+Let $X_1,X_2,\dots$ be i.i.d.\ with density $f(\cdot;\theta)$, $\theta=(\psi,\lambda)\in\Theta\subset\mathbb R^q\times\mathbb R^r$, and write $\ell(x;\theta)=\log f(x;\theta)$, $\ell_n(\theta)=\sum_{i\le n}\ell(X_i;\theta)$.
+Let $\theta_0=(\psi_0,\lambda_0)$ be the true value, an interior point of $\Theta$, and test $H_0:\psi=\psi_0$.
+Assume that on a ball $B\subset\Theta$ around $\theta_0$:
+
+\smallskip
+\noindent(A1) $\ell(x;\cdot)$ is twice continuously differentiable on $B$ for every $x$, $\mathbb E|\nabla\ell(X;\theta_0)|^2<\infty$ and $\mathbb E\sup_{\theta\in B}\|\nabla^2\ell(X;\theta)\|<\infty$;
+
+\noindent(A2) $\mathbb E\nabla\ell(X;\theta_0)=0$ and $I:=\mathbb E[\nabla\ell\nabla\ell^\top](\theta_0)=-\mathbb E\nabla^2\ell(X;\theta_0)$ is positive definite;
+
+\noindent(A3) the unrestricted maximiser $\hat\theta_n$ of $\ell_n$ over $\Theta$ and the restricted maximiser $\tilde\theta_n=(\psi_0,\tilde\lambda_n)$ of $\ell_n$ over $\{\theta\in\Theta:\psi=\psi_0\}$ satisfy $\hat\theta_n\to\theta_0$ and $\tilde\lambda_n\to\lambda_0$ in probability.
+
+\smallskip
+\noindent Then $\Lambda_n:=2\{\ell_n(\hat\theta_n)-\ell_n(\tilde\theta_n)\}\Rightarrow\chi^2_q$.
+\end{theorem}
+
+\begin{lemma}[Expansion in a regular model]\label{lem:exp}
+Let $\eta\mapsto\ell(x;\eta)$ be a model on an open set of $\mathbb R^k$ satisfying (A1)--(A2) at an interior true value $\eta_0$ with information $J$, and let $\hat\eta_n\to\eta_0$ in probability be a maximiser of $\ell_n$.
+With $Z_n=n^{-1/2}\nabla\ell_n(\eta_0)$,
+\[
+\sqrt n(\hat\eta_n-\eta_0)=J^{-1}Z_n+o_P(1),\qquad 2\{\ell_n(\hat\eta_n)-\ell_n(\eta_0)\}=Z_n^\top J^{-1}Z_n+o_P(1).
+\]
+\end{lemma}
+\begin{proof}
+Let $H_n(\eta)=n^{-1}\nabla^2\ell_n(\eta)$.
+By (A1) and the uniform law of large numbers on a compact sub-ball, $\sup_{\|\eta-\eta_0\|\le\varrho}\|H_n(\eta)-\mathbb E\nabla^2\ell(X;\eta)\|\to0$ almost surely,
+and $\eta\mapsto\mathbb E\nabla^2\ell(X;\eta)$ is continuous by dominated convergence with value $-J$ at $\eta_0$.
+Hence $H_n(\eta_n)\to-J$ in probability for every random $\eta_n\to\eta_0$ in probability.
+Since $\hat\eta_n\to\eta_0$ is interior with probability tending to one, $\nabla\ell_n(\hat\eta_n)=0$ on an event $E_n$ with $\mathbb P(E_n)\to1$.
+
+A row-by-row mean value theorem would produce a different intermediate point for each row, so we use the integral form instead:
+$\nabla\ell_n(\hat\eta_n)-\nabla\ell_n(\eta_0)=n\bar H_n(\hat\eta_n-\eta_0)$ with $\bar H_n=\int_0^1H_n(\eta_0+t(\hat\eta_n-\eta_0))\,dt\to-J$ in probability,
+because the integrand converges uniformly in $t\in[0,1]$.
+On $E_n$ this gives $\sqrt n(\hat\eta_n-\eta_0)=-\bar H_n^{-1}Z_n=J^{-1}Z_n+o_P(1)$, as $Z_n=O_P(1)$ by Chebyshev's inequality.
+Similarly, a second-order Taylor expansion with integral remainder about $\hat\eta_n$ and $\nabla\ell_n(\hat\eta_n)=0$ give
+$\ell_n(\eta_0)=\ell_n(\hat\eta_n)+n(\hat\eta_n-\eta_0)^\top\bar B_n(\hat\eta_n-\eta_0)$ with $\bar B_n=\int_0^1(1-t)H_n(\hat\eta_n+t(\eta_0-\hat\eta_n))\,dt\to-J/2$ in probability.
+Therefore $2\{\ell_n(\hat\eta_n)-\ell_n(\eta_0)\}=n(\hat\eta_n-\eta_0)^\top J(\hat\eta_n-\eta_0)+o_P(1)\,n|\hat\eta_n-\eta_0|^2=Z_n^\top J^{-1}Z_n+o_P(1)$.
+\end{proof}
+
+\begin{lemma}[Joint limit of the score]\label{lem:clt}
+Let $Z_n=n^{-1/2}\nabla\ell_n(\theta_0)=(Z_{n\psi},Z_{n\lambda})$.
+Then $Z_n\Rightarrow Z\sim N_p(0,I)$.
+\end{lemma}
+\begin{proof}
+The summands $\nabla\ell(X_i;\theta_0)$ are i.i.d.\ with mean zero and covariance $\mathbb E[\nabla\ell\nabla\ell^\top]=I$ by (A1)--(A2); apply the multivariate CLT.
+\end{proof}
+
+\begin{lemma}[Block decomposition]\label{lem:block}
+Partition $I$ conformably with $(\psi,\lambda)$, put $I_{\psi\psi\cdot\lambda}=I_{\psi\psi}-I_{\psi\lambda}I_{\lambda\lambda}^{-1}I_{\lambda\psi}$ and, for $z=(z_\psi,z_\lambda)$, $w(z)=z_\psi-I_{\psi\lambda}I_{\lambda\lambda}^{-1}z_\lambda$.
+Then
+\[
+z^\top I^{-1}z-z_\lambda^\top I_{\lambda\lambda}^{-1}z_\lambda=w(z)^\top I_{\psi\psi\cdot\lambda}^{-1}w(z),
+\]
+and if $Z\sim N_p(0,I)$ then $w(Z)\sim N_q(0,I_{\psi\psi\cdot\lambda})$ with $I_{\psi\psi\cdot\lambda}\succ0$.
+\end{lemma}
+\begin{proof}
+With $L=\begin{pmatrix}\mathrm{Id}_q&I_{\psi\lambda}I_{\lambda\lambda}^{-1}\\0&\mathrm{Id}_r\end{pmatrix}$ one checks $I=L\,\mathrm{diag}(I_{\psi\psi\cdot\lambda},I_{\lambda\lambda})L^\top$ and $L^{-1}z=(w(z),z_\lambda)$.
+Hence $z^\top I^{-1}z=(L^{-1}z)^\top\mathrm{diag}(I_{\psi\psi\cdot\lambda}^{-1},I_{\lambda\lambda}^{-1})L^{-1}z=w^\top I_{\psi\psi\cdot\lambda}^{-1}w+z_\lambda^\top I_{\lambda\lambda}^{-1}z_\lambda$.
+For the law of $w(Z)$, $\operatorname{Var}w(Z)=I_{\psi\psi}-2I_{\psi\lambda}I_{\lambda\lambda}^{-1}I_{\lambda\psi}+I_{\psi\lambda}I_{\lambda\lambda}^{-1}I_{\lambda\lambda}I_{\lambda\lambda}^{-1}I_{\lambda\psi}=I_{\psi\psi\cdot\lambda}$,
+and the Schur complement of a positive definite matrix is positive definite.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:wilks}]
+Full model: Lemma~\ref{lem:exp} with $\eta=\theta$, $J=I$ and (A3) give $2\{\ell_n(\hat\theta_n)-\ell_n(\theta_0)\}=Z_n^\top I^{-1}Z_n+o_P(1)$.
+
+Restricted model: fix $\psi=\psi_0$ and vary $\lambda$ over the open set $\{\lambda:(\psi_0,\lambda)\in\Theta\}$, which contains $\lambda_0$ because $\theta_0$ is interior.
+The log-likelihood $\lambda\mapsto\ell_n(\psi_0,\lambda)$ has score $n^{1/2}Z_{n\lambda}$ at $\lambda_0$, and its Hessian is the $\lambda\lambda$-block of $\nabla^2\ell_n$, so (A1)--(A2) hold for it, with information $J$ equal to the $\lambda\lambda$-block of $-\mathbb E\nabla^2\ell(X;\theta_0)=I$,
+which is positive definite as a principal block of $I$. Lemma~\ref{lem:exp} and (A3) give
+\[
+2\{\ell_n(\tilde\theta_n)-\ell_n(\theta_0)\}=Z_{n\lambda}^\top I_{\lambda\lambda}^{-1}Z_{n\lambda}+o_P(1).
+\]
+Subtracting the two expansions, $\Lambda_n=Z_n^\top I^{-1}Z_n-Z_{n\lambda}^\top I_{\lambda\lambda}^{-1}Z_{n\lambda}+o_P(1)=w(Z_n)^\top I_{\psi\psi\cdot\lambda}^{-1}w(Z_n)+o_P(1)$ by Lemma~\ref{lem:block}.
+By Lemma~\ref{lem:clt} and the continuous mapping theorem, $w(Z_n)^\top I_{\psi\psi\cdot\lambda}^{-1}w(Z_n)\Rightarrow w(Z)^\top I_{\psi\psi\cdot\lambda}^{-1}w(Z)\sim\chi^2_q$, since $I_{\psi\psi\cdot\lambda}^{-1/2}w(Z)\sim N_q(0,\mathrm{Id}_q)$.
+The pair $(Z_{n\lambda},w(Z_n))$ is dependent in finite samples and asymptotically independent, being jointly Gaussian and uncorrelated in the limit;
+only the joint limit of $Z_n$ is used, so no separate independence argument is needed.
+\end{proof}
+
+\begin{remark}
+The approximation $\Lambda_n=w(Z_n)^\top I_{\psi\psi\cdot\lambda}^{-1}w(Z_n)+o_P(1)$ is consistent with $\Lambda_n\ge0$, which holds exactly because the null model is nested in the full model.
+The assumptions place $\theta_0$ in the interior of $\Theta$; consequently both maximisers are stationary points with probability tending to one.
+\end{remark}

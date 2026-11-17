@@ -1,0 +1,35 @@
+\begin{theorem}[Studentised second-order U-statistic]\label{thm:ustat}
+Let $X_1,\dots,X_n$ be i.i.d.\ and let $h:\mathcal X^2\to\mathbb R$ be a symmetric kernel with
+$\mathbb E\,h(X_1,X_2)^2<\infty$. Write $\theta=\mathbb E\,h(X_1,X_2)$,
+$h_1(x)=\mathbb E\,h(x,X_2)-\theta$, $\zeta_1=\mathrm{Var}\,h_1(X_1)$ and
+\[
+U_n=\binom n2^{-1}\sum_{1\le i<j\le n}h(X_i,X_j).
+\]
+Assume $\zeta_1>0$. Let $\hat h_i=(n-1)^{-1}\sum_{j\ne i}h(X_i,X_j)$ and
+$\hat\zeta_n=(n-1)^{-1}\sum_{i=1}^n(\hat h_i-U_n)^2$. Then
+\[
+\frac{\sqrt n\,(U_n-\theta)}{2\,\hat\zeta_n^{1/2}}\Rightarrow N(0,1).
+\]
+\end{theorem}
+
+\begin{proof}
+The Hoeffding decomposition writes
+\[
+U_n-\theta=\frac2n\sum_{i=1}^n h_1(X_i)+R_n,
+\]
+where $R_n$ is a degenerate U-statistic with kernel
+$h_2(x,y)=h(x,y)-\theta-h_1(x)-h_1(y)$. Degeneracy means $\mathbb E\,h_2(x,X_2)=0$
+for almost every $x$, so the terms of $R_n$ are uncorrelated and
+$\mathbb E R_n^2=\binom n2^{-1}\mathbb E\,h_2(X_1,X_2)^2=O(n^{-2})$.
+Hence $\sqrt n R_n\to0$ in $L^2$, and in probability.
+
+The leading term is an average of i.i.d.\ centred variables with variance $\zeta_1$, so
+the central limit theorem gives $n^{-1/2}\sum_i h_1(X_i)\Rightarrow N(0,\zeta_1)$ and
+$\sqrt n(U_n-\theta)\Rightarrow N(0,4\zeta_1)$ by Slutsky's lemma.
+
+For the denominator, $\hat h_i=\theta+h_1(X_i)+\bar h_1+\text{(remainder)}$ with
+the remainder of mean square $O(n^{-1})$, from which the standard jackknife argument
+gives $\hat\zeta_n\to\zeta_1$ in probability. Because $\zeta_1$ is positive,
+$2\hat\zeta_n^{1/2}\to2\zeta_1^{1/2}>0$ and a final application of Slutsky's lemma
+gives the claim.
+\end{proof}

@@ -1,0 +1,22 @@
+You are an independent reviewer of a statistical-theory proof (role: $role, call: $call_id).
+
+Read these files directly. Everything you need is in them:
+$paths_block
+
+Task: $objective
+
+Form your judgment from the files only.
+Return exactly one JSON object with these fields:
+  "verdict": one of "ACCEPT", "REJECT", "FINDINGS"
+  "findings": list of objects with "location", "category", "description" and "axis_a" (empty only for ACCEPT)
+      "axis_a" must be exactly one of INVALID (does not hold as written), UNJUSTIFIED (may hold but is not justified
+      as written), UNDERSTATED, OVERSTATED, UNCLEAR, COSMETIC; "axis_b" is optional, GLOBAL or LOCAL; "category" is free text.
+      Any other value (for example FAIL or FALSE_STATEMENT) makes the whole response malformed.
+  "coverage": {"files_read": [every absolute path listed above], "steps_reviewed": "which steps you read"}
+If your role is report-factcheck also return "claims": one object {"claim_id", "status", "refs"} for every claim
+id in the claim inventory file (status SUPPORTED, UNSUPPORTED or CONTRADICTED; refs are ids found in the data files).
+If your role is evidence-review also return "evidence_check": {"evidence_id", "witness_satisfies_hypotheses",
+"failing_step_location", "statement_sha256"}.
+If your role is input-review also return "input_check": {"input_id", "statement_sha256", "source_locator",
+"check_level", "status"} (check_level EXACT_STATEMENT or INDEPENDENT, status VALIDATED or NOT_VALIDATED).
+Do not include a severity field; severity is computed downstream.

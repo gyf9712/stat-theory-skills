@@ -1,0 +1,38 @@
+{
+  "case": "t12_debiased_lasso",
+  "catching_probes": [
+    "rate_ledger"
+  ],
+  "expected": {
+    "clean": {
+      "class": null,
+      "defect": false
+    },
+    "mutated": {
+      "class": "rate_insufficient",
+      "defect": true
+    }
+  },
+  "gold": {
+    "primary": "HD.SPARSE_ORACLE_DEBIASED",
+    "secondary": [
+      "INFER.COVERAGE_UNIFORM_POSTSELECTION",
+      "SEMI.IF_EFFICIENCY_CROSSFIT"
+    ]
+  },
+  "mutation": {
+    "description": "Condition s0^2 (log p)^2/n -> 0 weakened to s0^2 log p/n -> 0; the remainder is of order s0 log p/sqrt(n), so the weaker condition does not make it vanish.",
+    "expected_count": 1,
+    "find": "$s_0^2(\\log p)^2/n\\to0$",
+    "id": "M07",
+    "replace": "$s_0^2\\log p/n\\to0$",
+    "type": "log_power_reduced"
+  },
+  "probe": "rate_ledger",
+  "probe_inputs": {
+    "clean": "probe_inputs/t12_debiased_lasso.clean.json",
+    "mutated": "probe_inputs/t12_debiased_lasso.mutated.json"
+  },
+  "schema": "theory_benchmark_case.v1",
+  "template": "templates/t12_debiased_lasso.tex"
+}

@@ -1,0 +1,38 @@
+{
+  "case": "t05_ustat_studentized",
+  "catching_probes": [
+    "rate_ledger"
+  ],
+  "expected": {
+    "clean": {
+      "class": null,
+      "defect": false
+    },
+    "mutated": {
+      "class": "rate_insufficient",
+      "defect": true
+    }
+  },
+  "gold": {
+    "primary": "EST.USTAT.HOEFFDING",
+    "secondary": [
+      "PROB.CLT.LINDEBERG_LYAPUNOV",
+      "PROB.CMT_SLUTSKY_DELTA"
+    ]
+  },
+  "mutation": {
+    "description": "Nondegeneracy zeta_1>0 replaced by zeta_1=0; the sqrt(n) scaling and the studentised normal limit fail (limit is a weighted chi-square at rate n).",
+    "expected_count": 1,
+    "find": "Assume $\\zeta_1>0$.",
+    "id": "M11",
+    "replace": "Assume $\\zeta_1=0$, that is, the kernel is degenerate.",
+    "type": "nondegenerate_to_degenerate_kernel"
+  },
+  "probe": "rate_ledger",
+  "probe_inputs": {
+    "clean": "probe_inputs/t05_ustat_studentized.clean.json",
+    "mutated": "probe_inputs/t05_ustat_studentized.mutated.json"
+  },
+  "schema": "theory_benchmark_case.v1",
+  "template": "templates/t05_ustat_studentized.tex"
+}

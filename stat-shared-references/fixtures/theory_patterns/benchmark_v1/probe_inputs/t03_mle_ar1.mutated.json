@@ -1,0 +1,65 @@
+{
+  "payload": {
+    "domains": {
+      "rho0": {
+        "hi": 1,
+        "hi_open": false,
+        "lo": 0
+      }
+    },
+    "expressions": [
+      {
+        "expr": {
+          "args": [
+            {
+              "const": 1
+            },
+            {
+              "args": [
+                {
+                  "const": 1
+                },
+                {
+                  "args": [
+                    {
+                      "var": "rho0"
+                    }
+                  ],
+                  "exp": 2,
+                  "op": "pow"
+                }
+              ],
+              "op": "sub"
+            }
+          ],
+          "op": "div"
+        },
+        "name": "stationary_variance",
+        "require": "defined"
+      },
+      {
+        "expr": {
+          "args": [
+            {
+              "const": 1
+            },
+            {
+              "args": [
+                {
+                  "var": "rho0"
+                }
+              ],
+              "exp": 2,
+              "op": "pow"
+            }
+          ],
+          "op": "sub"
+        },
+        "name": "asymptotic_variance",
+        "require": "positive"
+      }
+    ]
+  },
+  "probe": "boundary_scan",
+  "schema": "benchmark_probe_input.v1"
+}

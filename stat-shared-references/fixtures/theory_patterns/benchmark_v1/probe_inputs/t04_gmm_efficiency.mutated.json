@@ -1,0 +1,52 @@
+{
+  "payload": {
+    "chosen_set": "realised_error_order",
+    "hypothesis_sets": {
+      "population_order": [
+        "omega_positive_definite",
+        "g_full_column_rank",
+        "bias_matrix_annihilates_g"
+      ],
+      "realised_error_order": [
+        "omega_positive_definite",
+        "g_full_column_rank",
+        "bias_matrix_annihilates_g",
+        "population_order_transfers_to_realised_error"
+      ]
+    },
+    "records": [
+      {
+        "hypothesis_id": "omega_positive_definite",
+        "status": "ESTABLISHED",
+        "support_refs": [
+          "assumption_a"
+        ]
+      },
+      {
+        "hypothesis_id": "g_full_column_rank",
+        "status": "ESTABLISHED",
+        "support_refs": [
+          "assumption_b"
+        ]
+      },
+      {
+        "hypothesis_id": "bias_matrix_annihilates_g",
+        "status": "ESTABLISHED",
+        "support_refs": [
+          "proof_step_ii"
+        ]
+      },
+      {
+        "hypothesis_id": "population_order_transfers_to_realised_error",
+        "status": "VIOLATED",
+        "support_refs": [
+          "proof_step_ii"
+        ]
+      }
+    ],
+    "step_id": "thm_part_ii",
+    "theorem_id": "GMM_OPTIMAL_WEIGHT"
+  },
+  "probe": "usepoint_matrix",
+  "schema": "benchmark_probe_input.v1"
+}

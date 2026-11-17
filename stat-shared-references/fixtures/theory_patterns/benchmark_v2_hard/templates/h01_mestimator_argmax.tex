@@ -1,0 +1,85 @@
+\begin{theorem}[Consistency of approximate M-estimators]\label{thm:mcons}
+Let $X_1,X_2,\dots$ be i.i.d.\ copies of $X$ with law $P$ on $(\mathcal X,\mathcal A)$.
+Let $(\Theta,d)$ be a compact metric space and
+$m:\mathcal X\times\Theta\to\mathbb R$ such that $m(\cdot,\theta)$ is measurable for every $\theta$ and $m(x,\cdot)$ is continuous for every $x$.
+Put $F(x)=\sup_{\theta\in\Theta}|m(x,\theta)|$ and assume $\mathbb EF(X)<\infty$. Let
+$M(\theta)=\mathbb Em(X,\theta)$ and $M_n(\theta)=n^{-1}\sum_{i\le n}m(X_i,\theta)$, and assume that $M$ has a unique maximiser $\theta_0$ over $\Theta$.
+If $\hat\theta_n$ is measurable and
+\[
+M_n(\hat\theta_n)\ \ge\ \sup_{\theta\in\Theta}M_n(\theta)-\epsilon_n,\qquad \epsilon_n\to0\ \text{almost surely},
+\]
+then $d(\hat\theta_n,\theta_0)\to0$ almost surely.
+\end{theorem}
+
+\begin{lemma}[Local modulus]\label{lem:mod}
+For $x\in\mathcal X$, $\theta\in\Theta$ and $\delta>0$ let
+$w(x,\theta,\delta)=\sup\{|m(x,\theta')-m(x,\theta)|:\ d(\theta',\theta)<\delta\}$.
+Then $w(\cdot,\theta,\delta)$ is measurable,
+$w\le 2F$, and $w(x,\theta,\delta)\downarrow0$ as $\delta\downarrow0$ for every $x,\theta$.
+Consequently
+$\mathbb Ew(X,\theta,\delta)\to0$ as $\delta\downarrow0$, the function $M$ is continuous, and $|M(\theta')-M(\theta)|\le\mathbb Ew(X,\theta,\delta)$ whenever $d(\theta,\theta')<\delta$.
+\end{lemma}
+\begin{proof}
+A compact metric space is separable.
+By continuity of $m(x,\cdot)$ the supremum defining $w$ and the one defining $F$ may be restricted to a countable dense subset,
+so both are measurable.
+The bound $w\le2F$ is the triangle inequality.
+Monotonicity in $\delta$ is clear and the limit is $0$ by continuity of $m(x,\cdot)$ at $\theta$.
+Since $w\le 2F$ with $\mathbb EF<\infty$, dominated convergence along $\delta=1/k$, together with monotonicity, gives $\mathbb Ew(X,\theta,\delta)\to0$.
+The last claim is $|\mathbb E(m(X,\theta')-m(X,\theta))|\le\mathbb Ew(X,\theta,\delta)$.
+\end{proof}
+
+\begin{lemma}[Uniform law of large numbers]\label{lem:ulln}
+Under the assumptions of Theorem~\ref{thm:mcons}, $u_n:=\sup_{\theta\in\Theta}|M_n(\theta)-M(\theta)|\to0$ almost surely.
+\end{lemma}
+\begin{proof}
+Fix $\eta>0$.
+For every $\theta$ choose $\delta_\theta>0$ with $\mathbb Ew(X,\theta,\delta_\theta)<\eta$ (Lemma~\ref{lem:mod}).
+The open balls $B(\theta,\delta_\theta)$ cover $\Theta$, so by compactness there are $\theta_1,\dots,\theta_J$ with $\Theta=\bigcup_jB(\theta_j,\delta_j)$, $\delta_j=\delta_{\theta_j}$;
+the number $J$ depends on $\eta$ but not on $n$ or on the sample.
+If $\theta\in B(\theta_j,\delta_j)$ then
+\[
+|M_n(\theta)-M(\theta)|\le \frac1n\sum_{i\le n}w(X_i,\theta_j,\delta_j)+|M_n(\theta_j)-M(\theta_j)|+\mathbb Ew(X,\theta_j,\delta_j).
+\]
+The variables $w(X_i,\theta_j,\delta_j)$ and $m(X_i,\theta_j)$ are integrable ($\le2F$, resp.\ $\le F$), so the strong law applies to the $2J$ sequences simultaneously
+on an event of probability one, on which
+$\limsup_nu_n\le \max_j\mathbb Ew(X,\theta_j,\delta_j)+0+\max_j\mathbb Ew(X,\theta_j,\delta_j)\le2\eta$.
+Intersecting these events over $\eta=1/k$, $k\in\mathbb N$, gives $u_n\to0$ almost surely.
+\end{proof}
+
+\begin{lemma}[Separation]\label{lem:sep}
+For every $\delta>0$ with $K_\delta:=\{\theta:d(\theta,\theta_0)\ge\delta\}\neq\emptyset$ we have
+$\eta(\delta):=M(\theta_0)-\sup_{\theta\in K_\delta}M(\theta)>0$.
+\end{lemma}
+\begin{proof}
+$K_\delta$ is closed in a compact space, hence compact, and $M$ is continuous by Lemma~\ref{lem:mod}, so the supremum is attained at some $\theta^*\in K_\delta$.
+Since $\theta^*\ne\theta_0$, uniqueness of the maximiser gives $M(\theta^*)<M(\theta_0)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:mcons}]
+Fix an outcome in the probability-one event on which $u_n\to0$ and $\epsilon_n\to0$ (Lemma~\ref{lem:ulln}).
+Fix $\delta>0$.
+If $K_\delta=\emptyset$ there is nothing to show; otherwise let $\eta=\eta(\delta)>0$ (Lemma~\ref{lem:sep}).
+Choose $n_0$ such that $u_n<\eta/3$ and $\epsilon_n<\eta/3$ for $n\ge n_0$.
+No attainment of $\sup_\theta M_n$ is needed; only the defining inequality for $\hat\theta_n$ is used.
+For $n\ge n_0$,
+\[
+M(\hat\theta_n)\ \ge\ M_n(\hat\theta_n)-u_n\ \ge\ \sup_\theta M_n(\theta)-\epsilon_n-u_n\ \ge\ M_n(\theta_0)-\epsilon_n-u_n\ \ge\ M(\theta_0)-\epsilon_n-2u_n\ >\ M(\theta_0)-\eta,
+\]
+the last inequality because $\epsilon_n+2u_n<\eta$.
+On the other hand, if $d(\hat\theta_n,\theta_0)\ge\delta$ then $\hat\theta_n\in K_\delta$ and
+$M(\hat\theta_n)\le M(\theta_0)-\eta$ by definition of $\eta(\delta)$.
+This contradicts the display, so $d(\hat\theta_n,\theta_0)<\delta$ for all $n\ge n_0$.
+As $\delta>0$ was arbitrary, $d(\hat\theta_n,\theta_0)\to0$ along this outcome.
+\end{proof}
+
+\begin{remark}
+The index $n_0$ depends on the outcome, so the argument yields almost sure but not uniform-in-$P$ consistency.
+Measurability of $\hat\theta_n$ is assumed only to make
+the event $\{d(\hat\theta_n,\theta_0)\ge\delta\}$ meaningful; no measurable-selection argument is used.
+\end{remark}
+
+\begin{remark}
+Compactness is used twice: to extract the finite subcover in Lemma~\ref{lem:ulln} and to attain the supremum in Lemma~\ref{lem:sep}.
+Neither use requires $\Theta$ to be a subset of a Euclidean space.
+\end{remark}

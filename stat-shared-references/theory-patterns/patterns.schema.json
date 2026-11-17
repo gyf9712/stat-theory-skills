@@ -1,0 +1,87 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "theory-patterns patterns.json (shared registry and local overlay)",
+  "description": "Structural schema only. Cross-checks (enum membership, probe ids, reference anchors, unique ids, stage ids) are done by proofaudit.theory.registry.validate. Patterns carry NO severity field.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "patterns"],
+  "properties": {
+    "schema_version": {"type": "integer", "enum": [1]},
+    "patterns": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/pattern"}}
+  },
+  "definitions": {
+    "upper_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*(\\.[A-Z][A-Z0-9_]*)+$"},
+    "token": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"},
+    "nonempty": {"type": "string", "minLength": 1},
+    "strings": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "probe_id": {"type": "string", "enum": ["quantifier_diff", "boundary_scan", "rate_ledger", "probability_budget", "convergence_modes", "usepoint_matrix"]},
+    "hypothesis": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "text", "use_point_required"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^S[0-9]+\\.H[0-9]+$"},
+        "text": {"$ref": "#/definitions/nonempty"},
+        "use_point_required": {"type": "boolean"},
+        "probe": {"$ref": "#/definitions/probe_id"}
+      }
+    },
+    "hypothesis_set": {
+      "type": "object", "additionalProperties": false,
+      "required": ["set_id", "all_of"],
+      "properties": {
+        "set_id": {"type": "string", "pattern": "^S[0-9]+$"},
+        "all_of": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/hypothesis"}}
+      }
+    },
+    "variant": {
+      "type": "object", "additionalProperties": false,
+      "required": ["variant_id", "theorem_family", "hypothesis_sets"],
+      "properties": {
+        "variant_id": {"$ref": "#/definitions/token"},
+        "theorem_family": {"$ref": "#/definitions/nonempty"},
+        "hypothesis_sets": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/hypothesis_set"}}
+      }
+    },
+    "failure_mode": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "description", "category", "axis_a_candidates"],
+      "properties": {
+        "id": {"$ref": "#/definitions/token"},
+        "description": {"$ref": "#/definitions/nonempty"},
+        "category": {"type": ["string", "null"]},
+        "axis_a_candidates": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+      }
+    },
+    "reference": {
+      "type": "object", "additionalProperties": false,
+      "required": ["file", "anchor"],
+      "properties": {"file": {"$ref": "#/definitions/nonempty"}, "anchor": {"$ref": "#/definitions/nonempty"}}
+    },
+    "pattern": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "version", "module", "title", "stage_ids", "triggers", "variants", "failure_modes",
+                   "probes", "impact_questions", "references"],
+      "properties": {
+        "id": {"$ref": "#/definitions/upper_id"},
+        "version": {"type": "integer", "minimum": 1},
+        "module": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+        "title": {"$ref": "#/definitions/nonempty"},
+        "stage_ids": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/nonempty"}, "uniqueItems": true},
+        "triggers": {
+          "type": "object", "additionalProperties": false,
+          "required": ["keywords", "latex_features", "negative_signals"],
+          "properties": {
+            "keywords": {"$ref": "#/definitions/strings"},
+            "latex_features": {"$ref": "#/definitions/strings"},
+            "negative_signals": {"$ref": "#/definitions/strings"}
+          }
+        },
+        "variants": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/variant"}},
+        "failure_modes": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/failure_mode"}},
+        "probes": {"type": "array", "items": {"$ref": "#/definitions/probe_id"}, "uniqueItems": true},
+        "impact_questions": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/nonempty"}},
+        "references": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/reference"}}
+      }
+    }
+  }
+}

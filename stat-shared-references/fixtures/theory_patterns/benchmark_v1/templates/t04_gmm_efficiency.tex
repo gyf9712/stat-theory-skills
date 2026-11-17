@@ -1,0 +1,32 @@
+\begin{theorem}[GMM asymptotics and optimal weighting]\label{thm:gmm}
+Let $\bar g_n(\theta)=n^{-1}\sum_{i=1}^n g(X_i,\theta)\in\mathbb R^m$, with $\theta\in\Theta\subset\mathbb R^p$,
+$m\ge p$, and let $\theta_0$ be an interior point of $\Theta$ with $\mathbb E\,g(X,\theta_0)=0$.
+Assume: (a) $\sqrt n\,\bar g_n(\theta_0)\Rightarrow N(0,\Omega)$ with $\Omega$ positive definite;
+(b) $\partial_\theta\bar g_n(\tilde\theta_n)\to G$ in probability for every $\tilde\theta_n\to\theta_0$ in probability,
+and $G$ has full column rank $p$; (c) $\hat\theta_n(W)$ minimises
+$\bar g_n(\theta)^\top W\bar g_n(\theta)$ for a fixed positive definite $W$ and
+$\hat\theta_n(W)\to\theta_0$ in probability. Then
+\begin{enumerate}
+\item[(i)] $\sqrt n\{\hat\theta_n(W)-\theta_0\}\Rightarrow N(0,V(W))$, where
+$V(W)=(G^\top WG)^{-1}G^\top W\Omega WG(G^\top WG)^{-1}$;
+\item[(ii)] $V(W)-V(\Omega^{-1})$ is positive semidefinite, so the weight $\Omega^{-1}$ is asymptotically efficient within this class.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) The first-order condition is $\hat G_n^\top W\bar g_n(\hat\theta_n)=0$ with
+$\hat G_n=\partial_\theta\bar g_n(\hat\theta_n)$. A mean-value expansion gives
+$\bar g_n(\hat\theta_n)=\bar g_n(\theta_0)+\tilde G_n(\hat\theta_n-\theta_0)$, where
+$\tilde G_n\to G$ in probability by (b). Hence
+$\hat G_n^\top W\bar g_n(\theta_0)+\hat G_n^\top W\tilde G_n(\hat\theta_n-\theta_0)=0$ and, since $G^\top WG$ is invertible,
+\[
+\sqrt n(\hat\theta_n-\theta_0)=-(G^\top WG)^{-1}G^\top W\sqrt n\,\bar g_n(\theta_0)+o_P(1).
+\]
+Applying (a) and Slutsky's lemma gives (i).
+
+(ii) Put $B_W=(G^\top WG)^{-1}G^\top W$ and $B_*=(G^\top\Omega^{-1}G)^{-1}G^\top\Omega^{-1}$,
+and $A=B_W-B_*$. Then $AG=I-I=0$, and $V(W)=B_W\Omega B_W^\top$,
+$V(\Omega^{-1})=B_*\Omega B_*^\top=(G^\top\Omega^{-1}G)^{-1}$.
+The cross term is $A\Omega B_*^\top=A\,G\,(G^\top\Omega^{-1}G)^{-1}=0$, so
+$V(W)-V(\Omega^{-1})=A\Omega A^\top\succeq0$.
+\end{proof}

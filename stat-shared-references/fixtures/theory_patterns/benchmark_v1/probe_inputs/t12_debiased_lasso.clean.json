@@ -1,0 +1,69 @@
+{
+  "payload": {
+    "claims": [
+      {
+        "claimed": {
+          "ratio": [
+            {
+              "mono": {
+                "coef": 1,
+                "exp": {
+                  "s0": 2
+                },
+                "log": {
+                  "p": 2
+                }
+              }
+            },
+            {
+              "mono": {
+                "coef": 1,
+                "exp": {
+                  "n": 1
+                }
+              }
+            }
+          ]
+        },
+        "derived": {
+          "ratio": [
+            {
+              "mono": {
+                "coef": 1,
+                "exp": {
+                  "s0": 2
+                },
+                "log": {
+                  "p": 2
+                }
+              }
+            },
+            {
+              "mono": {
+                "coef": 1,
+                "exp": {
+                  "n": 1
+                }
+              }
+            }
+          ]
+        },
+        "id": "remainder_squared_vs_condition",
+        "relation": "le"
+      }
+    ],
+    "variables": {
+      "n": {
+        "independent": true
+      },
+      "p": {
+        "independent": true
+      },
+      "s0": {
+        "independent": true
+      }
+    }
+  },
+  "probe": "rate_ledger",
+  "schema": "benchmark_probe_input.v1"
+}

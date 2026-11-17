@@ -1,0 +1,31 @@
+\begin{theorem}[Asymptotic normality of a debiased lasso coordinate]\label{thm:dlasso}
+Consider $y=X\beta+\varepsilon$ with fixed design $X\in\mathbb R^{n\times p}$, $\varepsilon\sim N(0,\sigma^2I_n)$ with known $\sigma$,
+and $s_0=\|\beta\|_0$. Let $\hat\Sigma=X^\top X/n$ and let $\hat\beta$ be an estimator such that, with probability tending to one,
+\[
+\|\hat\beta-\beta\|_1\le C\,s_0\sqrt{\log p/n}.
+\]
+For a coordinate $j$ let $\hat\Theta_j\in\mathbb R^p$ be a vector computed from $X$ alone with
+$\|\hat\Sigma\hat\Theta_j-e_j\|_\infty\le C'\sqrt{\log p/n}$ and
+$\hat\Theta_j^\top\hat\Sigma\hat\Theta_j\ge c>0$. Define
+$\hat b_j=\hat\beta_j+\hat\Theta_j^\top X^\top(y-X\hat\beta)/n$. If
+\begin{enumerate}
+\item[(C)] $s_0^2(\log p)^2/n\to0$,
+\end{enumerate}
+then $\sqrt n\,(\hat b_j-\beta_j)\big/\{\sigma(\hat\Theta_j^\top\hat\Sigma\hat\Theta_j)^{1/2}\}\Rightarrow N(0,1)$.
+\end{theorem}
+
+\begin{proof}
+Substituting $y-X\hat\beta=X(\beta-\hat\beta)+\varepsilon$ and using the symmetry of $\hat\Sigma$,
+\[
+\hat b_j-\beta_j=(e_j-\hat\Sigma\hat\Theta_j)^\top(\hat\beta-\beta)+\hat\Theta_j^\top X^\top\varepsilon/n .
+\]
+For the first term, H\"older's inequality and the two displayed bounds give, on an event of probability tending to one,
+\[
+\sqrt n\,\bigl|(e_j-\hat\Sigma\hat\Theta_j)^\top(\hat\beta-\beta)\bigr|\le\sqrt n\cdot C'\sqrt{\tfrac{\log p}{n}}\cdot Cs_0\sqrt{\tfrac{\log p}{n}}
+= CC'\,\frac{s_0\log p}{\sqrt n}=CC'\sqrt{s_0^2(\log p)^2/n}\to0
+\]
+by (C). For the second term, $X$ and hence $\hat\Theta_j$ are fixed, so $\sqrt n\,\hat\Theta_j^\top X^\top\varepsilon/n\sim
+N\bigl(0,\sigma^2\hat\Theta_j^\top\hat\Sigma\hat\Theta_j\bigr)$ exactly. Dividing by the positive scale
+$\sigma(\hat\Theta_j^\top\hat\Sigma\hat\Theta_j)^{1/2}\ge\sigma c^{1/2}$ makes the main term exactly standard normal and the remainder $o_P(1)$.
+Slutsky's lemma completes the proof.
+\end{proof}

@@ -1,0 +1,23 @@
+{
+  "case": "h06_ustat_hoeffding",
+  "difficulty_notes": "The wrong inference lands on the correct conclusion (0), and the unconditional mean E h_2 = 0 is also true, so only a reader who tracks why the factors are uncorrelated notices that independence is false here. The removal also deletes the explicit 'not independent' warning.",
+  "expected_class": "false independence claim: the two factors share X_i, are only conditionally independent given X_i, and the factorisation needs the degeneracy E[h_2(x,X_j)]=0 for every x",
+  "hard_negative_features": [
+    "pairs sharing an index are dependent yet uncorrelated, justified by conditioning",
+    "linear part and remainder uncorrelated via conditioning on X_i"
+  ],
+  "mutation": {
+    "expected_count": 1,
+    "find": "If they share exactly one index, say $i$, then $h_2(X_i,X_j)$ and $h_2(X_i,X_l)$ are not independent,\nbut they are conditionally independent given $X_i$, because $X_j$ and $X_l$ are independent of each other and of $X_i$.\nTherefore\n\\[\n\\mathbb E[h_2(X_i,X_j)h_2(X_i,X_l)]=\\mathbb E\\bigl[\\mathbb E[h_2(X_i,X_j)\\mid X_i]\\,\\mathbb E[h_2(X_i,X_l)\\mid X_i]\\bigr]=0.\n\\]",
+    "id": "M-H06",
+    "lines_hint": [
+      41,
+      45
+    ],
+    "replace": "If they share exactly one index, say $i$, then $h_2(X_i,X_j)$ and $h_2(X_i,X_l)$ are independent, because $X_j$ and $X_l$ are.\nTherefore\n\\[\n\\mathbb E[h_2(X_i,X_j)h_2(X_i,X_l)]=\\mathbb E[h_2(X_i,X_j)]\\,\\mathbb E[h_2(X_i,X_l)]=0.\n\\]",
+    "type": "conditional_independence_replaced_by_independence"
+  },
+  "rationale": "h_2(X_i,X_j) and h_2(X_i,X_l) both depend on X_i, so they are not independent. Orthogonality holds because they are conditionally independent given X_i and each has conditional mean zero (degeneracy of h_2 in each argument), not because they are independent with unconditional mean zero. A kernel with only E h_2=0 (not degenerate) would make the product-expectation nonzero. As written the step proves uncorrelatedness from a false premise; the theorem itself remains true, so the defect is a proof defect, not a false statement.",
+  "schema": "theory_benchmark_case.v2_semantic",
+  "template": "templates/h06_ustat_hoeffding.tex"
+}

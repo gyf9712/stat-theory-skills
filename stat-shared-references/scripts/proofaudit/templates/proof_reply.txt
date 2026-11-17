@@ -1,0 +1,16 @@
+This is a follow-up in your own review thread (role: $role, call: $call_id).
+
+Re-read these files directly:
+$paths_block
+
+Task: for your own finding $finding_id, state the exact failing step, the minimal hypotheses under which it fails,
+and whether it still holds after reading the files again. Original objective: $objective
+
+Return exactly one JSON object with the same fields as your previous reply, plus the resolution of that finding:
+  "verdict": one of "ACCEPT", "REJECT", "FINDINGS"
+  "findings": list of objects with "location", "category", "description" and "axis_a" (list ONLY new findings you
+             now raise, one object each; empty only for ACCEPT)
+  "coverage": {"files_read": [every absolute path listed above], "steps_reviewed": "which steps you read"}
+  "resolution_of_finding": {"finding_id": "$finding_id", "resolution": one of "STILL_HOLDS", "WITHDRAWN",
+             "NARROWED", "explanation": "why"}
+Do not include a severity field.

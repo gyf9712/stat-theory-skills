@@ -807,7 +807,7 @@ Figure choice follows the simulation claim:
 | Rate of convergence | Log-log error vs $n$ with theory slope and MC bands; add a normalized-loss plot as a sanity check |
 | Limiting distribution | QQ plot of the studentized pivot vs $N(0,1)$, plus density or ECDF |
 | CI coverage | Empirical coverage vs $n$ with Wilson intervals and the nominal line; add interval length |
-| Test size and power | Size vs $n$; power vs local alternative, referenced at nominal $lpha$ |
+| Test size and power | Size vs $n$; power vs local alternative, referenced at nominal $\alpha$ |
 | EmpSE vs ModSE calibration | Ratio or scatter against target ratio 1, one point per cell |
 | Paired method comparison | Paired-difference plot with MC CIs (more informative than overlaid lines beyond three methods) |
 | Two-parameter sweep | Heatmap on viridis/cividis, never jet |

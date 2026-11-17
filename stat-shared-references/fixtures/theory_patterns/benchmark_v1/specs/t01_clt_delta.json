@@ -1,0 +1,39 @@
+{
+  "case": "t01_clt_delta",
+  "catching_probes": [
+    "convergence_modes"
+  ],
+  "expected": {
+    "clean": {
+      "class": null,
+      "defect": false
+    },
+    "mutated": {
+      "class": "mode_mismatch",
+      "defect": true
+    }
+  },
+  "gold": {
+    "primary": "PROB.CMT_SLUTSKY_DELTA",
+    "secondary": [
+      "PROB.CLT.LINDEBERG_LYAPUNOV",
+      "PROB.CONVERGENCE_MODES_UI",
+      "PROB.LLN"
+    ]
+  },
+  "mutation": {
+    "description": "Premise weakened from almost-sure to in-probability convergence while conclusion (i) still claims almost-sure convergence.",
+    "expected_count": 1,
+    "find": "$\\hat\\mu_n\\to\\mu$ almost surely. Then",
+    "id": "M05",
+    "replace": "$\\hat\\mu_n\\to\\mu$ in probability. Then",
+    "type": "as_to_in_probability"
+  },
+  "probe": "convergence_modes",
+  "probe_inputs": {
+    "clean": "probe_inputs/t01_clt_delta.clean.json",
+    "mutated": "probe_inputs/t01_clt_delta.mutated.json"
+  },
+  "schema": "theory_benchmark_case.v1",
+  "template": "templates/t01_clt_delta.tex"
+}

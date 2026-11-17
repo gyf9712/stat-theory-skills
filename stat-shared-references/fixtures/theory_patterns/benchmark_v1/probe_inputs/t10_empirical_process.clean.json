@@ -1,0 +1,44 @@
+{
+  "payload": {
+    "needed": {
+      "binders": [
+        {
+          "domain": "positive_reals",
+          "quantifier": "forall",
+          "var": "epsilon"
+        },
+        {
+          "domain": "positive_reals",
+          "quantifier": "forall",
+          "var": "eta"
+        },
+        {
+          "domain": "positive_reals",
+          "quantifier": "exists",
+          "var": "delta"
+        }
+      ]
+    },
+    "provided": {
+      "binders": [
+        {
+          "domain": "positive_reals",
+          "quantifier": "forall",
+          "var": "epsilon"
+        },
+        {
+          "domain": "positive_reals",
+          "quantifier": "forall",
+          "var": "eta"
+        },
+        {
+          "domain": "positive_reals",
+          "quantifier": "exists",
+          "var": "delta"
+        }
+      ]
+    }
+  },
+  "probe": "quantifier_diff",
+  "schema": "benchmark_probe_input.v1"
+}

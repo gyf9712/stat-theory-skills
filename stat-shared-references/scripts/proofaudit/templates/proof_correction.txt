@@ -1,0 +1,17 @@
+Your reply in this thread (role: $role, new call: $call_id) did not satisfy the required JSON schema and could not
+be recorded. Re-read these files directly and answer again from the files only:
+$paths_block
+
+Task: $objective
+
+Return exactly one JSON object with these fields and no others besides the role-specific ones named below:
+  "verdict": one of "ACCEPT", "REJECT", "FINDINGS"
+  "findings": list of objects with "location", "category", "description" and "axis_a" (empty only for ACCEPT)
+  "coverage": {"files_read": [every absolute path listed above], "steps_reviewed": "which steps you read"}
+If your role is report-factcheck also return "claims": one object {"claim_id", "status", "refs"} for every claim
+id in the claim inventory file (status SUPPORTED, UNSUPPORTED or CONTRADICTED; refs are ids found in the data files).
+If your role is evidence-review also return "evidence_check": {"evidence_id", "witness_satisfies_hypotheses",
+"failing_step_location", "statement_sha256"}.
+If your role is input-review also return "input_check": {"input_id", "statement_sha256", "source_locator",
+"check_level", "status"} (check_level EXACT_STATEMENT or INDEPENDENT, status VALIDATED or NOT_VALIDATED).
+Do not include a severity field; severity is computed downstream.

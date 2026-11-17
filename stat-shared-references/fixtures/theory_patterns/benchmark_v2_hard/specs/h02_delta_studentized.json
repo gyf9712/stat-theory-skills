@@ -1,0 +1,23 @@
+{
+  "case": "h02_delta_studentized",
+  "difficulty_notes": "The weakened hypothesis is a natural-looking condition, and for k=1 (the case most readers have in mind) it is equivalent. The use point is a one-line lemma that says 'by (iii)'.",
+  "expected_class": "hypothesis weakened: Jacobian nonzero instead of full row rank; V may be singular for k>=2 so the chi-square limit and the inverse of V-hat fail",
+  "hard_negative_features": [
+    "finite-sample singularity of V-hat handled by assigning +infinity on a vanishing-probability event",
+    "no fourth moment needed because only consistency of Sigma-hat is used"
+  ],
+  "mutation": {
+    "expected_count": 1,
+    "find": "\\noindent(iii) the rows of $G(\\mu)$ are linearly independent.",
+    "id": "M-H02",
+    "lines_hint": [
+      11,
+      11
+    ],
+    "replace": "\\noindent(iii) $G(\\mu)\\neq0$.",
+    "type": "nondegeneracy_hypothesis_weakened_full_rank_to_nonzero"
+  },
+  "rationale": "For k>=2 a nonzero but rank-deficient Jacobian (e.g. g(x)=(x_1,x_1)) makes V=G Sigma G' singular. Then V-hat is singular, the statistic is set to +infinity (or is undefined), and W_n does not converge to chi^2_k. Lemma 'Non-degeneracy' deduces G'a != 0 for all a != 0 from (iii), which is exactly full row rank; 'G != 0' does not give it. The k=1 corollary is unaffected because there the two conditions coincide, so the defect is only visible for general k.",
+  "schema": "theory_benchmark_case.v2_semantic",
+  "template": "templates/h02_delta_studentized.tex"
+}

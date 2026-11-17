@@ -1,0 +1,23 @@
+{
+  "case": "h07_beta_mixing_bernstein",
+  "difficulty_notes": "A single constant (2 versus 1) inside a ceiling; the statement of the corollary and the Bernstein exponent are unaffected, and the wrong choice still gives q of order log n. Detection needs recomputing rho^q.",
+  "expected_class": "rate/exponent error: with q about log n / log(1/rho) the coupling term (n/q)beta(q) is only O(1/q), not O(1/n), so the stated n^{-1} error does not follow",
+  "hard_negative_features": [
+    "gap between odd blocks is q+1 and beta(q+1)<=beta(q)",
+    "remainder of r<2q observations absorbed by the condition 4qM<=n eps"
+  ],
+  "mutation": {
+    "expected_count": 1,
+    "find": "Take $q=\\lceil2\\log n/\\log(1/\\rho)\\rceil$, so that",
+    "id": "M-H07",
+    "lines_hint": [
+      57,
+      57
+    ],
+    "replace": "Take $q=\\lceil\\log n/\\log(1/\\rho)\\rceil$, so that",
+    "type": "block_length_constant_union_bound_exponent"
+  },
+  "rationale": "The coupling term of the theorem is (n/q)beta(q) <= c_0 (n/q) rho^q; the factor n/q from the union bound over blocks must be absorbed by the geometric decay, which requires rho^q <= n^{-2}, i.e. q >= 2 log n/log(1/rho). With q=ceil(log n/log(1/rho)) one only has rho^q<=1/n and the coupling term is about c_0/q, of order 1/log n; the claim 'rho^q <= n^{-2}' is false (e.g. when log n/log(1/rho) is an integer). The corollary's error term c_0/n therefore does not follow. The clean constant 2 is correct and q is still of order log n, so the exponential term is unchanged.",
+  "schema": "theory_benchmark_case.v2_semantic",
+  "template": "templates/h07_beta_mixing_bernstein.tex"
+}

@@ -1,0 +1,174 @@
+{
+  "schema_version": "2.0",
+  "_doc": "Single source of truth for proofaudit enums. Loaded and validated by proofaudit/registry.py at import.",
+  "severity": ["S0", "S1", "S2", "S3"],
+  "axis_a": ["INVALID", "UNJUSTIFIED", "UNDERSTATED", "OVERSTATED", "UNCLEAR", "COSMETIC"],
+  "axis_b": ["GLOBAL", "LOCAL"],
+  "severity_matrix": {
+    "INVALID": {"GLOBAL": "S0", "LOCAL": "S1"},
+    "UNJUSTIFIED": {"GLOBAL": "S1", "LOCAL": "S2"},
+    "UNDERSTATED": {"GLOBAL": "S1", "LOCAL": "S2"},
+    "OVERSTATED": {"GLOBAL": "S1", "LOCAL": "S2"},
+    "UNCLEAR": {"GLOBAL": "S1", "LOCAL": "S2"},
+    "COSMETIC": {"GLOBAL": "S3", "LOCAL": "S3"}
+  },
+  "legacy_severity_export": {"S0": "FATAL", "S1": "CRITICAL", "S2": "MAJOR", "S3": "MINOR"},
+  "mechanical_severity_to_s": {"CRITICAL": "S0", "HIGH": "S1", "MEDIUM": "S2", "LOW": "S3"},
+  "responsibility": ["PAPER_ARGUMENT", "PAPER_STATEMENT", "PAPER_EXPOSITION", "EXTERNAL_SOURCE", "UPSTREAM_RESULT", "UNDETERMINED"],
+  "issue_state": ["CANDIDATE", "SUSPECT", "CONFIRMED", "DISMISSED", "FIXED_PENDING_REAUDIT", "CLOSED", "WAIVED"],
+  "open_issue_states": ["CANDIDATE", "SUSPECT", "CONFIRMED", "FIXED_PENDING_REAUDIT"],
+  "disposition": ["NONE", "CHECKER_MISREAD", "DUPLICATE", "ACCEPTED_BY_AUTHOR", "WONT_FIX", "REPAIRED"],
+  "confidence": ["HIGH", "MEDIUM", "LOW"],
+  "issue_categories_known": [
+    "DOMAIN_AMBIGUITY", "NONUNIFORM_CONVERGENCE", "HIDDEN_ASSUMPTION", "UNRECONSTRUCTIBLE",
+    "QUANTIFIER_ORDER", "RATE_ERROR", "PROBABILITY_LEVEL", "CONSTANT_DEPENDENCE", "UNMET_HYPOTHESIS",
+    "CITATION_MISMATCH", "CIRCULAR_DEPENDENCY", "SKETCH_ONLY", "NOTATION", "OTHER",
+    "UNJUSTIFIED_ASSERTION", "UNPROVEN_SUBCLAIM", "IMPLICATION_REVERSAL", "CASE_INCOMPLETE", "LOGICAL_GAP",
+    "ILLEGAL_INTERCHANGE", "MISSING_DOMINATION", "INTEGRABILITY_GAP", "REGULARITY_GAP",
+    "STOCHASTIC_MODE_CONFUSION", "MISSING_DERIVATION", "INSUFFICIENT_ASSUMPTION", "DIMENSION_TRACKING",
+    "NORMALIZATION_MISMATCH", "SCOPE_OVERCLAIM"
+  ],
+  "_issue_categories_rationale": "The proof-checker taxonomy groups A-D use fine-grained names; synonyms were mapped onto the original names (QUANTIFIER_ERROR -> QUANTIFIER_ORDER, CONSTANT_DEPENDENCE_HIDDEN -> CONSTANT_DEPENDENCE, REFERENCE_MISMATCH -> CITATION_MISMATCH) and the 15 genuinely distinct ones were added here so that no documented category is rejected by the CLI.",
+  "input_provenance": [
+    "PAPER_CITATION", "PAPER_ASSERTED_UNPROVED", "UNSTATED_USED", "UPSTREAM_ISSUE_CLAUSE",
+    "STANDARD_NAMED_FACT", "PENDING_PREDECESSOR_CLAUSE"
+  ],
+  "verification_status": [
+    "INDEPENDENTLY_CHECKED", "EXACT_STATEMENT_CHECKED", "LOCAL_EXCERPT_ONLY", "NOT_CHECKED", "REFUTED", "PENDING"
+  ],
+  "verification_satisfying_pass": ["INDEPENDENTLY_CHECKED", "EXACT_STATEMENT_CHECKED"],
+  "verification_requires_evidence": ["INDEPENDENTLY_CHECKED", "EXACT_STATEMENT_CHECKED"],
+  "result_verdict": ["AUDIT_PASS", "AUDIT_PASS_CONDITIONAL", "ISSUE_RECORDED", "UNFINISHED"],
+  "global_verdict": ["PASS", "WARN", "FAIL", "NOT_APPLICABLE", "BLOCKED", "ERROR"],
+  "workflow_state": [
+    "DISCOVERED", "STATEMENT_FROZEN", "GATE_PENDING", "GATE_PASSED", "GATE_REJECTED", "CHECKING", "CHECKED",
+    "REVIEW_PENDING", "REVIEWED", "REVIEW_TIMEOUT", "FINALIZED", "UNFINISHED", "STALE", "SUPERSEDED"
+  ],
+  "review_call_state": ["PENDING", "RETURNED", "TIMEOUT", "ERROR"],
+  "review_blocking_states": ["PENDING", "TIMEOUT", "ERROR"],
+  "review_error_codes": [
+    "TIMEOUT", "QUOTA_WAIT", "ORPHANED_PENDING", "MALFORMED_RESPONSE", "REVIEW_UNAVAILABLE", "NOT_RUN",
+    "CONFIG_MISMATCH", "RECEIPT_INVALID", "INPUT_CHANGED", "PROMPT_TAMPERED", "UNKNOWN"
+  ],
+  "review_blocking_error_codes": [
+    "TIMEOUT", "QUOTA_WAIT", "ORPHANED_PENDING", "MALFORMED_RESPONSE", "REVIEW_UNAVAILABLE", "NOT_RUN",
+    "CONFIG_MISMATCH", "RECEIPT_INVALID", "INPUT_CHANGED", "PROMPT_TAMPERED", "UNKNOWN"
+  ],
+  "review_trace_status": ["DECLARED", "SELF_ATTESTED_TRACE_BOUND"],
+  "review_providers": ["codex-mcp"],
+  "review_role": ["statement-gate", "unit-review", "report-factcheck", "convergence", "evidence-review", "input-review"],
+  "review_kinds": ["review", "reply", "correction"],
+  "supersedable_call_states": ["PENDING", "TIMEOUT", "ERROR"],
+  "reply_resolution": ["STILL_HOLDS", "WITHDRAWN", "NARROWED"],
+  "input_check_status": ["VALIDATED", "NOT_VALIDATED"],
+  "input_check_level": ["EXACT_STATEMENT", "INDEPENDENT"],
+  "review_state_changing_roles": ["statement-gate", "unit-review"],
+  "review_unit_roles": ["statement-gate", "unit-review", "evidence-review", "input-review"],
+  "review_reviewer_verdict": ["ACCEPT", "REJECT", "FINDINGS"],
+  "review_acceptance": ["accepted", "provisional", "rejected", "pending"],
+  "review_fixed": {"model": "gpt-5.6-sol", "reasoning": "xhigh", "family": "openai"},
+  "review_objectives": {
+    "STATEMENT_FIDELITY": "Independently decide whether the canonical object faithfully captures the verbatim LaTeX statement: binders and their order, domains, hypotheses, conclusion, constants and what they may depend on, probability mode, asymptotic regime, uniformity scope. Return REJECT with findings if any element is unfaithful.",
+    "UNIT_PROOF_REVIEW": "Independently review this result for mathematical correctness, statement fidelity, missing hypotheses, quantifier, rate and probability errors, and evidence sufficiency. Check every load-bearing external input.",
+    "REPORT_FACTCHECK": "Independently check every factual sentence and table row of the candidate report against the listed data files. Mark each claim SUPPORTED, UNSUPPORTED or CONTRADICTED.",
+    "EVIDENCE_VALIDATION": "Independently decide whether the failure witness in the listed evidence file satisfies every hypothesis of the verbatim statement, really falsifies the stated conclusion or the identified proof step, and name the failing step location. Echo the evidence id and, as statement_sha256, the value of the field verbatim_sha256 (not canonical_sha256) of the statement file in evidence_check.",
+    "INPUT_VALIDATION": "Independently decide whether the load-bearing input listed in the inputs file is stated exactly as in its cited source and is the form the consuming result needs. Echo the input id and the sha256 of the input statement, name the exact source locator you checked, and say whether the check is an exact-statement comparison or a fully independent derivation.",
+    "CONVERGENCE": "Independently re-audit the changed results and their transitive consumers after repair; report any remaining or newly introduced issue."
+  },
+  "role_objective": {
+    "statement-gate": "STATEMENT_FIDELITY",
+    "unit-review": "UNIT_PROOF_REVIEW",
+    "report-factcheck": "REPORT_FACTCHECK",
+    "convergence": "CONVERGENCE",
+    "input-review": "INPUT_VALIDATION",
+    "evidence-review": "EVIDENCE_VALIDATION"
+  },
+  "prompt_forbidden_phrases": [
+    "claude claims", "claude found", "claude says", "claude thinks", "another reviewer", "other reviewer",
+    "previously found", "previous review", "previous reviewer", "prior verdict", "earlier review",
+    "fix summary", "marked this as", "we found", "our finding", "i think", "likely issue", "already verified",
+    "the executor", "executor found", "was fixed", "has been fixed"
+  ],
+  "prompt_forbidden_patterns": [
+    "\\bclaude\\b.{0,40}\\b(claims?|found|says?|said|thinks?|flagged|reported|believes?|states?|asserts?|identified|noticed|suspects?)\\b",
+    "\\b(known|fatal|critical|serious|previously identified|already identified|identified|reported|suspected)\\b.{0,30}\\b(gap|issue|error|bug|flaw|problem|mistake)\\b",
+    "\\b(i|e|in)-\\d{4,}\\b",
+    "\\b(theorem|lemma|proposition|corollary|result|claim|proof)\\b.{0,25}\\b(is|are|was|were)\\b.{0,12}\\b(false|wrong|incorrect|invalid|flawed|broken)\\b",
+    "\\bs[0-3]\\b.{0,12}\\b(issue|finding|severity)\\b",
+    "\\b(severity|verdict)\\b.{0,12}\\b(s[0-3]|fatal|critical|major|minor|reject|accept)\\b.{0,30}\\b(already|prior|previous|earlier|assigned)\\b",
+    "\\b(executor|checker|assistant|author)\\b.{0,30}\\b(found|says?|claims?|thinks?|flagged|believes?|noted|reported)\\b",
+    "\\b(another|other|first|earlier|previous|prior) (reviewer|review|auditor|pass|check)\\b"
+  ],
+  "prompt_max_chars": 6000,
+  "_approved_template_doc": "R4 #6: sha256 (over the LF-normalized text, as reviews.load_template reads it) of every template that may back an independence claim. review-begin/-reply/-correct-response and review-complete refuse any other bytes. This is the release-approved template manifest. Refresh it only as a release step after reading the templates: `proofaudit_cli.py templates` (prints the bundle hash) then `templates --update-manifest --expect-bundle-sha256 HASH` (refused while PROOFAUDIT_AUDIT_ACTIVE=1; nothing sets that variable by itself, so this is a cooperative guard, not human-only enforcement).",
+  "approved_template_sha256": {
+    "proof_correction.txt": "sha256:95c508ebd21f9ffd53b58ecde084fe2346eb4f68a3f6365da70898767c625cf4",
+    "proof_reply.txt": "sha256:aaf99b8c6b465f126a49f495776e9f02677cc31d4f1d7f871875c5d4d7a2426f",
+    "proof_review.txt": "sha256:57fc7e3b08ce711f07e6d790fdc1e2f7c127f69c9ba464f62ae6f579cc466a28"
+  },
+  "evidence_kind": [
+    "UNMET_HYPOTHESIS", "COUNTEREXAMPLE_EXACT", "FAILED_STEP_CERTIFICATE", "QUANTIFIER_MISMATCH",
+    "UNIFORMITY_GAP", "COUNTEREXAMPLE_NUMERIC", "SEARCH_RANDOM", "EXTERNAL_SOURCE_QUOTE"
+  ],
+  "s0s1_allowed_evidence_kind": [
+    "UNMET_HYPOTHESIS", "COUNTEREXAMPLE_EXACT", "FAILED_STEP_CERTIFICATE", "QUANTIFIER_MISMATCH",
+    "UNIFORMITY_GAP", "EXTERNAL_SOURCE_QUOTE"
+  ],
+  "evidence_exactness": ["EXACT", "NUMERIC", "RANDOM"],
+  "evidence_status": ["CANDIDATE", "VALIDATED", "REJECTED"],
+  "numeric_mode": ["RATIONAL_EXACT", "SYMBOLIC", "FLOAT", "RANDOM"],
+  "exact_numeric_modes": ["RATIONAL_EXACT", "SYMBOLIC"],
+  "theorem_kinds": ["theorem", "lemma", "proposition", "corollary", "claim", "definition", "assumption", "conjecture", "hypothesis", "condition", "property", "fact"],
+  "inventory_kinds": ["theorem", "lemma", "proposition", "corollary", "claim", "definition", "assumption", "conjecture", "hypothesis", "condition", "property", "fact", "remark", "example"],
+  "auditable_kinds": ["theorem", "lemma", "proposition", "corollary", "claim", "conjecture", "property", "fact"],
+  "main_result_kinds": ["theorem"],
+  "env_aliases": {
+    "thm": "theorem", "theo": "theorem", "lem": "lemma", "lemm": "lemma", "prop": "proposition", "propo": "proposition",
+    "cor": "corollary", "coro": "corollary", "corol": "corollary", "defn": "definition", "def": "definition", "dfn": "definition",
+    "ass": "assumption", "assump": "assumption", "asm": "assumption", "assumptions": "assumption", "cond": "condition",
+    "conj": "conjecture", "hyp": "hypothesis", "clm": "claim", "prp": "proposition", "fct": "fact",
+    "thrm": "theorem", "defi": "definition", "defin": "definition", "assum": "assumption", "asmp": "assumption",
+    "hypo": "hypothesis", "propty": "property", "rem": "remark", "rmk": "remark", "rema": "remark",
+    "ex": "example", "exa": "example", "exmp": "example", "exam": "example"
+  },
+  "_env_aliases_doc": "SINGLE alias table (R2 #14): read by proofaudit/tex_index.py and proof_index_rules.py. alias -> canonical kind in inventory_kinds; canonical names themselves are implicit. Add aliases here only.",
+  "env_alias_prefixes": ["theorem", "lemma", "proposition", "corollary", "conjecture", "definition", "assumption", "hypothesis", "remark", "thm", "lem"],
+  "env_alias_prefix_remainder": "^(?:[A-Za-z]|\\d+|app|main|supp|bis|prime)?$",
+  "dependency_edge_type": [
+    "syntactic_ref", "semantic_dependency", "assumption_dependency", "definition_dependency",
+    "restatement_consumer", "hardcoded_reference"
+  ],
+  "assurance": ["draft", "submission"],
+  "supplement_mode": ["none", "separate-self-contained", "linked-appendix"],
+  "snapshot_kind": ["audit-baseline", "pre-apply", "post-apply", "manual"],
+  "factcheck_verdict": ["PASS", "FAIL"],
+  "unit_verification_status": ["Verified", "Conditionally verified", "Gap found", "Incorrect", "Not checked"],
+  "writer_result": ["DRAFTED_COMPLETE", "BLOCKED"],
+  "local_check_status": ["VERIFIED", "CONDITIONALLY_VERIFIED", "GAP_FOUND", "NOT_CHECKED"],
+  "local_check_passing_status": ["VERIFIED", "CONDITIONALLY_VERIFIED"],
+  "local_check_sketch_class": ["FULL_PROOF", "SKETCH_CLOSED", "SKETCH_OPEN", "NO_PROOF"],
+  "local_check_step_status": ["OK", "CONDITIONAL", "GAP"],
+  "dropped_term_disposition": ["BOUNDED", "NEGLIGIBLE_PROVED", "OPEN"],
+  "evidence_ref_types": ["review", "evidence", "quote"],
+  "evidence_ref_types_available": ["review", "evidence"],
+  "paper_citation_max_verification": ["LOCAL_EXCERPT_ONLY", "NOT_CHECKED", "PENDING", "REFUTED"],
+  "waiver_receipt_kind": "USER_WAIVER",
+  "claim_status": ["SUPPORTED", "UNSUPPORTED", "CONTRADICTED"],
+  "event_actions": [
+    "init", "set_run_options", "set_main_labels", "freeze", "advance", "invalidate", "snapshot", "diff_record",
+    "rebind_local_check", "rebind_local_check_proof", "local_check_rebind_failed", "repair_integrity",
+    "record_issue", "record_issue_state", "record_input", "record_input_state", "record_input_check",
+    "record_statement_canonical", "record_edge", "record_mechanical_finding", "record_local_check", "record_theory_route", "record_theory_probes",
+    "review_begin", "review_bind", "review_complete", "review_complete_error", "review_correct_response",
+    "review_reply", "review_timeout",
+    "evidence_record", "evidence_run", "evidence_validate", "issue_close", "issue_waive",
+    "report_data", "report_record", "factcheck_record", "finalize_result", "finalize_result_unfinished",
+    "finalize_audit", "export", "set_assurance"
+  ],
+  "theory_pattern_activation": ["REQUIRED", "POSSIBLE", "NOT_APPLICABLE"],
+  "theory_stage_status": ["PASS", "FAIL", "CONDITIONAL", "BLOCKED", "UNRESOLVED", "NOT_APPLICABLE"],
+  "theory_precondition_status": ["ESTABLISHED", "VIOLATED", "UNSTATED", "UNRESOLVED", "NOT_APPLICABLE"],
+  "theory_probe_status": ["PASS", "EXACT_FAILURE", "STRUCTURAL_MISMATCH", "CANDIDATE", "UNRESOLVED", "NOT_APPLICABLE"],
+  "theory_probe_id": ["quantifier_diff", "boundary_scan", "rate_ledger", "probability_budget", "convergence_modes", "usepoint_matrix"],
+  "exit_codes": {"ok": 0, "finding": 1, "usage": 2, "stale": 3, "lock": 4, "waiting": 5}
+}

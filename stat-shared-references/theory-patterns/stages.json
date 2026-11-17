@@ -1,0 +1,320 @@
+{
+  "schema_version": 1,
+  "stages": {
+    "L00_CONTRACT": {
+      "title": "Statement and scope contract",
+      "depends_on": [],
+      "cross_cutting": false
+    },
+    "L10_DOMAIN": {
+      "title": "Model, space and parameter domain",
+      "depends_on": [
+        "L00_CONTRACT"
+      ],
+      "cross_cutting": false
+    },
+    "L11_DEFINEDNESS": {
+      "title": "Definedness: existence, uniqueness, measurability, finiteness",
+      "depends_on": [
+        "L10_DOMAIN"
+      ],
+      "cross_cutting": false
+    },
+    "L12_IDENTIFIABILITY": {
+      "title": "Identifiability and non-degeneracy",
+      "depends_on": [
+        "L11_DEFINEDNESS"
+      ],
+      "cross_cutting": false
+    },
+    "L13_EXTERNAL_INPUTS": {
+      "title": "External inputs: cited results and standing assumptions",
+      "depends_on": [
+        "L00_CONTRACT"
+      ],
+      "cross_cutting": false
+    },
+    "L20_USEPOINT": {
+      "title": "Local reasoning and theorem use-point hypotheses",
+      "depends_on": [
+        "L12_IDENTIFIABILITY",
+        "L13_EXTERNAL_INPUTS"
+      ],
+      "cross_cutting": false
+    },
+    "L21_EXCHANGE": {
+      "title": "Exchange of limit, integral, derivative, conditional expectation",
+      "depends_on": [
+        "L20_USEPOINT"
+      ],
+      "cross_cutting": false
+    },
+    "L22_EVENT_BUDGET": {
+      "title": "Event and failure-probability budget",
+      "depends_on": [
+        "L20_USEPOINT"
+      ],
+      "cross_cutting": false
+    },
+    "L23_MODE_QUANTIFIER": {
+      "title": "Convergence-mode and quantifier bridges",
+      "depends_on": [
+        "L20_USEPOINT"
+      ],
+      "cross_cutting": false
+    },
+    "L30_CONSISTENCY": {
+      "title": "Consistency and localization",
+      "depends_on": [
+        "L21_EXCHANGE",
+        "L22_EVENT_BUDGET",
+        "L23_MODE_QUANTIFIER"
+      ],
+      "cross_cutting": false
+    },
+    "L40_RATE": {
+      "title": "Rate, dimension and remainder",
+      "depends_on": [
+        "L30_CONSISTENCY"
+      ],
+      "cross_cutting": false
+    },
+    "L50_LIMIT_LAW": {
+      "title": "Limit law and local asymptotic normality",
+      "depends_on": [
+        "L40_RATE"
+      ],
+      "cross_cutting": false
+    },
+    "L60_VARIANCE_INTERVAL": {
+      "title": "Variance estimation, intervals and tests",
+      "depends_on": [
+        "L50_LIMIT_LAW"
+      ],
+      "cross_cutting": false
+    },
+    "L70_UNIFORMITY": {
+      "title": "Uniformity, local alternatives and post-selection",
+      "depends_on": [
+        "L60_VARIANCE_INTERVAL"
+      ],
+      "cross_cutting": false
+    },
+    "L80_OPTIMALITY": {
+      "title": "Efficiency and optimality",
+      "depends_on": [
+        "L70_UNIFORMITY",
+        "B20_DIVERGENCE_REDUCTION"
+      ],
+      "cross_cutting": false
+    },
+    "B10_PACKING": {
+      "title": "Lower-bound branch: parameter subset and packing",
+      "depends_on": [
+        "L10_DOMAIN"
+      ],
+      "cross_cutting": false
+    },
+    "B20_DIVERGENCE_REDUCTION": {
+      "title": "Lower-bound branch: divergence and testing reduction",
+      "depends_on": [
+        "B10_PACKING"
+      ],
+      "cross_cutting": false
+    },
+    "X_BOUNDARY": {
+      "title": "Cross-cutting: endpoints, degenerate laws, empty sets, weights 0 or 1",
+      "depends_on": [],
+      "cross_cutting": true
+    },
+    "X_SCALE": {
+      "title": "Cross-cutting: constants, dimension, units, log factors",
+      "depends_on": [],
+      "cross_cutting": true
+    },
+    "X_EVENT": {
+      "title": "Cross-cutting: probability budget, event intersections, conditioning",
+      "depends_on": [],
+      "cross_cutting": true
+    }
+  },
+  "claim_types": {
+    "general": [
+      "L00_CONTRACT",
+      "L10_DOMAIN",
+      "L11_DEFINEDNESS",
+      "L12_IDENTIFIABILITY",
+      "L13_EXTERNAL_INPUTS",
+      "L20_USEPOINT",
+      "L21_EXCHANGE",
+      "L22_EVENT_BUDGET",
+      "L23_MODE_QUANTIFIER",
+      "L30_CONSISTENCY",
+      "L40_RATE",
+      "L50_LIMIT_LAW",
+      "L60_VARIANCE_INTERVAL",
+      "L70_UNIFORMITY",
+      "L80_OPTIMALITY",
+      "B10_PACKING",
+      "B20_DIVERGENCE_REDUCTION",
+      "X_BOUNDARY",
+      "X_SCALE",
+      "X_EVENT"
+    ],
+    "finite_sample_bound": [
+      "L00_CONTRACT",
+      "L10_DOMAIN",
+      "L11_DEFINEDNESS",
+      "L12_IDENTIFIABILITY",
+      "L13_EXTERNAL_INPUTS",
+      "L20_USEPOINT",
+      "L21_EXCHANGE",
+      "L22_EVENT_BUDGET",
+      "L23_MODE_QUANTIFIER",
+      "L40_RATE",
+      "X_BOUNDARY",
+      "X_SCALE",
+      "X_EVENT"
+    ],
+    "consistency": [
+      "L00_CONTRACT",
+      "L10_DOMAIN",
+      "L11_DEFINEDNESS",
+      "L12_IDENTIFIABILITY",
+      "L13_EXTERNAL_INPUTS",
+      "L20_USEPOINT",
+      "L21_EXCHANGE",
+      "L22_EVENT_BUDGET",
+      "L23_MODE_QUANTIFIER",
+      "L30_CONSISTENCY",
+      "X_BOUNDARY",
+      "X_SCALE",
+      "X_EVENT"
+    ],
+    "rate_of_convergence": [
+      "L00_CONTRACT",
+      "L10_DOMAIN",
+      "L11_DEFINEDNESS",
+      "L12_IDENTIFIABILITY",
+      "L13_EXTERNAL_INPUTS",
+      "L20_USEPOINT",
+      "L21_EXCHANGE",
+      "L22_EVENT_BUDGET",
+      "L23_MODE_QUANTIFIER",
+      "L30_CONSISTENCY",
+      "L40_RATE",
+      "X_BOUNDARY",
+      "X_SCALE",
+      "X_EVENT"
+    ],
+    "asymptotic_distribution": [
+      "L00_CONTRACT",
+      "L10_DOMAIN",
+      "L11_DEFINEDNESS",
+      "L12_IDENTIFIABILITY",
+      "L13_EXTERNAL_INPUTS",
+      "L20_USEPOINT",
+      "L21_EXCHANGE",
+      "L22_EVENT_BUDGET",
+      "L23_MODE_QUANTIFIER",
+      "L30_CONSISTENCY",
+      "L40_RATE",
+      "L50_LIMIT_LAW",
+      "X_BOUNDARY",
+      "X_SCALE",
+      "X_EVENT"
+    ],
+    "interval_or_test": [
+      "L00_CONTRACT",
+      "L10_DOMAIN",
+      "L11_DEFINEDNESS",
+      "L12_IDENTIFIABILITY",
+      "L13_EXTERNAL_INPUTS",
+      "L20_USEPOINT",
+      "L21_EXCHANGE",
+      "L22_EVENT_BUDGET",
+      "L23_MODE_QUANTIFIER",
+      "L30_CONSISTENCY",
+      "L40_RATE",
+      "L50_LIMIT_LAW",
+      "L60_VARIANCE_INTERVAL",
+      "X_BOUNDARY",
+      "X_SCALE",
+      "X_EVENT"
+    ],
+    "uniform_inference": [
+      "L00_CONTRACT",
+      "L10_DOMAIN",
+      "L11_DEFINEDNESS",
+      "L12_IDENTIFIABILITY",
+      "L13_EXTERNAL_INPUTS",
+      "L20_USEPOINT",
+      "L21_EXCHANGE",
+      "L22_EVENT_BUDGET",
+      "L23_MODE_QUANTIFIER",
+      "L30_CONSISTENCY",
+      "L40_RATE",
+      "L50_LIMIT_LAW",
+      "L60_VARIANCE_INTERVAL",
+      "L70_UNIFORMITY",
+      "X_BOUNDARY",
+      "X_SCALE",
+      "X_EVENT"
+    ],
+    "optimality": [
+      "L00_CONTRACT",
+      "L10_DOMAIN",
+      "L11_DEFINEDNESS",
+      "L12_IDENTIFIABILITY",
+      "L13_EXTERNAL_INPUTS",
+      "L20_USEPOINT",
+      "L21_EXCHANGE",
+      "L22_EVENT_BUDGET",
+      "L23_MODE_QUANTIFIER",
+      "L30_CONSISTENCY",
+      "L40_RATE",
+      "L50_LIMIT_LAW",
+      "L60_VARIANCE_INTERVAL",
+      "L70_UNIFORMITY",
+      "L80_OPTIMALITY",
+      "X_BOUNDARY",
+      "X_SCALE",
+      "X_EVENT"
+    ],
+    "exact_finite_sample": [
+      "L00_CONTRACT",
+      "L10_DOMAIN",
+      "L11_DEFINEDNESS",
+      "L12_IDENTIFIABILITY",
+      "L13_EXTERNAL_INPUTS",
+      "L20_USEPOINT",
+      "L21_EXCHANGE",
+      "L80_OPTIMALITY",
+      "X_BOUNDARY",
+      "X_SCALE",
+      "X_EVENT"
+    ],
+    "lower_bound": [
+      "L00_CONTRACT",
+      "L10_DOMAIN",
+      "L11_DEFINEDNESS",
+      "L12_IDENTIFIABILITY",
+      "B10_PACKING",
+      "B20_DIVERGENCE_REDUCTION",
+      "L80_OPTIMALITY",
+      "X_BOUNDARY",
+      "X_SCALE",
+      "X_EVENT"
+    ]
+  },
+  "blocking_statuses": [
+    "FAIL",
+    "BLOCKED",
+    "UNRESOLVED",
+    "CONDITIONAL"
+  ],
+  "passing_statuses": [
+    "PASS",
+    "NOT_APPLICABLE"
+  ]
+}

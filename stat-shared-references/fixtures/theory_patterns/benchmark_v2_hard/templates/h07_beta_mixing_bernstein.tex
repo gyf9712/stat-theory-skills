@@ -1,0 +1,75 @@
+\begin{theorem}[Bernstein-type inequality for beta-mixing sequences]\label{thm:bern}
+Let $(X_t)_{t\ge1}$ be strictly stationary with $|X_t|\le M$, $\mathbb EX_1=0$, autocovariances $\gamma(h)=\operatorname{Cov}(X_1,X_{1+h})$ and $\beta$-mixing coefficients
+$\beta(k)=\beta\bigl(\sigma(X_s:s\le t),\sigma(X_s:s\ge t+k)\bigr)$, which are non-increasing in $k$ and summable.
+Put $V=\gamma(0)+2\sum_{h\ge1}|\gamma(h)|$.
+Then for all integers $n\ge1$, $q\ge1$ with $2q\le n$ and $4qM\le n\varepsilon$,
+\[
+\mathbb P\Bigl(\Bigl|\frac1n\sum_{t=1}^nX_t\Bigr|>\varepsilon\Bigr)\ \le\ 4\exp\Bigl(-\frac{n\varepsilon^2}{16V+3Mq\varepsilon}\Bigr)+\frac nq\,\beta(q).
+\]
+\end{theorem}
+
+\begin{lemma}[Covariance bound]\label{lem:cov}
+$|\gamma(h)|\le2M^2\beta(h)$ for $h\ge1$.
+Consequently $V\le M^2\bigl(1+4\sum_{h\ge1}\beta(h)\bigr)<\infty$, and for every $q\ge1$ the block sum $S_q=\sum_{t\le q}X_t$ satisfies $\operatorname{Var}S_q\le qV$.
+\end{lemma}
+\begin{proof}
+For bounded $f,g$ measurable with respect to $\sigma(X_1)$ and $\sigma(X_{1+h})$, the covariance equals $\int fg\,d(P_{X_1,X_{1+h}}-P_{X_1}\otimes P_{X_{1+h}})$, and the total variation norm of the signed measure is $2\beta(\sigma(X_1),\sigma(X_{1+h}))\le2\beta(h)$.
+Hence $|\gamma(h)|\le M^2\cdot2\beta(h)$.
+For the block sum, $\operatorname{Var}S_q=\sum_{s,t\le q}\gamma(t-s)\le q\sum_{|h|<q}|\gamma(h)|\le qV$.
+\end{proof}
+
+\begin{lemma}[Berbee coupling]\label{lem:berbee}
+Let $Y_1,\dots,Y_B$ be random vectors such that $\beta\bigl(\sigma(Y_1,\dots,Y_{j-1}),\sigma(Y_j)\bigr)\le b$ for each $j\le B$.
+On a possibly enlarged probability space there are independent vectors
+$Y^*_1,\dots,Y^*_B$ with $Y^*_j\overset d=Y_j$ and $\mathbb P(Y_j^*\neq Y_j)\le b$ for every $j$; consequently $\mathbb P(\exists j:\ Y^*_j\ne Y_j)\le Bb$.
+\end{lemma}
+
+\begin{lemma}[Bernstein]\label{lem:bern}
+If $Z_1,\dots,Z_B$ are independent, $\mathbb EZ_j=0$, $|Z_j|\le a$ and $\sum_j\operatorname{Var}Z_j\le v$, then $\mathbb P(|\sum_jZ_j|>s)\le2\exp\{-s^2/(2(v+as/3))\}$ for all $s>0$.
+\end{lemma}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bern}]
+Let $B=\lfloor n/(2q)\rfloor\ge1$ and $n=2Bq+r$ with $0\le r<2q$.
+Cut the first $2Bq$ indices into $2B$ consecutive blocks $I_1,\dots,I_{2B}$ of length $q$, with block sums $Z_j=\sum_{t\in I_j}X_t$,
+and let $O=\sum_{j\ \mathrm{odd}}Z_j$, $E=\sum_{j\ \mathrm{even}}Z_j$.
+The remaining $r$ observations contribute at most $rM<2qM\le n\varepsilon/2$ in absolute value, by $4qM\le n\varepsilon$.
+Hence $\{|\sum_{t\le n}X_t|>n\varepsilon\}\subset\{|O|>n\varepsilon/4\}\cup\{|E|>n\varepsilon/4\}$, and it suffices to bound $\mathbb P(|O|>n\varepsilon/4)$; the even blocks are treated identically.
+
+The odd blocks are separated by gaps of $q$ observations, so the last index of block $2j-1$ and the first index of block $2j+1$ differ by $q+1$ and the relevant coefficient is $\beta(q+1)\le\beta(q)$.
+Lemma~\ref{lem:berbee} applied to the $B$ odd blocks (as vectors in $\mathbb R^q$) with $b=\beta(q)$ gives independent copies $Z^*_j$ of the odd block sums with
+$\mathbb P(O\ne O^*)\le B\beta(q)$, where $O^*=\sum_jZ^*_j$.
+The $Z^*_j$ are independent, centred, bounded by $qM$, and by Lemma~\ref{lem:cov} their variances sum to at most $B\,qV\le nV/2$, since $B\le n/(2q)$.
+Lemma~\ref{lem:bern} with $s=n\varepsilon/4$, $a=qM$, $v=nV/2$ gives
+\[
+\mathbb P(|O^*|>n\varepsilon/4)\le2\exp\Bigl(-\frac{n^2\varepsilon^2/16}{2(nV/2+qMn\varepsilon/12)}\Bigr)=2\exp\Bigl(-\frac{n\varepsilon^2}{16V+(8/3)Mq\varepsilon}\Bigr)\le2\exp\Bigl(-\frac{n\varepsilon^2}{16V+3Mq\varepsilon}\Bigr).
+\]
+Therefore $\mathbb P(|O|>n\varepsilon/4)\le2\exp\{-n\varepsilon^2/(16V+3Mq\varepsilon)\}+B\beta(q)$, the same bound holds for $E$, and adding the two parities with $2B\le n/q$ proves the theorem.
+\end{proof}
+
+\begin{corollary}[Geometric mixing]\label{cor:geo}
+Assume in addition $\beta(k)\le c_0\rho^k$ for some $c_0>0$, $\rho\in(0,1)$.
+There are $c_1=c_1(\rho)$ and $n_0=n_0(\rho)$ such that for every $\varepsilon>0$ and all $n\ge n_0$ with $4qM\le n\varepsilon$, where $q$ is as in the proof,
+\[
+\mathbb P\Bigl(\Bigl|\frac1n\sum_{t=1}^nX_t\Bigr|>\varepsilon\Bigr)\le4\exp\Bigl(-\frac{n\varepsilon^2}{16V+c_1M\varepsilon\log n}\Bigr)+\frac{c_0}n.
+\]
+\end{corollary}
+\begin{proof}
+Take $q=\lceil2\log n/\log(1/\rho)\rceil$, so that $\rho^q\le n^{-2}$ and $(n/q)\beta(q)\le c_0n\rho^q/q\le c_0/n$.
+Also $q\le2\log n/\log(1/\rho)+1\le c\log n$ for $n\ge3$, so $3Mq\varepsilon\le c_1M\varepsilon\log n$ with $c_1=3c$.
+Insert both facts in Theorem~\ref{thm:bern}; the requirement $2q\le n$ holds once $n\ge n_0(\rho)$.
+\end{proof}
+
+\begin{corollary}[Weak law under summable mixing]\label{cor:wlln}
+Under the assumptions of Theorem~\ref{thm:bern}, $n^{-1}\sum_{t\le n}X_t\to0$ in probability.
+\end{corollary}
+\begin{proof}
+Since $\beta$ is non-increasing and summable, $k\beta(k)\le2\sum_{j=\lceil k/2\rceil}^{k}\beta(j)\to0$ as a tail of a convergent series.
+Fix $\varepsilon>0$ and take $q=q_n=\lceil\sqrt n\,\rceil$. Then $2q\le n$ and $4qM\le n\varepsilon$ for large $n$, and
+$(n/q)\beta(q)\le\sqrt n\,\beta(q)\le q\beta(q)\to0$, because $q\ge\sqrt n$.
+The exponent satisfies $n\varepsilon^2/(16V+3Mq\varepsilon)\ge n\varepsilon^2/(16V+4M\sqrt n\,\varepsilon)\to\infty$ for $n$ large, so both terms in Theorem~\ref{thm:bern} vanish.
+\end{proof}
+
+\begin{remark}
+The block length $q$ trades the two terms of the bound against each other: the exponential term deteriorates linearly in $q$ through $3Mq\varepsilon$,
+while the coupling term $(n/q)\beta(q)$ improves as the gap $q$ widens. The factor $n/q$ is the number of pairs of blocks that have to be coupled.
+\end{remark}

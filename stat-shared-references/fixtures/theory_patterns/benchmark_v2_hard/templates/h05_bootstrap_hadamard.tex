@@ -1,0 +1,81 @@
+\begin{theorem}[Bootstrap consistency for Hadamard-differentiable functionals]\label{thm:boot}
+Let $X_1,X_2,\dots$ be i.i.d.\ with a continuous distribution function $F$ on $\mathbb R$, let $F_n$ be the empirical distribution function and $F_n^*$ the empirical distribution function
+of $n$ draws with replacement from $X_1,\dots,X_n$.
+Let $C$ be the space of continuous functions on $[-\infty,\infty]$ vanishing at $\pm\infty$ and let
+$\phi:\mathbb D_\phi\subset\ell^\infty(\mathbb R)\to\mathbb R$, where $\mathbb D_\phi$ contains all distribution functions.
+Assume
+
+\smallskip
+\noindent(i) $\phi$ is Hadamard differentiable at $F$ tangentially to $C$, with derivative $\phi'_F:C\to\mathbb R$ linear and continuous;
+
+\noindent(ii) $\sigma_\phi^2:=\operatorname{Var}\phi'_F(\mathbb G_F)>0$, where $\mathbb G_F=\mathbb B\circ F$ and $\mathbb B$ is a standard Brownian bridge.
+
+\smallskip
+\noindent Then, writing $\mathbb P_*$ for probability conditional on the data,
+\[
+\sup_{t\in\mathbb R}\Bigl|\mathbb P_*\bigl(\sqrt n\{\phi(F_n^*)-\phi(F_n)\}\le t\bigr)-\mathbb P\bigl(\sqrt n\{\phi(F_n)-\phi(F)\}\le t\bigr)\Bigr|\to0\quad\text{in probability.}
+\]
+\end{theorem}
+
+\begin{lemma}[Donsker]\label{lem:donsker}
+$A_n:=\sqrt n(F_n-F)\Rightarrow\mathbb G_F$ in $\ell^\infty(\mathbb R)$, and $\mathbb G_F$ is tight with sample paths in $C$.
+\end{lemma}
+\begin{proof}
+The classical Donsker theorem for the empirical process indexed by half-lines.
+Since $F$ is continuous, $\mathbb B\circ F$ has continuous paths vanishing at $\pm\infty$.
+\end{proof}
+
+\begin{lemma}[Bootstrap Donsker]\label{lem:bdonsker}
+With $B_n:=\sqrt n(F_n^*-F_n)$,
+$\sup_{h\in\mathrm{BL}_1(\ell^\infty)}\bigl|\mathbb E_*h(B_n)-\mathbb Eh(\mathbb G_F)\bigr|\to0$ in probability, and $B_n$ is asymptotically measurable.
+\end{lemma}
+\begin{proof}
+This is the bootstrap central limit theorem of Gin\'e and Zinn for the (Donsker, hence pre-Gaussian) class of half-lines.
+\end{proof}
+
+\begin{lemma}[Uniform derivative]\label{lem:had}
+Put $g_n(h)=\sqrt n\{\phi(F+h/\sqrt n)-\phi(F)\}$ for $h$ with $F+h/\sqrt n\in\mathbb D_\phi$.
+If $h_n\to h$ in $\ell^\infty(\mathbb R)$ with $h\in C$, then $g_n(h_n)\to\phi'_F(h)$.
+\end{lemma}
+\begin{proof}
+This is the definition of Hadamard differentiability tangentially to $C$ with $t_n=n^{-1/2}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:boot}]
+The estimated and the bootstrap statistics are
+$\sqrt n\{\phi(F_n)-\phi(F)\}=g_n(A_n)$ and $\sqrt n\{\phi(F_n^*)-\phi(F_n)\}=g_n(A_n+B_n)-g_n(A_n)$, because $F+A_n/\sqrt n=F_n$ and $F+(A_n+B_n)/\sqrt n=F_n^*$.
+Note that $\phi$ is differentiated only at the fixed $F$; the points $F_n,F_n^*$ at which it is evaluated lie in the shrinking neighbourhoods $F+O_P(n^{-1/2})$ covered by Lemma~\ref{lem:had}.
+
+\emph{Step 1 (unconditional law).} By Lemma~\ref{lem:had} and the extended continuous mapping theorem applied to $A_n\Rightarrow\mathbb G_F\in C$, $g_n(A_n)\Rightarrow\phi'_F(\mathbb G_F)$.
+This law is centred Gaussian with variance $\sigma_\phi^2>0$, because $\phi'_F$ is linear and continuous and $\mathbb G_F$ is a tight Gaussian element; in particular its distribution function $\Psi$ is continuous.
+
+\emph{Step 2 (conditional law).} Let $\mathbb G'$ be an independent copy of $\mathbb G_F$.
+It suffices to show that every subsequence has a further subsequence along which the bounded-Lipschitz distance
+$d_{\mathrm{BL}}\bigl(\mathcal L_*(g_n(A_n+B_n)-g_n(A_n)),\,\mathcal L(\phi'_F(\mathbb G'))\bigr)$ tends to zero almost surely.
+By Lemma~\ref{lem:donsker}, Lemma~\ref{lem:bdonsker} and the almost-sure representation theorem applied along a subsequence, we may assume on one probability space that $A_n\to\mathbb G_F(\omega)\in C$ and that
+the conditional laws of $B_n$ converge weakly to that of $\mathbb G'$, for almost every $\omega$.
+Fix such an $\omega$.
+If $b_n\to b\in C$, then $A_n(\omega)+b_n\to\mathbb G_F(\omega)+b\in C$, so Lemma~\ref{lem:had} gives
+\[
+g_n(A_n(\omega)+b_n)-g_n(A_n(\omega))\ \to\ \phi'_F(\mathbb G_F(\omega)+b)-\phi'_F(\mathbb G_F(\omega))=\phi'_F(b),
+\]
+where the last equality is linearity of $\phi'_F$.
+The extended continuous mapping theorem, applied conditionally on $\omega$, shows that the conditional law of the bootstrap statistic converges weakly to that of $\phi'_F(\mathbb G')$,
+which has the same law $\Psi$ as $\phi'_F(\mathbb G_F)$.
+
+\emph{Step 3 (Kolmogorov distance).} Steps 1 and 2 give pointwise convergence of both distribution functions to the continuous $\Psi$ in probability.
+By P\'olya's theorem, convergence of distribution functions to a continuous limit is uniform in $t$,
+which gives the display in the theorem.
+\end{proof}
+
+\begin{corollary}[One-sided bootstrap interval]\label{cor:ci}
+Let $q^*_{1-\alpha}$ be the $(1-\alpha)$-quantile of the conditional law of $\sqrt n\{\phi(F_n^*)-\phi(F_n)\}$.
+Then
+$\mathbb P\bigl(\phi(F)\ge\phi(F_n)-q^*_{1-\alpha}/\sqrt n\bigr)\to1-\alpha$.
+\end{corollary}
+\begin{proof}
+The limit $\Psi$ is the distribution function of $N(0,\sigma_\phi^2)$ with $\sigma_\phi>0$, hence continuous and strictly increasing.
+Uniform convergence of the conditional distribution functions to $\Psi$ in probability (Theorem~\ref{thm:boot}) therefore gives $q^*_{1-\alpha}\to\Psi^{-1}(1-\alpha)$ in probability;
+strict monotonicity of $\Psi$ is what turns convergence of distribution functions into convergence of quantiles.
+By Step 1 and Slutsky's lemma, $\mathbb P(\sqrt n\{\phi(F_n)-\phi(F)\}\le q^*_{1-\alpha})\to\Psi(\Psi^{-1}(1-\alpha))=1-\alpha$, and the event is the one displayed.
+\end{proof}

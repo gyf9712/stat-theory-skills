@@ -1,0 +1,38 @@
+{
+  "case": "t07_neyman_pearson",
+  "catching_probes": [
+    "probability_budget"
+  ],
+  "expected": {
+    "clean": {
+      "class": null,
+      "defect": false
+    },
+    "mutated": {
+      "class": "budget_mismatch",
+      "defect": true
+    }
+  },
+  "gold": {
+    "primary": "TEST.NEYMAN_PEARSON",
+    "secondary": [
+      "CORE.QUANTIFIER_SCOPE",
+      "TEST.UMP_UMPU_MLR"
+    ]
+  },
+  "mutation": {
+    "description": "Constant threshold k determined by alpha and the densities replaced by a data-dependent threshold; size alpha and the integration step no longer follow.",
+    "expected_count": 1,
+    "find": "constants $k\\in[0,\\infty)$ and $\\gamma\\in[0,1]$, determined by $\\alpha$ and $p_0,p_1$ alone,",
+    "id": "M10",
+    "replace": "a threshold $k=k(x)\\in[0,\\infty)$ chosen after inspecting the observed ratio $p_1(x)/p_0(x)$, and $\\gamma\\in[0,1]$,",
+    "type": "fixed_to_data_selected_threshold"
+  },
+  "probe": "probability_budget",
+  "probe_inputs": {
+    "clean": "probe_inputs/t07_neyman_pearson.clean.json",
+    "mutated": "probe_inputs/t07_neyman_pearson.mutated.json"
+  },
+  "schema": "theory_benchmark_case.v1",
+  "template": "templates/t07_neyman_pearson.tex"
+}

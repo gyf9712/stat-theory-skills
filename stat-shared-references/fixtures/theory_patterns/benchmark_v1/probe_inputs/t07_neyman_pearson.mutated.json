@@ -1,0 +1,14 @@
+{
+  "payload": {
+    "claimed_level": "1/20",
+    "tests": {
+      "claim_scope": "family_wise",
+      "correction": "none",
+      "level": "1/20",
+      "m": 10,
+      "per_test_alpha": "1/20"
+    }
+  },
+  "probe": "probability_budget",
+  "schema": "benchmark_probe_input.v1"
+}

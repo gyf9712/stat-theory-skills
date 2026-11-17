@@ -1,0 +1,210 @@
+{
+  "cases": [
+    {
+      "case": "t01_clt_delta",
+      "probe_inputs": {
+        "clean": {
+          "path": "probe_inputs/t01_clt_delta.clean.json",
+          "sha256": "ba279a3e6a1c274045d8f8d4ecfdf0e61024e71ec9778fe452f332417c82be22"
+        },
+        "mutated": {
+          "path": "probe_inputs/t01_clt_delta.mutated.json",
+          "sha256": "ba14f118e2d1e495e73be80e602715c91514fbfb7b2ba3efc155a7f7fd00f310"
+        }
+      },
+      "spec": "specs/t01_clt_delta.json",
+      "spec_sha256": "b71b1561afb70a2436d3f2dbbecfe6c0e82ecaa0cf2c4227d77bcfb964b6ddaf",
+      "template": "templates/t01_clt_delta.tex",
+      "template_sha256": "4afa50fff7de9c87595229c1f0d385c365848c358bc4ab424d257203bd78138e"
+    },
+    {
+      "case": "t02_optional_stopping",
+      "probe_inputs": {
+        "clean": {
+          "path": "probe_inputs/t02_optional_stopping.clean.json",
+          "sha256": "df8115d49d8875d0c06d5fc47ca18a0221caf5405ecc9b403e1bdf83b9d2fd2c"
+        },
+        "mutated": {
+          "path": "probe_inputs/t02_optional_stopping.mutated.json",
+          "sha256": "e222f545d9200a6b0d5ca40269111e8018d0e27a570a8cee14c9409bcc1b2c75"
+        }
+      },
+      "spec": "specs/t02_optional_stopping.json",
+      "spec_sha256": "19fd2eb8ead3382065a28c86376963f4c1fc4137ec7040591ffe136dcbfe5473",
+      "template": "templates/t02_optional_stopping.tex",
+      "template_sha256": "453e87822241845ee07ce88cceb48e18153d794983158fa1c701c9c0a13f144c"
+    },
+    {
+      "case": "t03_mle_ar1",
+      "probe_inputs": {
+        "clean": {
+          "path": "probe_inputs/t03_mle_ar1.clean.json",
+          "sha256": "6aa0f1df7a3d8a9015828a8ab9b884a8f13d1705b57644ed0a9fad7292fd2d08"
+        },
+        "mutated": {
+          "path": "probe_inputs/t03_mle_ar1.mutated.json",
+          "sha256": "4b6458786b5048312f31d366a5d0c0360a6608f984e5a9d2b511f21fe3432e1b"
+        }
+      },
+      "spec": "specs/t03_mle_ar1.json",
+      "spec_sha256": "b4e16b752c0d18482353649d446ed736e4c77c4f54c964852efc8d31e0c46a93",
+      "template": "templates/t03_mle_ar1.tex",
+      "template_sha256": "667521d97ec86a26ce0a88f1ab7414c5456e99e7383d92b9c427726add2817fc"
+    },
+    {
+      "case": "t04_gmm_efficiency",
+      "probe_inputs": {
+        "clean": {
+          "path": "probe_inputs/t04_gmm_efficiency.clean.json",
+          "sha256": "e3f895a9cf80710c3fa9adaacd54cc847d09e74c7f54edf849194acfab4b40b8"
+        },
+        "mutated": {
+          "path": "probe_inputs/t04_gmm_efficiency.mutated.json",
+          "sha256": "7f7ff79c9b7d24793ad3ffb180dbf7f8e4dcc941b6f364742b5074bc97d96fd7"
+        }
+      },
+      "spec": "specs/t04_gmm_efficiency.json",
+      "spec_sha256": "152ce363efa333727befe8671849c8066cd45e2deff146a13206a25e47b8047f",
+      "template": "templates/t04_gmm_efficiency.tex",
+      "template_sha256": "cb7806635d02be29c785115e10fdac3fd8d36a3ae2a765fef47b722a2017fb3f"
+    },
+    {
+      "case": "t05_ustat_studentized",
+      "probe_inputs": {
+        "clean": {
+          "path": "probe_inputs/t05_ustat_studentized.clean.json",
+          "sha256": "ab366e52393d8f9b3fb2ec8cdc7d4939bd73e53854683e02bc49c1af99e8e9c3"
+        },
+        "mutated": {
+          "path": "probe_inputs/t05_ustat_studentized.mutated.json",
+          "sha256": "3bef69427efc944464060a9c53a8eef65c0cdc3b722cde4c8fb5dfade265a99f"
+        }
+      },
+      "spec": "specs/t05_ustat_studentized.json",
+      "spec_sha256": "44982a31c8d2cad83329181d7804fe7769638e85d40406ae148a01928b7fc801",
+      "template": "templates/t05_ustat_studentized.tex",
+      "template_sha256": "2de12b045b511cc254fddb38e432680eb0a221eafa5ce3c8f6e8362006891bd2"
+    },
+    {
+      "case": "t06_cramer_rao",
+      "probe_inputs": {
+        "clean": {
+          "path": "probe_inputs/t06_cramer_rao.clean.json",
+          "sha256": "64bcf93337d06fb5f8f466a42f968afaa4d422e468d15d337633e4c781821ca5"
+        },
+        "mutated": {
+          "path": "probe_inputs/t06_cramer_rao.mutated.json",
+          "sha256": "1631ee89eb4afdda39a776fabc9f13fa046830fa54a8d293bbe95ccad742415e"
+        }
+      },
+      "spec": "specs/t06_cramer_rao.json",
+      "spec_sha256": "a7bcadda1aad14024b4f671f2c27b4fd6d1f652ffb356fc7a89557f1b9fc6e59",
+      "template": "templates/t06_cramer_rao.tex",
+      "template_sha256": "e89b9fc8f950be91a8fe716efe5e93dad08a6ca329bd90fa42cdd45dcfbe2363"
+    },
+    {
+      "case": "t07_neyman_pearson",
+      "probe_inputs": {
+        "clean": {
+          "path": "probe_inputs/t07_neyman_pearson.clean.json",
+          "sha256": "306d6901e93cb700f4f78fd85d1cfaf088998dbd934085cf098accf4a36a57fa"
+        },
+        "mutated": {
+          "path": "probe_inputs/t07_neyman_pearson.mutated.json",
+          "sha256": "74767b3b50ca29da79264a5e50132d14c5389b403b784e3887f3382a905dc8ab"
+        }
+      },
+      "spec": "specs/t07_neyman_pearson.json",
+      "spec_sha256": "2908e883a56abe92b4b566e47365ef06f6d6c55dd61ba1b97e4da956095ed36e",
+      "template": "templates/t07_neyman_pearson.tex",
+      "template_sha256": "e70a2f51663ff586e96baed3245e8fadca6ae7e0573de62a09d64c18a5220c9a"
+    },
+    {
+      "case": "t08_wilks",
+      "probe_inputs": {
+        "clean": {
+          "path": "probe_inputs/t08_wilks.clean.json",
+          "sha256": "b90cb6ef7efd9ace89757c7cf7f0d39fcf0647cd1954dc7e189b77cd6168104a"
+        },
+        "mutated": {
+          "path": "probe_inputs/t08_wilks.mutated.json",
+          "sha256": "f8b62e40cbaab71da4b10a0e6b69f472be51d8b62ca29215b931e049523ef7ac"
+        }
+      },
+      "spec": "specs/t08_wilks.json",
+      "spec_sha256": "b7ab380aa35931fa1a68b02745f7e64e4e4c233fce5c7fde06b99f176b7ed2d0",
+      "template": "templates/t08_wilks.tex",
+      "template_sha256": "44773ca7844b6d40ceddac9a64686bf94869a215ab30a7702bf5b5a4cb39a8cf"
+    },
+    {
+      "case": "t09_uniform_coverage",
+      "probe_inputs": {
+        "clean": {
+          "path": "probe_inputs/t09_uniform_coverage.clean.json",
+          "sha256": "2c0dda7db11001f5972f7dfee3aa6de3e93b4b2ab7c12eda335da8a6a2d51bcc"
+        },
+        "mutated": {
+          "path": "probe_inputs/t09_uniform_coverage.mutated.json",
+          "sha256": "57aa28f247332c3a71a1e384d30c45c70e495de383a26e89efaa65a61b6c7e46"
+        }
+      },
+      "spec": "specs/t09_uniform_coverage.json",
+      "spec_sha256": "aa463b3198844cfde1da4545c8dd9607f17752edd6182b25fd068dad71ca034b",
+      "template": "templates/t09_uniform_coverage.tex",
+      "template_sha256": "ae798e76fae4f71cd05fc6a4166ff07eaf76a1b0c8385abe98d5351b6354b823"
+    },
+    {
+      "case": "t10_empirical_process",
+      "probe_inputs": {
+        "clean": {
+          "path": "probe_inputs/t10_empirical_process.clean.json",
+          "sha256": "4e2e4c97baeb18f076c7de62a9b29cb3419a228d6bdcc803280c669e7d05e988"
+        },
+        "mutated": {
+          "path": "probe_inputs/t10_empirical_process.mutated.json",
+          "sha256": "d085135c472a0d7ad496dc6852e5af428fc79e42e215192f4e95546f72d33f28"
+        }
+      },
+      "spec": "specs/t10_empirical_process.json",
+      "spec_sha256": "e5f073436801ec0d55bfb505f05d1bec68da5a6d375c09445af0bc88022346ec",
+      "template": "templates/t10_empirical_process.tex",
+      "template_sha256": "ef9cb3ee17e4e87cb961abf3e8da05734524ec07c02ce26cffc792c051c9b059"
+    },
+    {
+      "case": "t11_blocking",
+      "probe_inputs": {
+        "clean": {
+          "path": "probe_inputs/t11_blocking.clean.json",
+          "sha256": "91c58827536d31d01f475aa1616484b8454d8045cfbec74b79ec353e86650da5"
+        },
+        "mutated": {
+          "path": "probe_inputs/t11_blocking.mutated.json",
+          "sha256": "fffc88180fcc857fdd7eb15ba7b53040b5919f88d5fbcf501ddcc1086b8c323e"
+        }
+      },
+      "spec": "specs/t11_blocking.json",
+      "spec_sha256": "e23388c54445b40e65a7d8552ade5777d73a6b373584edf1f8d655cea3a53346",
+      "template": "templates/t11_blocking.tex",
+      "template_sha256": "bad61cbf1fbe9043dabc0c6f777f49b3e0fcaa3e33db42d44a281b6d7a298752"
+    },
+    {
+      "case": "t12_debiased_lasso",
+      "probe_inputs": {
+        "clean": {
+          "path": "probe_inputs/t12_debiased_lasso.clean.json",
+          "sha256": "e939133e5e62cf03e2cc1504b327d029a8d09e4b18e367b1fe7726fcd55cd40c"
+        },
+        "mutated": {
+          "path": "probe_inputs/t12_debiased_lasso.mutated.json",
+          "sha256": "01ca63b2752c54b8d5b16be1406bbb453e02298a0e20cd5420b4f1c534083d88"
+        }
+      },
+      "spec": "specs/t12_debiased_lasso.json",
+      "spec_sha256": "c80435d6ba26b1f9c9bedfaece6480fe8b4baf71788eebd29de93c17a16229f9",
+      "template": "templates/t12_debiased_lasso.tex",
+      "template_sha256": "28294efae9cec8a3670a9749ba50ff1fabe1af250078576fa79e7183490f4b64"
+    }
+  ],
+  "n_cases": 12,
+  "schema": "theory_benchmark_manifest.v1"
+}

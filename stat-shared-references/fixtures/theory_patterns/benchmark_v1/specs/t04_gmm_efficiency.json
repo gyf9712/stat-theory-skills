@@ -1,0 +1,39 @@
+{
+  "case": "t04_gmm_efficiency",
+  "catching_probes": [
+    "usepoint_matrix"
+  ],
+  "expected": {
+    "clean": {
+      "class": null,
+      "defect": false
+    },
+    "mutated": {
+      "class": "usepoint_unmet",
+      "defect": true
+    }
+  },
+  "gold": {
+    "primary": "EST.MZ_GMM.LINEARIZATION",
+    "secondary": [
+      "CORE.THEOREM_USEPOINT",
+      "PROB.CLT.LINDEBERG_LYAPUNOV",
+      "PROB.CMT_SLUTSKY_DELTA"
+    ]
+  },
+  "mutation": {
+    "description": "Asymptotic variance ordering (population quantities) replaced by a realised-error ordering claimed in every sample; the proof only gives the population statement.",
+    "expected_count": 1,
+    "find": "$V(W)-V(\\Omega^{-1})$ is positive semidefinite, so the weight $\\Omega^{-1}$ is asymptotically efficient within this class.",
+    "id": "M09",
+    "replace": "$\\|\\hat\\theta_n(\\Omega^{-1})-\\theta_0\\|\\le\\|\\hat\\theta_n(W)-\\theta_0\\|$ for every $n$ and every sample, so the weight $\\Omega^{-1}$ is efficient in every sample.",
+    "type": "population_to_sample_efficiency"
+  },
+  "probe": "usepoint_matrix",
+  "probe_inputs": {
+    "clean": "probe_inputs/t04_gmm_efficiency.clean.json",
+    "mutated": "probe_inputs/t04_gmm_efficiency.mutated.json"
+  },
+  "schema": "theory_benchmark_case.v1",
+  "template": "templates/t04_gmm_efficiency.tex"
+}

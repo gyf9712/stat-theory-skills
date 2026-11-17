@@ -1,0 +1,38 @@
+{
+  "payload": {
+    "needed": {
+      "binders": [
+        {
+          "domain": "family",
+          "quantifier": "forall",
+          "var": "P"
+        }
+      ],
+      "convergence_mode": "DIST",
+      "limit_order": [
+        "n"
+      ],
+      "uniform_over": [
+        "P"
+      ]
+    },
+    "provided": {
+      "binders": [
+        {
+          "domain": "family",
+          "quantifier": "forall",
+          "var": "P"
+        }
+      ],
+      "convergence_mode": "DIST",
+      "limit_order": [
+        "n"
+      ],
+      "uniform_over": [
+        "P"
+      ]
+    }
+  },
+  "probe": "quantifier_diff",
+  "schema": "benchmark_probe_input.v1"
+}

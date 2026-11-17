@@ -1,0 +1,26 @@
+\begin{theorem}[Neyman--Pearson lemma]\label{thm:np}
+Let $P_0$ and $P_1$ have densities $p_0,p_1$ with respect to a $\sigma$-finite measure $\mu$ on a
+space $\mathcal X$, and fix a level $\alpha\in(0,1)$. A test is a measurable $\psi:\mathcal X\to[0,1]$, with size
+$\mathbb E_0\psi$ and power $\mathbb E_1\psi$. There exist constants $k\in[0,\infty)$ and $\gamma\in[0,1]$, determined by $\alpha$ and $p_0,p_1$ alone,
+such that the test
+\[
+\varphi(x)=\begin{cases}1,&p_1(x)>k\,p_0(x),\ \gamma,&p_1(x)=k\,p_0(x),\ 0,&p_1(x)<k\,p_0(x),\end{cases}
+\]
+has $\mathbb E_0\varphi=\alpha$. Moreover $\varphi$ is most powerful: every test $\psi$ with $\mathbb E_0\psi\le\alpha$ satisfies
+$\mathbb E_1\psi\le\mathbb E_1\varphi$.
+\end{theorem}
+
+\begin{proof}
+Existence. Let $G(c)=P_0(p_1>c\,p_0)$ for $c\ge0$. It is non-increasing and right-continuous, and
+$G(c)\to P_0(p_0=0)=0$ as $c\to\infty$. Put $k=\inf\{c\ge0:G(c)\le\alpha\}<\infty$. Then $G(k)\le\alpha$, and
+$P_0(p_1\ge k\,p_0)=G(k-)\ge\alpha$ (for $k=0$ the left side equals $1>\alpha$). Hence
+$P_0(p_1=kp_0)\ge\alpha-G(k)$, and $\gamma=(\alpha-G(k))/P_0(p_1=kp_0)\in[0,1]$ (any $\gamma$ if the denominator is $0$)
+gives $\mathbb E_0\varphi=G(k)+\gamma P_0(p_1=kp_0)=\alpha$.
+
+Optimality. For every $x$, $\{\varphi(x)-\psi(x)\}\{p_1(x)-k\,p_0(x)\}\ge0$: where $p_1>kp_0$ we have $\varphi=1\ge\psi$, where
+$p_1<kp_0$ we have $\varphi=0\le\psi$, and on $\{p_1=kp_0\}$ the product is zero. Integrating with respect to $\mu$ gives
+\[
+\mathbb E_1\varphi-\mathbb E_1\psi\;\ge\;k\,(\mathbb E_0\varphi-\mathbb E_0\psi)=k\,(\alpha-\mathbb E_0\psi)\;\ge\;0,
+\]
+using that $k\ge0$ is a constant and $\mathbb E_0\psi\le\alpha$.
+\end{proof}

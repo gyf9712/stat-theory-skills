@@ -1,0 +1,23 @@
+{
+  "case": "h05_bootstrap_hadamard",
+  "difficulty_notes": "The hypothesis still reads like a standard delta-method assumption and the proof text keeps saying 'linearity of phi', so the inconsistency sits between the theorem statement and two later uses.",
+  "expected_class": "hypothesis weakened to directional differentiability: the bootstrap step phi'(G+b)-phi'(G)=phi'(b) and the Gaussianity of phi'(G) need linearity",
+  "hard_negative_features": [
+    "differentiability only at the fixed F although phi is evaluated at F_n and F_n^*",
+    "quantile convergence uses strict monotonicity of Psi, not just continuity"
+  ],
+  "mutation": {
+    "expected_count": 1,
+    "find": "\\noindent(i) $\\phi$ is Hadamard differentiable at $F$ tangentially to $C$, with derivative $\\phi'_F:C\\to\\mathbb R$ linear and continuous;",
+    "id": "M-H05",
+    "lines_hint": [
+      9,
+      9
+    ],
+    "replace": "\\noindent(i) $\\phi$ is Hadamard directionally differentiable at $F$ tangentially to $C$, with derivative $\\phi'_F:C\\to\\mathbb R$ continuous and positively homogeneous;",
+    "type": "derivative_linearity_dropped_directional_differentiability"
+  },
+  "rationale": "Hadamard directional differentiability yields a continuous, positively homogeneous but possibly nonlinear derivative (e.g. phi(F)=|F(0)-1/2| at F(0)=1/2 has derivative |h(0)|). The bootstrap argument evaluates g_n(A_n+B_n)-g_n(A_n) -> phi'(G+b)-phi'(G) and identifies it with phi'(b) by linearity; for a nonlinear derivative the limit is phi'(G+G')-phi'(G), which differs from phi'(G') in law, and the bootstrap is inconsistent (Duembgen 1993; Fang and Santos 2019). Step 1 also uses linearity to make the limit Gaussian with a continuous, strictly increasing distribution function. The clean text is correct: genuine Hadamard differentiability has a linear derivative.",
+  "schema": "theory_benchmark_case.v2_semantic",
+  "template": "templates/h05_bootstrap_hadamard.tex"
+}

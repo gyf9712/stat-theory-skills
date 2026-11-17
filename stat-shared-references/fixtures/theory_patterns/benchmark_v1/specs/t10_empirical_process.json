@@ -1,0 +1,38 @@
+{
+  "case": "t10_empirical_process",
+  "catching_probes": [
+    "quantifier_diff"
+  ],
+  "expected": {
+    "clean": {
+      "class": null,
+      "defect": false
+    },
+    "mutated": {
+      "class": "quantifier_mismatch",
+      "defect": true
+    }
+  },
+  "gold": {
+    "primary": "EP.GC_DONSKER_ENTROPY",
+    "secondary": [
+      "CORE.QUANTIFIER_SCOPE",
+      "SEMI.IF_EFFICIENCY_CROSSFIT"
+    ]
+  },
+  "mutation": {
+    "description": "Quantifier order of asymptotic equicontinuity swapped: one delta working for all epsilon, eta is claimed, which is false (the oscillation modulus would vanish at a fixed delta).",
+    "expected_count": 1,
+    "find": "for every $\\epsilon,\\eta>0$ there exists $\\delta>0$ such that",
+    "id": "M03",
+    "replace": "there exists $\\delta>0$ such that for every $\\epsilon,\\eta>0$",
+    "type": "swap_forall_exists"
+  },
+  "probe": "quantifier_diff",
+  "probe_inputs": {
+    "clean": "probe_inputs/t10_empirical_process.clean.json",
+    "mutated": "probe_inputs/t10_empirical_process.mutated.json"
+  },
+  "schema": "theory_benchmark_case.v1",
+  "template": "templates/t10_empirical_process.tex"
+}

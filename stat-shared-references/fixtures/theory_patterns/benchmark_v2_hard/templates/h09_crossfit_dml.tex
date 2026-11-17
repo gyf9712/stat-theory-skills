@@ -1,0 +1,70 @@
+\begin{theorem}[Cross-fitted partialling-out estimator]\label{thm:dml}
+Let $W_i=(Y_i,D_i,X_i)$, $i\le n$, be i.i.d.\ with $Y=D\theta_0+g_0(X)+U$, $\mathbb E[U\mid D,X]=0$, and $D=m_0(X)+V$, $\mathbb E[V\mid X]=0$.
+Assume
+$\mathbb E[U^2\mid D,X]\le C$, $\mathbb E[V^2\mid X]\le C$ almost surely, $\mathbb ED^2<\infty$ and $\sigma_V^2:=\mathbb EV^2>0$.
+Split $\{1,\dots,n\}$ into $K$ folds $I_1,\dots,I_K$ of size $n/K$ ($K$ fixed).
+For each $k$ let $\hat\eta_k=(\hat g_k,\hat m_k)$ be computed from $\{W_i:i\notin I_k\}$ only, and let $\tilde\theta$ solve
+\[
+\frac1n\sum_{k\le K}\sum_{i\in I_k}\psi(W_i;\theta,\hat\eta_k)=0,\qquad\psi(w;\theta,\eta)=\{y-d\theta-g(x)\}\{d-m(x)\}.
+\]
+Write $a_k=g_0-\hat g_k$, $b_k=m_0-\hat m_k$, and $\|\cdot\|$ for the $L^2(P_X)$ norm, with $P_X$ integrating over $X$ only (nuisances held fixed).
+Suppose there are $\delta_n\to0$ and events $E_{n,k}\in\sigma(W_i:i\notin I_k)$ with $\mathbb P(E_{n,k})\to1$, on which, for each $k$,
+
+\smallskip
+\noindent(N1) $\|a_k\|\le\delta_n$, $\|b_k\|\le\delta_n$, $\|a_k\|_\infty\vee\|b_k\|_\infty\le C$;
+
+\noindent(N2) $\sqrt n\,\|a_k\|\,\|b_k\|\le\delta_n$.
+
+\smallskip
+\noindent Then $\sqrt n(\tilde\theta-\theta_0)\Rightarrow N\bigl(0,\sigma_V^{-4}\mathbb E[U^2V^2]\bigr)$.
+\end{theorem}
+
+\begin{lemma}[Orthogonality with exact second-order remainder]\label{lem:orth}
+For $\eta=(g,m)$ with $a=g_0-g$, $b=m_0-m$ bounded, $\psi(W;\theta_0,\eta)=(U+a(X))(V+b(X))$ and $\mathbb E\psi(W;\theta_0,\eta)=\mathbb E[a(X)b(X)]$.
+\end{lemma}
+\begin{proof}
+$Y-D\theta_0-g(X)=U+a(X)$ and $D-m(X)=V+b(X)$, which gives the first claim. Expanding,
+$\mathbb E[UV]=\mathbb E[V\,\mathbb E[U\mid D,X]]=0$, $\mathbb E[Ub(X)]=\mathbb E[b(X)\mathbb E[U\mid D,X]]=0$ and $\mathbb E[a(X)V]=\mathbb E[a(X)\mathbb E[V\mid X]]=0$, since $V$ is a function of $(D,X)$.
+Only $\mathbb E[ab]$ survives.
+\end{proof}
+
+\begin{lemma}[Cross-fitting remainder]\label{lem:rem}
+Let $\psi_{0i}=U_iV_i$.
+Then $R_n:=n^{-1/2}\sum_k\sum_{i\in I_k}\{\psi(W_i;\theta_0,\hat\eta_k)-\psi_{0i}\}=o_P(1)$.
+\end{lemma}
+\begin{proof}
+Fix $k$ and write $\xi_i=\psi(W_i;\theta_0,\hat\eta_k)-\psi_{0i}=U_ib_k(X_i)+a_k(X_i)V_i+a_k(X_i)b_k(X_i)$.
+Let $\mathbb E_k$ denote conditional expectation given $\{W_j:j\notin I_k\}$.
+Since $\hat\eta_k$ is a function of that sample only and $I_k$ is disjoint from it, the $\xi_i$, $i\in I_k$, are conditionally i.i.d.\ and Lemma~\ref{lem:orth} gives $\mathbb E_k\xi_i=\mathbb E_k[a_kb_k]$.
+Decompose $n^{-1/2}\sum_{i\in I_k}\xi_i=A_k+B_k$ with $A_k=n^{-1/2}\sum_{i\in I_k}(\xi_i-\mathbb E_k\xi_i)$ and $B_k=n^{-1/2}|I_k|\,\mathbb E_k[a_kb_k]$.
+The conditional mean of $\xi_i$ is not zero, because $\hat\eta_k\ne\eta_0$; this is why $B_k$ is treated separately and why cross-fitting, not a Donsker condition, is what controls $A_k$.
+
+On $E_{n,k}$, Cauchy--Schwarz gives $|B_k|\le n^{-1/2}|I_k|\,\|a_k\|\|b_k\|=(\sqrt n/K)\|a_k\|\|b_k\|$, which tends to zero by (N2), since $|I_k|=n/K$.
+For $A_k$, conditional independence yields on $E_{n,k}$
+\[
+\mathbb E_k A_k^2\le\frac{|I_k|}n\mathbb E_k\xi_1^2\le\frac3K\bigl(\mathbb E_k[U^2b_k^2]+\mathbb E_k[a_k^2V^2]+\mathbb E_k[a_k^2b_k^2]\bigr)\le\frac3K(C\delta_n^2+C\delta_n^2+C^2\delta_n^2),
+\]
+using $\mathbb E[U^2\mid X]\le C$, $\mathbb E[V^2\mid X]\le C$ and $\|b_k\|_\infty\le C$.
+By the conditional Chebyshev inequality, $\mathbb P(|A_k|>\varepsilon)\le\mathbb E\bigl[\min\{1,\varepsilon^{-2}\mathbb E_kA_k^2\}\bigr]\le\varepsilon^{-2}c\,\delta_n^2+\mathbb P(E_{n,k}^c)\to0$.
+Summing the finitely many folds gives $R_n=o_P(1)$.
+\end{proof}
+
+\begin{lemma}[Jacobian]\label{lem:jac}
+$\hat J_n:=n^{-1}\sum_k\sum_{i\in I_k}\partial_\theta\psi(W_i;\theta,\hat\eta_k)\to J_0:=-\sigma_V^2$ in probability.
+\end{lemma}
+\begin{proof}
+$\partial_\theta\psi(W_i;\theta,\hat\eta_k)=-D_i\{D_i-\hat m_k(X_i)\}=-D_iV_i-D_ib_k(X_i)$.
+By the law of large numbers $n^{-1}\sum_iD_iV_i\to\mathbb E[DV]=\mathbb E V^2=\sigma_V^2$, because $\mathbb E[m_0(X)V]=0$.
+Conditionally on the training sample, $\mathbb E_k|D_ib_k(X_i)|\le(\mathbb ED^2)^{1/2}\|b_k\|\le(\mathbb ED^2)^{1/2}\delta_n$ on $E_{n,k}$, so the second average tends to zero in probability by Markov's inequality.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:dml}]
+The score is linear in $\theta$, so the defining equation reads $0=n^{-1}\sum_k\sum_{i\in I_k}\psi(W_i;\theta_0,\hat\eta_k)+\hat J_n(\tilde\theta-\theta_0)$ and
+\[
+\sqrt n(\tilde\theta-\theta_0)=-\hat J_n^{-1}\Bigl\{n^{-1/2}\sum_{i\le n}U_iV_i+R_n\Bigr\}
+\]
+on the event $\hat J_n\ne0$, whose probability tends to one by Lemma~\ref{lem:jac}.
+Here $\mathbb E[UV]=0$ and $\mathbb E[U^2V^2]\le C\sigma_V^2<\infty$, so the central limit theorem gives
+$n^{-1/2}\sum_iU_iV_i\Rightarrow N(0,\mathbb E[U^2V^2])$.
+With Lemma~\ref{lem:rem}, Lemma~\ref{lem:jac} and Slutsky's lemma, $\sqrt n(\tilde\theta-\theta_0)\Rightarrow\sigma_V^{-2}N(0,\mathbb E[U^2V^2])$.
+\end{proof}

@@ -1,0 +1,26 @@
+{
+  "payload": {
+    "steps": [
+      {
+        "bridges": [],
+        "have": "AS",
+        "id": "vitali_l1",
+        "need": {
+          "mode": "LP",
+          "p": 1
+        }
+      },
+      {
+        "bridges": [],
+        "have": {
+          "mode": "LP",
+          "p": 1
+        },
+        "id": "mean_limit",
+        "need": "MEAN"
+      }
+    ]
+  },
+  "probe": "convergence_modes",
+  "schema": "benchmark_probe_input.v1"
+}

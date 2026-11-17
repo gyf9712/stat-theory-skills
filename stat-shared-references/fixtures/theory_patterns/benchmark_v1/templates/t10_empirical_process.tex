@@ -1,0 +1,27 @@
+\begin{theorem}[Asymptotic equicontinuity under a uniform entropy condition]\label{thm:ep}
+Let $\mathcal F$ be a class of measurable functions on $(\mathcal X,\mathcal A,P)$ with a square-integrable
+envelope $F$ and a countable subclass dense in $\mathcal F$ for pointwise convergence (so measurability issues vanish).
+Assume the uniform entropy integral is finite,
+\[
+J(1,\mathcal F)=\int_0^1\sup_Q\sqrt{\log N\bigl(\epsilon\|F\|_{Q,2},\mathcal F,L_2(Q)\bigr)}\,d\epsilon<\infty,
+\]
+the supremum being over finitely discrete probability measures $Q$ with $\|F\|_{Q,2}>0$. Let
+$\mathbb G_nf=\sqrt n(P_n-P)f$ and $\rho_P(f,g)=\{P(f-g-P(f-g))^2\}^{1/2}$. Then $\mathcal F$ is $P$-Donsker, and in particular
+for every $\epsilon,\eta>0$ there exists $\delta>0$ such that
+\[
+\limsup_{n\to\infty}P^*\Bigl(\sup_{\rho_P(f,g)<\delta}|\mathbb G_n(f-g)|>\epsilon\Bigr)<\eta .
+\]
+Consequently, if $\hat f_n\in\mathcal F$ and $\rho_P(\hat f_n,f_0)\to0$ in probability for some $f_0\in\mathcal F$, then
+$\mathbb G_n(\hat f_n-f_0)\to0$ in probability.
+\end{theorem}
+
+\begin{proof}
+A finite uniform entropy integral together with a square-integrable envelope and the stated measurability
+implies that $\mathcal F$ is $P$-Donsker; this is the uniform-entropy Donsker theorem, proved by symmetrisation and a conditional
+sub-Gaussian maximal inequality. A class is $P$-Donsker if and only if $(\mathcal F,\rho_P)$ is totally bounded and the
+empirical process is asymptotically equicontinuous with respect to $\rho_P$. The displayed statement is the second property.
+
+For the final claim, fix $\epsilon,\eta>0$ and take $\delta$ from the display. On the event $\{\rho_P(\hat f_n,f_0)<\delta\}$, whose
+probability tends to one, $|\mathbb G_n(\hat f_n-f_0)|\le\sup_{\rho_P(f,g)<\delta}|\mathbb G_n(f-g)|$, because both $\hat f_n$ and $f_0$ belong to $\mathcal F$. Hence
+$\limsup_nP^*(|\mathbb G_n(\hat f_n-f_0)|>\epsilon)<\eta$. As $\eta>0$ was arbitrary, the claim follows.
+\end{proof}

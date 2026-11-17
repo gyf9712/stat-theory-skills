@@ -37,7 +37,7 @@ Entry hash at decision / Verification level at decision /
 Axis or lineage bridge recorded / Decision date
 ```
 
-The file begins with the standard artifact manifest header per `stat-shared-references/codex-protocol.md`.
+The file begins with the standard artifact manifest header per `proof-audit-schema.md` section 13.
 
 ## Ownership Map
 
@@ -48,7 +48,7 @@ The file begins with the standard artifact manifest header per `stat-shared-refe
 | Polishing | `stat-polishing` Step 11 (Codex MCP dialogue) and Step 16 (citation hygiene) | When the Codex dialogue or the citation hygiene audit identifies new or changed citations, add or update rows. |
 | Mock review | `stat-mock-review` Step 3 (positioning audit) | Read-only; verifies that every fatal-or-major concern's cited theorem appears in the lock manifest at `independently_checked` or higher. |
 | Proof repair | `proof-repair` Step 4 (literature search) and Step 5C (per-repair Codex stress-test) | When a repair file cites a new paper or upgrades a citation's purpose, add or update the row. |
-| Proof writing | `proof-writer` Cited Results Audit | For every row in `## Cited Results Audit`, ensure the corresponding lock-manifest row exists at the matching verification level. |
+| Proof writing | `proof-writer` applicability blocks | `proof-writer` only **claims** a source status per `CLOSED-CITED` obligation (`claimed_source_status`, crosswalk in `proof-audit-schema.md` section 6); the calling skill (`proof-repair`/`proofcheck`) writes or upgrades the lock row, and only a quote receipt (verbatim span + locator + source hash) upgrades a level. |
 | Re-audit | `/proofcheck --post-repair` Step P3.7 (NEW) | Read-only; verifies the lock manifest is consistent with the cache state and the patched paper's citations. |
 | Final sign-off | author (manual) | Reviews every load-bearing row; promotes to `human_signed` where required by `citation-purpose-protocol.md`'s verification gate; signs the file. |
 
@@ -94,8 +94,8 @@ This file becomes the read-only canonical record. Subsequent skills append rows;
 Each owner skill that updates the lock manifest follows the same discipline:
 
 1. **Read before write**. Read the current state of `cited_results.lock.md` to know which rows already exist.
-2. **Append new rows, do not edit old rows.** Old rows are historical record. If a citation is upgraded (e.g., from `lineage_positioning` to `benchmark_claim` because the paper later moved to a comparative claim in the contribution paragraph), add a new row with the new purpose; the old row remains.
-3. **Match the cache entry's verification state at write time.** If the cache entry is `source_checked` when the row is created, the row records `source_checked` even if the entry is later upgraded.
+2. **Append new rows, do not edit old rows** (so "one row per citation site" below means one *current* row per site and purpose; an upgrade appends a row at the higher level and the older row stays as history). Old rows are historical record. If a citation is upgraded (e.g., from `lineage_positioning` to `benchmark_claim` because the paper later moved to a comparative claim in the contribution paragraph), add a new row with the new purpose; the old row remains.
+3. **Match the cache entry's verification state at write time** (an LLM-asserted level without a quote receipt is recorded as `unverified_extract`/`NOT_CHECKED`). If the cache entry is `source_checked` when the row is created, the row records `source_checked` even if the entry is later upgraded.
 4. **Record the bridge explicitly.** For `partial`, `same_family`, `benchmark_claim` auxiliary axes, and `lineage_positioning` cross-family use, the `Axis or lineage bridge recorded` column must name the specific bridge artifact (Lemma A.4, PATCHES.md Patch-7, etc.) or describe the family relationship.
 5. **One row per citation site, not per reference.** The same paper cited at two sites generates two rows with different purposes; the same paper cited at one site generates one row.
 
@@ -108,7 +108,7 @@ Each owner skill that updates the lock manifest follows the same discipline:
 - Every load-bearing row (purpose in `{load_bearing, benchmark_claim, comparative}`) is at `independently_checked` or higher; if not, the row is flagged GAP.
 - Every `axis or lineage bridge recorded` column for `partial` rows points to an existing artifact.
 
-Validation findings are written to `papers/<project>/audit/lock_manifest_validation.md`. The findings are warnings, not blockers, except for the verification floor gap on load-bearing rows: those block submission until upgraded or downgraded.
+Validation findings are written to `audit/08_post_repair/lock_manifest_validation.md` (the one location; `proofcheck --post-repair` Step P3.7 writes the same file). The findings are warnings, not blockers, except for the verification floor gap on load-bearing rows: those block submission until upgraded or downgraded.
 
 ## Conflict Resolution
 

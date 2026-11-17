@@ -1,0 +1,24 @@
+{
+  "case": "h01_mestimator_argmax",
+  "difficulty_notes": "Single-token change in a choice-of-n_0 sentence; the displayed chain and its justification are untouched. Requires recomputing the number of times u_n is charged.",
+  "expected_class": "arithmetic/budget error: the sandwich chain loses eps_n+2u_n but the thresholds only give eps_n+2u_n<3eta/2, so the strict separation by eta is not reached",
+  "hard_negative_features": [
+    "measurability of the sup-modulus w by restriction to a countable dense set",
+    "approximate (non-attained) maximiser handled without attainment",
+    "finite subcover size J independent of n and omega"
+  ],
+  "mutation": {
+    "expected_count": 1,
+    "find": "Choose $n_0$ such that $u_n<\\eta/3$ and $\\epsilon_n<\\eta/3$ for $n\\ge n_0$.",
+    "id": "M-H01",
+    "lines_hint": [
+      63,
+      63
+    ],
+    "replace": "Choose $n_0$ such that $u_n<\\eta/2$ and $\\epsilon_n<\\eta/2$ for $n\\ge n_0$.",
+    "type": "error_budget_constant_in_sandwich_chain"
+  },
+  "rationale": "The chain M(theta_hat)>=M_n(theta_hat)-u_n>=sup M_n-eps_n-u_n>=M_n(theta_0)-eps_n-u_n>=M(theta_0)-eps_n-2u_n charges u_n twice (once at theta_hat, once at theta_0). With u_n,eps_n<eta/3 the total loss is below eta, which contradicts the separation M(theta_hat)<=M(theta_0)-eta. With the thresholds eta/2 the loss is only below 3eta/2, the line 'because eps_n+2u_n<eta' is false, and no contradiction follows. The clean text is correct: 3*(eta/3)=eta and the final inequality is strict because both smallness conditions are strict.",
+  "schema": "theory_benchmark_case.v2_semantic",
+  "template": "templates/h01_mestimator_argmax.tex"
+}

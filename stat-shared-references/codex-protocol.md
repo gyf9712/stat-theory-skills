@@ -4,6 +4,13 @@ This document defines how Claude skills in `stat-theory-skills` invoke Codex
 (via MCP) as an adversarial reviewer. It applies uniformly to **proofcheck**,
 **proof-repair**, **theory-sharpen**, **theory-simulation**, and **theory-design**.
 
+> **Scope split.** For every **proof-pipeline** call (`proofcheck`, `proof-checker`, `proof-repair`, and
+> proof stages of other skills) the parameters (`gpt-5.6-sol` + `xhigh`), the script-rendered path-only
+> prompts, thread rules, call lifecycle (`PENDING` -> bind thread id -> complete / `TIMEOUT`), and failure
+> handling are specified once in `proof-review-protocol.md`, which wins over this file. This file keeps
+> the dialogue discipline (ACCEPT / PUSH BACK / REQUEST CLARIFICATION), the content-class table, and the
+> per-repair fresh-thread rule. Vocabulary and the manifest header: `proof-audit-schema.md`.
+
 ## Core principle
 
 **Codex is an adversarial reviewer, NOT an oracle.**
@@ -25,7 +32,7 @@ Both produce worse outputs than a single careful Claude pass. The protocol
 below forces structured deliberation that exploits both models without
 inheriting either's blind spots.
 
-## The 5-round protocol
+## The review protocol (at most 3 rounds per finding)
 
 ### Round 1 — Claude produces its output
 The skill completes its primary task (proof check, repair plan, framework
@@ -34,12 +41,14 @@ design, simulation plan, etc.) using its own reasoning.
 ### Round 2 — Send to Codex with adversarial framing
 ```
 mcp__codex__codex:
-  config: {"model_reasoning_effort": "high"}
+  model: gpt-5.6-sol
+  config: {"model_reasoning_effort": "xhigh"}   # proof content is always xhigh; see Reasoning Effort Ladder
   prompt: |
     You are an adversarial reviewer / senior referee for a top stat journal.
     Be harsh — find real weaknesses. Do not be polite. Do not "balance" praise.
 
-    [Claude's output to review]
+    [Absolute paths of the artifacts to review - not Claude's output pasted or summarized,
+     and, for verdict-bearing proof audits, no Claude finding or verdict at all]
 
     Adversarial review tasks:
     1. [specific dimensions to attack]
@@ -71,17 +80,17 @@ Send via `mcp__codex__codex-reply` on the same threadId. Codex can:
 - **Refine**: adjust the finding based on Claude's point
 - **Hold firm**: give a concrete reason a reviewer would still attack on this
 
-### Round 5+ — Iterate until convergence
-Repeat Round 3-4 until one of:
+### Round 5 and later — iterate within the cap
+Repeat Round 3-4 (at most `MAX_REVIEW_ROUNDS = 3` push-back rounds per finding) until one of:
 
 | Outcome | Action |
 |---------|--------|
 | **Convergence** — both agree | Apply changes; document log |
 | **Persistent disagreement** on specific point | Escalate to user with both arguments |
-| **>3 rounds without progress** | Stop; escalate; do not waste cycles |
+| **3 rounds per finding reached without progress** | Stop; escalate; do not waste cycles |
 
 ### Round Final — Document the discussion log
-Every skill that uses Codex MUST emit a `codex_discussion.md` file containing:
+Every skill that uses Codex MUST emit a `codex_discussion.md` file (logical name `codex_discussion`, the only name; `codex_cross_review.md` is retired; in the proof pipeline it is generated from the review-call records, not hand-written) containing:
 
 ```markdown
 # Codex Discussion Log — [skill name] for [topic]
@@ -111,6 +120,14 @@ Every skill that uses Codex MUST emit a `codex_discussion.md` file containing:
 This log is visible to the user — it makes the LLM-to-LLM negotiation
 **transparent**, so the user can override either model's position.
 
+## Failure handling (summary; full table in `proof-review-protocol.md` section 4)
+
+- **Timeout / 1800 s MCP idle abort**: record `TIMEOUT`; the partial text is not a verdict; no model or effort change; no automatic retry; the gate stays blocked; shard smaller or retry explicitly.
+- **Usage limit / quota**: record `WAITING_QUOTA`, stop the skill, never sleep inside MCP; resume later.
+- **Thread id lost** (crash between MCP return and bind): `ORPHANED_PENDING`; confirm from the trace or run an explicit superseding call; never reuse a guessed id.
+- **Resume**: a `PENDING` call is bound or superseded; a `RETURNED` call that is not `ACCEPTED` is re-reviewed.
+- Every one of these blocks a verdict-bearing gate; none is "no findings".
+
 ## When NOT to use Codex
 
 - Tasks too small to justify the round-trip cost (<1 minute of Claude work)
@@ -128,7 +145,7 @@ preferences. In these cases:
 
 ## Reasoning Effort Ladder
 
-The default `model_reasoning_effort` for Codex calls is `medium`. Escalate to `xhigh` whenever **what is being audited** (not which skill is calling) falls into one of the high-risk content classes below.
+This is the **single content-class table** (`stat-codex-dialogue.md` points here). Proof-pipeline calls are always `gpt-5.6-sol` + `xhigh` and never use `medium`. For other skills the default `model_reasoning_effort` is `medium`; escalate to `xhigh` whenever **what is being audited** (not which skill is calling) falls into one of the high-risk content classes below.
 
 ### Forced `xhigh` triggers
 
@@ -173,47 +190,7 @@ These are exactly the bugs the proof skills exist to catch. Using `medium` on th
 
 ## Artifact Manifest Header
 
-Every artifact generated by a Codex-invoking skill must begin with a six-line YAML-style manifest header. The header lets downstream skills load only the artifacts they actually need, and lets re-audit verify whether an artifact is still fresh against the current paper state.
-
-```markdown
----
-artifact: [audit | repair_plan | re_audit_report | diff_ledger | codex_discussion | proof_package | simulation_report | framework_design]
-scope: [local | dependency_expanded | global]
-source_files: [paper.tex, supplement.tex, ...]
-theorem_ids: [Thm 2.1, Lemma C.3, Cor 2.2, ...]    # or [] if N/A
-assumption_ids: [A1, A2, A_new1, ...]              # or [] if N/A
-issue_ids: [I-01, I-03, I-05, ...]                 # or [] if N/A
-commit: [short SHA or content hash]
-generated: [YYYY-MM-DD HH:MM]
-generator: [skill name + version, e.g., proof-repair v1.6.0]
----
-
-# [Artifact body starts here]
-```
-
-### Why the manifest
-
-- **Lazy loading**: a downstream call (e.g., `stat-mock-review` reading `REPAIR_PLAN.md`) checks the manifest first. If `scope: local` and the call needs `dependency_expanded` context, the call knows to also load the dependency graph artifact rather than assuming the repair plan covers it.
-- **Staleness detection**: if the manifest's `commit` is older than the latest `git rev-parse HEAD` of the paper repo, the artifact may be stale; re-audit flags it.
-- **Token economy in chained calls**: a Codex call passing `RE-AUDIT_REPORT.md` does not need to also paste `REPAIR_PLAN.md` if the manifest declares which `issue_ids` the re-audit covers — Codex can ask for specific upstream artifacts by ID instead of receiving them speculatively.
-
-### Required fields
-
-| Field | Meaning |
-|---|---|
-| `artifact` | One of the canonical artifact types in the pipeline |
-| `scope` | `local` = single unit; `dependency_expanded` = unit + its dependencies; `global` = whole-paper view |
-| `source_files` | All `.tex` (or other source) files this artifact derives from |
-| `theorem_ids` | Every theorem / lemma / proposition / corollary whose statement is in scope |
-| `assumption_ids` | Every assumption whose statement is in scope |
-| `issue_ids` | Every issue from `issue_log.md` referenced in the body |
-| `commit` | Git short SHA of paper repo at generation time, or content hash if not in git |
-| `generated` | Timestamp |
-| `generator` | Skill + version that produced the artifact |
-
-### Where the manifest appears
-
-Every generated `.md` file in `audit/`, `papers/<paper-name>/`, and any `*_DISCUSSION.md` / `*_REPORT.md` / `*_PLAN.md` / `*_LEDGER.md` file. Per-unit local checks in `audit/04_local_checks/` should also have a manifest with `scope: local` and a single theorem_id.
+One schema for every generated artifact of the proof pipeline: the 11-field header defined in `proof-audit-schema.md` section 13 (`artifact`, `scope`, `source_files`, `theorem_ids`, `assumption_ids`, `issue_ids`, `audit_id`, `freeze_id`, `commit`, `generated` as UTC ISO-8601, `generator`). The "six-line header" wording and the earlier per-file variants are obsolete. The header lets downstream skills load only what they need (lazy loading by `scope` and IDs), detect staleness against the freeze, and keep chained Codex calls to artifact paths. The `artifact` value must be in `enums.json`. Where it appears: every generated `.md` in `audit/`, `*_DISCUSSION`, `*_REPORT`, `*_PLAN`, `*_LEDGER` files; per-unit local checks carry `scope: local` and a single theorem ID.
 
 ## Per-Repair Fresh Thread (the OPT7-C anti-pattern)
 
@@ -250,41 +227,26 @@ Per-repair fresh thread is **slightly more expensive in tokens** than the naive 
 
 The canonical template for the per-repair Codex stress-test call. Used by `proof-repair` Step 5C and by any other skill performing per-unit adversarial stress-tests.
 
-For each P0 / P1 repair with a complete proof, in its own fresh thread:
+For each P0 / P1 repair with a complete proof, in its own fresh thread (the CLI renders the prompt from the stress-test template; the executor does not write it):
 
 ```
 mcp__codex__codex:
+  model: gpt-5.6-sol
   config: {"model_reasoning_effort": "xhigh"}
-  prompt: |
+  prompt: |   # contents of audit/state/reviews/<call-id>/prompt.txt
     This is an independent repair review. Treat the proposed repair on its
     merits. Prior repair verdicts in this pipeline are not part of your
     context. You are an adversarial reviewer / senior referee for a top
     stat journal.
 
-    Artifact manifest for this call:
-    - artifact: repair_review
-    - scope: dependency_expanded
-    - source_files: [paper.tex, supplement.tex if Mode B]
-    - theorem_ids: [the unit being repaired + direct dependents]
-    - assumption_ids: [original assumptions in scope + any new ones added by this patch]
-    - issue_ids: [the original issue ID this repair targets]
-    - generator: proof-repair v1.x.x Step 5C
+    Read these files directly (absolute paths):
+    - Frozen original statement object and source span
+    - Per-issue repair file (repair.json) and proof package (proof_package.md)
+    - Patch (patch.diff) and its target source file
+    - Assumptions registry, dependency graph, inputs table
+    - Output schema
 
-    ORIGINAL ISSUE:
-    [Paste: issue description, affected unit, severity]
-
-    PROPOSED REPAIR (this patch only):
-    [Paste: repair strategy, new/modified lemma statement, complete proof]
-
-    NEW REFERENCES CITED (this patch only):
-    [Paste: each cited result with venue, theorem statement, assumptions]
-
-    DIRECT DEPENDENCIES (manifest references only, not full content):
-    - Assumption ledger: papers/<name>/audit/02_ledgers/assumption_ledger.md
-    - Dependency graph: papers/<name>/audit/03_dependencies/dependency_graph.md
-    Request these by ID if you need them.
-
-    ADVERSARIAL TASKS — pick at least one falsification attempt:
+    ADVERSARIAL TASKS - pick at least one falsification attempt:
     1. Missing-assumption attack: does the repaired proof rely on a condition
        not in the assumption block?
     2. Dependency-break attack: does the repair weaken a property that a
@@ -298,7 +260,7 @@ mcp__codex__codex:
 
     Output (required structure):
     - Falsification attempt: [name which attack you tried]
-    - Falsification result: [succeeded — repair has a real defect / failed —
+    - Falsification result: [succeeded - repair has a real defect / failed -
       repair survives this attack]
     - Verdict: PASS / FIXABLE / FAIL
     - If FIXABLE or FAIL: specific objection, location in proof, proposed minimal fix
@@ -306,34 +268,22 @@ mcp__codex__codex:
       rejected, so the discussion log shows the attack you ran
 ```
 
+The prompt contains no issue description, no pasted proof, and no summary of the repair: the reviewer reads the files. (The earlier template that pasted "ORIGINAL ISSUE" / "PROPOSED REPAIR" text is retired because it carried the executor's framing.)
+
 ### Per-Repair Stress-Test Verdict Recording
 
-Verdicts are recorded in `audit/07_repairs/codex_stress_test.md`. The file begins with the artifact manifest header and has one row per repair:
+Verdicts are recorded in the stress-test table (`codex_stress_test`, logical name, generated from the call records) with the manifest header of `proof-audit-schema.md` section 13 (`artifact: codex_stress_test`, `scope: dependency_expanded`). One row per repair:
 
 ```markdown
----
-artifact: codex_stress_test
-scope: dependency_expanded
-source_files: [paper.tex, supplement.tex]
-theorem_ids: [Thm 2.1, Thm 3.1, Lemma B.2, Lemma B.4, Lemma C.3, Cor 2.2, ...]
-assumption_ids: [A1, A2, A_new1, A_new2, ...]
-issue_ids: [I-01, I-03, I-05, ...]
-commit: [paper-repo short SHA]
-generated: [YYYY-MM-DD HH:MM]
-generator: proof-repair v1.x.x Step 5C
----
-
-# Codex Stress-Test Verdicts (per-repair, fresh threads)
-
-| Repair | Codex threadId | Falsification attempt | Verdict | Issues raised | Resolved? | Final status |
-|--------|---------------|----------------------|---------|---------------|-----------|--------------|
-| I-01 | 019eXXXX-... | Missing assumption | PASS | None | — | Confirmed |
-| I-03 | 019eXXXX-... | Dependency break | FIXABLE | Edge case d=1 not handled | Yes, added | Confirmed after revision |
-| I-05 | 019eXXXX-... | Quantifier mismatch | FAIL → revised → PASS | Original proof had sign error in step 4 | Rewritten | Confirmed after rewrite |
-| I-07 + I-08 (cluster, share dependency edge) | 019eXXXX-... | Downstream impact | PASS | None | — | Confirmed |
+| Repair | Call ID | Codex threadId | Call state | Falsification attempt | Verdict | Issues raised | Resolved? | Final status |
+|--------|---------|---------------|------------|----------------------|---------|---------------|-----------|--------------|
+| I-0001 | RV-0021 | 019eXXXX-... | ACCEPTED | Missing assumption | PASS | None | — | Confirmed |
+| I-0003 | RV-0024 | 019eXXXX-... | ACCEPTED | Dependency break | FIXABLE | Edge case d=1 not handled | Yes, added | Confirmed after revision |
+| I-0005 | RV-0027 | 019eXXXX-... | ACCEPTED | Quantifier mismatch | FAIL -> revised -> PASS | Original proof had sign error in step 4 | Rewritten | Confirmed after rewrite |
+| I-0007 + I-0008 (cluster, share dependency edge) | RV-0031 | 019eXXXX-... | TIMEOUT | Downstream impact | (none) | — | NO | BLOCKED: not a pass |
 ```
 
-The `Codex threadId` column is required so the user can resume any individual repair's dialogue. Each threadId is a fresh thread, not a continuation of an earlier repair's thread.
+The `Codex threadId` and `Call state` columns are required so the user can resume any individual repair's dialogue and so a `TIMEOUT` / `NOT_RUN` row cannot be mistaken for a pass. Each threadId is a fresh thread, not a continuation of an earlier repair's thread.
 
 ### Iterating on FIXABLE / FAIL verdicts
 
@@ -341,8 +291,8 @@ If Codex returns FIXABLE or FAIL on a given thread:
 
 1. Address Codex's specific objections.
 2. Revise the repair.
-3. Re-submit to Codex via `mcp__codex__codex-reply` **on that thread** (Case B continuation: same finding under discussion, same thread).
-4. Iterate until PASS or document the disagreement (see the 5-round protocol above).
+3. Re-submit to Codex via `mcp__codex__codex-reply` **on that thread** (Case B continuation: same finding under discussion, same thread), carrying only the **updated artifact paths** and the reviewer's own finding ID - never a summary of what was changed.
+4. Iterate until PASS or document the disagreement (see the review protocol above; at most 3 rounds per finding).
 
 The iteration uses `codex-reply` because the object under discussion is the same finding. Switching to a fresh thread here would lose the dialogue context that makes convergence possible.
 
@@ -350,7 +300,7 @@ The iteration uses `codex-reply` because the object under discussion is the same
 
 The same fresh-thread + manifest rule applies across the audit → repair → post-repair phases. Each phase opens a fresh thread; the manifest carries the cross-phase context (issue IDs, repair patches, diff ledger summary). Conversation history does not cross phases — only manifest references do.
 
-Within the same phase, the iterative dialogue protocol (the 5-round protocol above) uses `codex-reply` on a single thread because the object under discussion is the same finding. This is correct and required; it is not the anchoring failure mode.
+Within the same phase, the iterative dialogue protocol (the review protocol above) uses `codex-reply` on a single thread because the object under discussion is the same finding. This is correct and required; it is not the anchoring failure mode.
 
 ## Examples of the protocol in practice
 

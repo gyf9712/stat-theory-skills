@@ -9,7 +9,7 @@ catch.
 
 Consumed by `proofcheck` (Pass 4, as a proof-severity audit) and by `stat-mock-review`
 (Step 3, as a contribution/positioning verdict). The two skills apply the **same tests**
-but map them to different consequence scales: `proofcheck` emits `S0`–`S3`;
+but map them to different consequence scales: `proofcheck` emits `S0`–`S3` (computed from Axis A x Axis B by the CLI, `proof-audit-schema.md` section 2; an S0/S1 here still needs a failure certificate);
 `stat-mock-review` emits fatal / major / minor editorial consequence. Separate the two —
 a correct theorem that assumes away its own selling point is not a proof-theoretic `S0`,
 but it can be an AE-fatal concern.
@@ -69,9 +69,9 @@ identification but assuming eigenvalues bounded away from zero; selling misspeci
 robustness but assuming correct specification.)
 - **proofcheck: `S1`, capped.** Never `S0` *here* — this is a contribution judgment, not a
   proof break. It escalates to `S0` only if it becomes a proof/statement defect: the
-  assumptions are inconsistent or vacuous (T5-style), OR the theorem **statement** claims a
+  assumptions are inconsistent or vacuous (an empty-class or direct-contradiction finding from the assumption-consistency triage, not a numbered test in this file), OR the theorem **statement** claims a
   broader regime than its assumptions permit (a scope mismatch — this is the existing
-  `OVERSTATED` status; wire it there, do not invent a new severity), OR a downstream result
+  `OVERSTATED` status of Axis A in `proof-audit-schema.md`; wire it there, do not invent a new severity or status), OR a downstream result
   silently uses the broader claim.
 - **stat-mock-review:** fatal or major, by centrality to the sold contribution.
 
@@ -137,6 +137,9 @@ form is justified and the finding downgrades or clears. If no weaker variant was
 the assumption is treated as unjustified over-strengthening.
 
 ## Routing (by repair type, not blanket)
+
+Discriminator for T2/T3/T4 (the routing table below and `stat-review-routing.md` must agree): if removing or weakening the condition leaves the theorem's regime and the claim wording intact and the proof still goes through, the first owner is `theory-sharpen`; if the math is already correct and only the claim wording or contribution framing overstates it, `stat-polishing`; if the headline contribution stops being interesting under the assumptions, `stat-mock-review`. When more than one applies, `theory-sharpen` goes first, then `stat-polishing`.
+
 
 Do not send every finding to `theory-sharpen`. Route by what the fix actually is:
 

@@ -1,0 +1,94 @@
+\begin{theorem}[Studentized delta method for smooth functions of means]\label{thm:delta}
+Let $X_1,X_2,\dots$ be i.i.d.\ in $\mathbb R^d$ with $\mathbb E|X_1|^2<\infty$, mean $\mu$ and covariance matrix $\Sigma$.
+Assume
+
+\smallskip
+\noindent(i) $\Sigma$ is positive definite;
+
+\noindent(ii) $g:\mathbb R^d\to\mathbb R^k$, $k\le d$, is continuously differentiable on an open neighbourhood $U$ of $\mu$,
+with Jacobian $G(x)=Dg(x)\in\mathbb R^{k\times d}$;
+
+\noindent(iii) the rows of $G(\mu)$ are linearly independent.
+
+\smallskip
+\noindent Let $\bar X_n=n^{-1}\sum_{i\le n}X_i$ and $\hat\Sigma_n=n^{-1}\sum_{i\le n}(X_i-\bar X_n)(X_i-\bar X_n)^\top$.
+Let $V=G(\mu)\Sigma G(\mu)^\top$ and $\hat V_n=G(\bar X_n)\hat\Sigma_nG(\bar X_n)^\top$ on $\{\bar X_n\in U\}$.
+Put
+$W_n=n\{g(\bar X_n)-g(\mu)\}^\top\hat V_n^{-1}\{g(\bar X_n)-g(\mu)\}$ on the event $\{\bar X_n\in U,\ \hat V_n\ \text{invertible}\}$ and $W_n=+\infty$ otherwise.
+Then $W_n\Rightarrow\chi^2_k$. In particular the set
+$\{\vartheta:\ n(g(\bar X_n)-\vartheta)^\top\hat V_n^{-1}(g(\bar X_n)-\vartheta)\le\chi^2_{k,1-\alpha}\}$ has asymptotic coverage $1-\alpha$ for $g(\mu)$.
+\end{theorem}
+
+\begin{lemma}[Linearisation]\label{lem:lin}
+Under (ii), $\sqrt n\{g(\bar X_n)-g(\mu)\}=G(\mu)\sqrt n(\bar X_n-\mu)+o_P(1)$, and hence $Z_n:=\sqrt n\{g(\bar X_n)-g(\mu)\}\Rightarrow N_k(0,V)$.
+\end{lemma}
+\begin{proof}
+Define $\rho(x)=\{g(x)-g(\mu)-G(\mu)(x-\mu)\}/|x-\mu|$ for $x\in U\setminus\{\mu\}$ and $\rho(x)=0$ otherwise.
+Differentiability of $g$ at $\mu$ means $\rho(x)\to0$ as $x\to\mu$.
+By the strong law $\bar X_n\to\mu$ almost surely, so $\rho(\bar X_n)\to0$ almost surely.
+Also $\sqrt n|\bar X_n-\mu|=O_P(1)$ by the multivariate CLT, which needs only $\mathbb E|X_1|^2<\infty$.
+On $\{\bar X_n\in U\}$, whose probability tends to one, the remainder equals $\rho(\bar X_n)\sqrt n|\bar X_n-\mu|=o(1)\,O_P(1)=o_P(1)$.
+The limit follows from $\sqrt n(\bar X_n-\mu)\Rightarrow N_d(0,\Sigma)$, the continuous mapping theorem for $z\mapsto G(\mu)z$, and Slutsky's lemma.
+\end{proof}
+
+\begin{lemma}[Consistent studentiser]\label{lem:cons}
+$\hat\Sigma_n\to\Sigma$ almost surely.
+Moreover, almost surely $\bar X_n\in U$ for all large $n$, and $\hat V_n\to V$.
+\end{lemma}
+\begin{proof}
+Write $\hat\Sigma_n=n^{-1}\sum_iX_iX_i^\top-\bar X_n\bar X_n^\top$.
+Each entry of $X_iX_i^\top$ is integrable because $\mathbb E|X_1|^2<\infty$, so the strong law gives
+$\hat\Sigma_n\to\mathbb EXX^\top-\mu\mu^\top=\Sigma$ almost surely.
+No fourth moment is required, since only consistency of $\hat\Sigma_n$, not a rate, enters the argument.
+Since $U$ is open and $\bar X_n\to\mu$ almost surely, $\bar X_n\in U$ eventually.
+By (ii) $G$ is continuous at $\mu$, hence $G(\bar X_n)\to G(\mu)$ almost surely, and the product $\hat V_n$ converges to $V$.
+\end{proof}
+
+\begin{lemma}[Non-degeneracy]\label{lem:nd}
+Under (i) and (iii) the matrix $V$ is positive definite.
+\end{lemma}
+\begin{proof}
+Let $a\in\mathbb R^k\setminus\{0\}$. By (iii), $G(\mu)^\top a\neq0$. Then
+\[
+a^\top Va=(G(\mu)^\top a)^\top\Sigma\,(G(\mu)^\top a)\ge\lambda_{\min}(\Sigma)\,|G(\mu)^\top a|^2>0,
+\]
+using (i).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:delta}]
+By Lemma~\ref{lem:cons} and Lemma~\ref{lem:nd}, $\hat V_n\to V\succ0$ almost surely.
+The set of positive definite matrices is open and inversion is continuous on it,
+so $\mathbb P(\hat V_n\ \text{invertible},\ \bar X_n\in U)\to1$ and $\hat V_n^{-1}\to V^{-1}$ in probability.
+Finite-sample singularity of $\hat V_n$ is harmless: it can occur (for instance when $n\le d$),
+but it has vanishing probability, so assigning the value $+\infty$ there does not affect weak limits.
+
+By Lemma~\ref{lem:lin}, $Z_n\Rightarrow Z\sim N_k(0,V)$.
+Because $\hat V_n^{-1}$ converges in probability to the constant matrix $V^{-1}$, Slutsky's lemma gives the joint convergence
+$(Z_n,\hat V_n^{-1})\Rightarrow(Z,V^{-1})$.
+The map $(z,A)\mapsto z^\top Az$ is continuous, so on the high-probability event $W_n=Z_n^\top\hat V_n^{-1}Z_n$ and
+\[
+W_n\ \Rightarrow\ Z^\top V^{-1}Z=\|V^{-1/2}Z\|^2\sim\chi^2_k,
+\]
+because $V^{-1/2}Z\sim N_k(0,I_k)$.
+The coverage statement is the equivalent event $\{W_n(\vartheta=g(\mu))\le\chi^2_{k,1-\alpha}\}$,
+and $\chi^2_k$ has a continuous distribution function, so convergence of the probability at the fixed point $\chi^2_{k,1-\alpha}$ is automatic.
+\end{proof}
+
+\begin{corollary}[Studentized $t$-statistic]\label{cor:t}
+Let $k=1$ and write $\gamma(x)=\nabla g(x)\in\mathbb R^d$.
+Under (i)--(iii), with $\hat\sigma_n^2=\gamma(\bar X_n)^\top\hat\Sigma_n\gamma(\bar X_n)$,
+\[
+T_n=\frac{\sqrt n\{g(\bar X_n)-g(\mu)\}}{\hat\sigma_n}\Rightarrow N(0,1).
+\]
+\end{corollary}
+\begin{proof}
+For $k=1$, (iii) says $\gamma(\mu)\ne0$, and $V=\sigma^2:=\gamma(\mu)^\top\Sigma\gamma(\mu)>0$ by Lemma~\ref{lem:nd}.
+Lemma~\ref{lem:lin} gives $Z_n\Rightarrow N(0,\sigma^2)$ and Lemma~\ref{lem:cons} gives $\hat\sigma_n\to\sigma>0$ in probability.
+Slutsky's lemma yields $T_n=Z_n/\hat\sigma_n\Rightarrow N(0,1)$.
+\end{proof}
+
+\begin{remark}
+The theorem asserts no rate for the coverage error.
+A Berry--Esseen-type statement would require third moments and a second-order expansion of $g$;
+none is used above, since the remainder is controlled only through $\rho(\bar X_n)=o(1)$.
+\end{remark}

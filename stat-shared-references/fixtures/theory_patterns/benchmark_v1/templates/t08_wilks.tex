@@ -1,0 +1,30 @@
+\begin{theorem}[Wilks' theorem for a simple null in a regular model]\label{thm:wilks}
+Let $X_1,\dots,X_n$ be i.i.d.\ from $P_\theta$, $\theta\in\Theta\subset\mathbb R^d$, with densities $p_\theta$.
+Let $\theta_0$ be an interior point of $\Theta$. Assume the model is differentiable in quadratic mean at
+$\theta_0$ with score $\dot\ell_{\theta_0}$ and nonsingular information $I=I(\theta_0)$, and that the
+maximum likelihood estimator $\hat\theta_n$, a maximiser of $\ell_n(\theta)=\sum_{i=1}^n\log p_\theta(X_i)$ over $\Theta$,
+satisfies $\|\hat\theta_n-\theta_0\|=O_P(n^{-1/2})$. Write
+$\Delta_n=n^{-1/2}\sum_{i=1}^n\dot\ell_{\theta_0}(X_i)$. Then under $\theta_0$,
+\[
+\Lambda_n=2\{\ell_n(\hat\theta_n)-\ell_n(\theta_0)\}\Rightarrow\chi^2_d .
+\]
+\end{theorem}
+
+\begin{proof}
+Differentiability in quadratic mean with an i.i.d.\ sample yields local asymptotic normality, uniformly over
+compact sets of $h\in\mathbb R^d$:
+\[
+\ell_n(\theta_0+h/\sqrt n)-\ell_n(\theta_0)=h^\top\Delta_n-\tfrac12h^\top Ih+o_P(1),
+\]
+and $\Delta_n\Rightarrow N(0,I)$ by the central limit theorem. Let $H_n=\sqrt n(\Theta-\theta_0)$ be the set of
+admissible local parameters. Since $\hat h_n=\sqrt n(\hat\theta_n-\theta_0)$ is tight, for every $\eta>0$ there is $M$ such that
+with probability at least $1-\eta$ the maximisation may be restricted to $H_n\cap\{\|h\|\le M\}$, so
+\[
+\Lambda_n=\sup_{h\in H_n,\ \|h\|\le M}\bigl\{2h^\top\Delta_n-h^\top Ih\bigr\}+o_P(1).
+\]
+Because a full neighbourhood of $\theta_0$ lies in $\Theta$, $H_n$ contains the ball $\{\|h\|\le M\}$ for all large $n$,
+so the supremum is a free maximisation of a concave quadratic. Its maximiser is $I^{-1}\Delta_n$ whenever
+$\|I^{-1}\Delta_n\|\le M$, an event whose probability exceeds $1-\eta$ for $M$ large, and the maximum is
+$\Delta_n^\top I^{-1}\Delta_n$. By the continuous mapping theorem and $\Delta_n\Rightarrow N(0,I)$,
+$\Delta_n^\top I^{-1}\Delta_n\Rightarrow Z^\top I^{-1}Z$ with $Z\sim N(0,I)$, which is $\chi^2_d$.
+\end{proof}

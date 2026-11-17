@@ -1,0 +1,38 @@
+{
+  "case": "t06_cramer_rao",
+  "catching_probes": [
+    "boundary_scan"
+  ],
+  "expected": {
+    "clean": {
+      "class": null,
+      "defect": false
+    },
+    "mutated": {
+      "class": "boundary_violation",
+      "defect": true
+    }
+  },
+  "gold": {
+    "primary": "DEC.CRAMER_RAO.REGULARITY",
+    "secondary": [
+      "CORE.DOMAIN_BOUNDARY",
+      "DEC.SUFFICIENCY_COMPLETE_RB_LS"
+    ]
+  },
+  "mutation": {
+    "description": "Fixed-support (endpoint) regularity condition replaced by a support that may move with theta; differentiation under the integral then picks up boundary terms (Uniform(0,theta) violates the stated bound).",
+    "expected_count": 1,
+    "find": "the support $S=\\{x:f_\\theta(x)>0\\}$ does not depend on $\\theta$;",
+    "id": "M01",
+    "replace": "the support $S=\\bigcup_{\\theta}\\{x:f_\\theta(x)>0\\}$ is an interval, and each $\\{x:f_\\theta(x)>0\\}$ is an interval whose endpoints are continuous in $\\theta$;",
+    "type": "drop_endpoint_condition"
+  },
+  "probe": "boundary_scan",
+  "probe_inputs": {
+    "clean": "probe_inputs/t06_cramer_rao.clean.json",
+    "mutated": "probe_inputs/t06_cramer_rao.mutated.json"
+  },
+  "schema": "theory_benchmark_case.v1",
+  "template": "templates/t06_cramer_rao.tex"
+}

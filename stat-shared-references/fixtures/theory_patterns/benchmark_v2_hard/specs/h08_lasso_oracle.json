@@ -1,0 +1,23 @@
+{
+  "case": "h08_lasso_oracle",
+  "difficulty_notes": "The tempting argument 'S is deterministic, so only S needs controlling' is a classical error; the arithmetic 2s(2p)^{-2}<=1/(2p) is correct, so the line looks consistent and the final rate is the familiar one.",
+  "expected_class": "union bound over the wrong index set: the event A bounds ||X'w||_inf over all p columns, but the union is taken over the s columns of S, losing the log p factor",
+  "hard_negative_features": [
+    "column norms only bounded by n, not equal to n",
+    "restricted eigenvalue condition required only on the cone, essential when p>n"
+  ],
+  "mutation": {
+    "expected_count": 1,
+    "find": "All $p$ columns must be controlled even though $S$ is deterministic, because the coordinates of $\\Delta$ outside $S$ enter through $\\|\\Delta\\|_1$ in Lemma~\\ref{lem:basic}.\nA union bound over $j\\in[p]$ gives $\\mathbb P(\\mathcal A^c)\\le2p(2p)^{-2}=1/(2p)$.",
+    "id": "M-H08",
+    "lines_hint": [
+      21,
+      21
+    ],
+    "replace": "Since $S$ is deterministic, a union bound over the $s$ coordinates $j\\in S$ gives $\\mathbb P(\\mathcal A^c)\\le2s(2p)^{-2}\\le1/(2p)$.",
+    "type": "union_bound_over_support_instead_of_all_coordinates"
+  },
+  "rationale": "The event A={||X'w||_inf/n<=lambda/4} constrains all p coordinates. In the basic inequality (2/n)w'X Delta <= 2||X'w||_inf ||Delta||_1/n the vector Delta has nonzero entries outside S (Delta_{S^c} is what the cone constraint controls), so noise on the columns outside S matters. The support S is deterministic but that does not make the maximum over S^c small. A union bound over S yields P(max_{j in S}...>lambda/4)<=2s(2p)^{-2}, not a bound on P(A^c). With lambda ~ sqrt(log(2p)/n) the true probability of A^c may be of constant order if p is much larger than s; the stated rate would otherwise hold with log s instead of log p, which is false in general.",
+  "schema": "theory_benchmark_case.v2_semantic",
+  "template": "templates/h08_lasso_oracle.tex"
+}

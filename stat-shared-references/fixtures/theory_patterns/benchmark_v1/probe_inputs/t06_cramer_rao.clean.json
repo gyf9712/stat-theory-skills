@@ -1,0 +1,50 @@
+{
+  "payload": {
+    "domains": {
+      "theta": {
+        "hi": null,
+        "lo": null
+      }
+    },
+    "expressions": [
+      {
+        "expr": {
+          "const": 1
+        },
+        "name": "info_positive",
+        "require": "positive"
+      },
+      {
+        "expr": {
+          "args": [
+            {
+              "const": 1
+            },
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "const": 1
+                    }
+                  ],
+                  "exp": 2,
+                  "op": "pow"
+                },
+                {
+                  "const": 1
+                }
+              ],
+              "op": "div"
+            }
+          ],
+          "op": "sub"
+        },
+        "name": "cr_gap_normal_location",
+        "require": "nonneg"
+      }
+    ]
+  },
+  "probe": "boundary_scan",
+  "schema": "benchmark_probe_input.v1"
+}

@@ -1,0 +1,70 @@
+\begin{theorem}[Anytime-valid testing by a betting e-process]\label{thm:eproc}
+Let $(\mathcal F_t)_{t\ge0}$ be a filtration and $X_1,X_2,\dots\in[0,1]$ adapted.
+Under $H_0$ we have $\mathbb E[X_t\mid\mathcal F_{t-1}]\le m$ almost surely for all $t\ge1$, where $m\in(0,1)$ is fixed.
+Let $(\lambda_t)_{t\ge1}$ be $\mathcal F_{t-1}$-measurable with $0\le\lambda_t\le1/m$, and put
+\[
+\mathcal E_0=1,\qquad \mathcal E_t=\prod_{s\le t}\bigl\{1+\lambda_s(X_s-m)\bigr\}.
+\]
+Then, under $H_0$ and for every $\alpha\in(0,1)$:
+
+\smallskip
+\noindent(a) $(\mathcal E_t)$ is a nonnegative supermartingale;
+
+\noindent(b) $\mathbb P(\exists t:\ \mathcal E_t\ge1/\alpha)\le\alpha$;
+
+\noindent(c) for every stopping time $\tau$ with values in $\{0,1,\dots\}\cup\{\infty\}$, with $\mathcal E_\infty:=\lim_t\mathcal E_t$, we have $\mathbb E\,\mathcal E_\tau\le1$ and $\mathbb P(\mathcal E_\tau\ge1/\alpha)\le\alpha$.
+\end{theorem}
+
+\begin{lemma}[One-step factor]\label{lem:step}
+Let $F_t=1+\lambda_t(X_t-m)$.
+Then $F_t\ge0$ and, under $H_0$, $\mathbb E[F_t\mid\mathcal F_{t-1}]\le1$.
+\end{lemma}
+\begin{proof}
+$F_t$ is affine in $X_t\in[0,1]$, so it is nonnegative as soon as it is nonnegative at the endpoints: $F_t=1-\lambda_tm\ge0$ at $X_t=0$ and $F_t=1+\lambda_t(1-m)\ge0$ at $X_t=1$.
+Both hold on the range allowed for $\lambda_t$; the upper bound $1/m$ is exactly nonnegativity at $X_t=0$.
+Because $\lambda_t$ is bounded and $\mathcal F_{t-1}$-measurable it can be taken out of the conditional expectation, so
+$\mathbb E[F_t\mid\mathcal F_{t-1}]=1+\lambda_t\bigl(\mathbb E[X_t\mid\mathcal F_{t-1}]-m\bigr)\le1$ by $H_0$.
+\end{proof}
+
+\begin{lemma}[Stopped supermartingale]\label{lem:stop}
+Let $(M_t)$ be a nonnegative supermartingale with $M_0=1$ and $\tau$ a stopping time.
+Then $\mathbb EM_{\tau\wedge n}\le1$ for all $n$.
+Moreover $M_t\to M_\infty$ almost surely with $\mathbb EM_\infty\le1$,
+and, setting $M_\tau=M_\infty$ on $\{\tau=\infty\}$, $\mathbb EM_\tau\le1$.
+\end{lemma}
+\begin{proof}
+The stopped process $M_{t\wedge\tau}$ is a supermartingale, because $\{\tau\ge t\}\in\mathcal F_{t-1}$ gives $M_{t\wedge\tau}-M_{(t-1)\wedge\tau}=1_{\{\tau\ge t\}}(M_t-M_{t-1})$ with conditional expectation at most zero.
+Hence $\mathbb EM_{\tau\wedge n}\le\mathbb EM_0=1$.
+A nonnegative supermartingale is bounded in $L^1$, so by Doob's convergence theorem $M_t\to M_\infty$ almost surely; this defines $M_\tau$ also on $\{\tau=\infty\}$,
+and $M_{\tau\wedge n}\to M_\tau$ almost surely.
+By Fatou's lemma, $\mathbb EM_\tau\le\liminf_n\mathbb EM_{\tau\wedge n}\le1$.
+The same argument with $\tau\equiv\infty$ gives $\mathbb EM_\infty\le1$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:eproc}]
+(a) $\mathcal E_t$ is $\mathcal F_t$-measurable, and nonnegative by Lemma~\ref{lem:step}.
+Since $\mathcal E_{t-1}\ge0$ is $\mathcal F_{t-1}$-measurable,
+$\mathbb E[\mathcal E_t\mid\mathcal F_{t-1}]=\mathcal E_{t-1}\mathbb E[F_t\mid\mathcal F_{t-1}]\le\mathcal E_{t-1}$.
+Integrability follows by induction from $\mathcal E_t\le\mathcal E_{t-1}(1+1/m)$.
+The multipliers $\lambda_t$ may depend on $X_1,\dots,X_{t-1}$ in an arbitrary way, for instance through a running estimate of the alternative; only measurability with respect to $\mathcal F_{t-1}$ matters.
+
+(b) Let $\tau=\inf\{t:\mathcal E_t\ge1/\alpha\}$.
+The process may jump over the level $1/\alpha$, so we only use $\mathcal E_\tau\ge1/\alpha$ on $\{\tau<\infty\}$, not equality.
+On $\{\tau\le n\}$ we have $\mathcal E_{\tau\wedge n}=\mathcal E_\tau\ge1/\alpha$, hence by Lemma~\ref{lem:stop}
+\[
+1\ge\mathbb E\mathcal E_{\tau\wedge n}\ge\mathbb E\bigl[\mathcal E_{\tau\wedge n}1_{\{\tau\le n\}}\bigr]\ge\alpha^{-1}\mathbb P(\tau\le n).
+\]
+Letting $n\to\infty$ gives $\mathbb P(\tau<\infty)\le\alpha$, which is (b).
+
+(c) The first claim is Lemma~\ref{lem:stop} for $M=\mathcal E$.
+By Markov's inequality, $\mathbb P(\mathcal E_\tau\ge1/\alpha)\le\alpha\,\mathbb E\mathcal E_\tau\le\alpha$.
+\end{proof}
+
+\begin{corollary}[Optional continuation and stopping]\label{cor:opt}
+Let $\tau$ be any stopping time, for instance the first time the evidence $\mathcal E_t$ crosses $1/\alpha$, the first time a budget is exhausted, or a rule that depends on auxiliary data in $\mathcal F_t$.
+The test that rejects $H_0$ when $\mathcal E_\tau\ge1/\alpha$ has type I error at most $\alpha$.
+\end{corollary}
+\begin{proof}
+Apply Theorem~\ref{thm:eproc}(c).
+The rule needs $\{\tau=t\}\in\mathcal F_t$, so that the decision to stop at $t$ uses only information available at time $t$; this is what Lemma~\ref{lem:stop} requires.
+\end{proof}

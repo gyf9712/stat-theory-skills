@@ -104,7 +104,7 @@ If the author cannot fill these honestly, the proof is not self-contained and an
 
 Every proof spends its assumptions like a budget. Track which step consumes which.
 
-- **List assumptions explicitly at the top** of the proof package, labeled (A1), (A2), etc.
+- **List assumptions explicitly at the top** of the proof package. With a lock file (`assumptions.lock.md`), the labels (A1), (A2), ... are the **registry IDs** and the package invokes them without restating (`assumptions-lock-protocol.md`); without one they are provisional local labels, flagged as such. Never invent `A_new`-style names; a needed unregistered assumption is `PROPOSED:<issue-id>:<n>` until registered.
 - **For each nontrivial step**, name which assumptions it uses.
 - **Watch for silent strengthening**: a step that quietly assumes more than (A1)-(An) is a hidden assumption and must be declared.
 - **Watch for headline-claim degradation**: if relaxing an assumption forces the rate or claim to weaken, the headline statement must reflect the weaker claim, not the stronger one the original sketch had.
@@ -219,7 +219,7 @@ The whitelist is intentionally narrow. If a result feels routine but is not on t
 
 ### Access states for cited sources
 
-Each proof-dispositive imported result has a direct-inspection status. Four levels, only the first two pass for proof-dispositive use:
+Each proof-dispositive imported result has a direct-inspection status. Four levels, only the first two pass for proof-dispositive use. (Crosswalk to the canonical input vocabulary: the two `checked-now-*` levels ~ `EXACT_STATEMENT_CHECKED`, the other two ~ `NOT_CHECKED`; see `proof-audit-schema.md` section 6. Only a CLI quote receipt upgrades a source; self-asserted status is a claim.)
 
 - `checked-now-source-of-record`: the source-of-record (journal version, latest preprint, book edition) was directly inspected during this proof. **Passes.**
 - `checked-now-alternate-source`: an equivalent statement in an alternate source (different paper, different edition) was directly inspected; the version / numbering crosswalk is filled in. **Passes** with the crosswalk recorded.
@@ -254,11 +254,11 @@ Common middle-regime traps. Each has a one-line diagnostic test the polisher can
 
 **6. Citation identity / version drift.** A theorem is cited, but the proof never pins down exactly which source, version, numbering, or clause is being used.
 
-> Diagnostic: search for `by Theorem`, `by Lemma`, `by Proposition`, `by Corollary`, or `by Eq.` together with an author name, citation key, or bibliographic label. Each proof-dispositive citation must have a matching row in `## Cited Results Audit` with: (i) full source identity, (ii) theorem/lemma/equation number as cited in the proof, (iii) source-of-record, (iv) direct-inspection status, (v) page or equation pointer, and (vi) version / errata note. If a citation has no matching row, or the row omits any of these fields, flag. If the inspection status is `checked-now-alternate-source`, the version / numbering crosswalk field must be filled; otherwise flag.
+> Diagnostic: search for `by Theorem`, `by Lemma`, `by Proposition`, `by Corollary`, or `by Eq.` together with an author name, citation key, or bibliographic label. Each proof-dispositive citation must have a matching row in the unit's inputs table (schema section 6; rendered as the `## Cited Results Audit` block of a proof package, or as the applicability block of a `CLOSED-CITED` obligation) with: (i) full source identity, (ii) theorem/lemma/equation number as cited in the proof, (iii) source-of-record, (iv) direct-inspection status, (v) page or equation pointer, and (vi) version / errata note. If a citation has no matching row, or the row omits any of these fields, flag. If the inspection status is `checked-now-alternate-source`, the version / numbering crosswalk field must be filled; otherwise flag.
 
 **7. Imported-result applicability drift.** The cited result is identified, but its hypotheses or conclusion do not actually match the local use.
 
-> Diagnostic: for each row in `## Cited Results Audit`, write down every source assumption and check that each is mapped to a local item `(A_k)`, a previously proved lemma, or a verified prerequisite. Then check that the local proof step closed by the citation is named explicitly, and that the `Conclusion fit` field is one of: `exact`, `stronger than needed`, or `weaker than needed with explicit bridge`. Any unmapped assumption, missing local step, `weaker than needed` without a bridge, `ambiguous-mismatch`, or proof-dispositive row with direct-inspection status `previously-checked-no-current-access` or `never-checked` is a flag.
+> Diagnostic: for each row of the inputs table / Cited Results Audit block, write down every source assumption and check that each is mapped to a local item `(A_k)`, a previously proved lemma, or a verified prerequisite. Then check that the local proof step closed by the citation is named explicitly, and that the `Conclusion fit` field is one of: `exact`, `stronger than needed`, or `weaker than needed with explicit bridge`. Any unmapped assumption, missing local step, `weaker than needed` without a bridge, `ambiguous-mismatch`, or proof-dispositive row with direct-inspection status `previously-checked-no-current-access` or `never-checked` is a flag.
 
 **8. Boundary / singularity trap.** The proof uses inverses, divisions, argmax differentiability, support recovery, or Hessian inversion at a point where the model is singular or on the boundary.
 

@@ -1,0 +1,75 @@
+\begin{theorem}[Lehmann--Scheffe estimator and its Cramer--Rao bound]\label{thm:uc}
+Let $\{P_\theta:\theta\in\Theta\}$, $\Theta\subset\mathbb R$ an open interval, be dominated by a $\sigma$-finite measure $\mu$ on $(\mathcal X,\mathcal A)$ with densities $p_\theta$.
+Let $T:\mathcal X\to\mathcal T$ be sufficient and complete, i.e.\ $p_\theta=g_\theta(T)\,h$ for some $h$ not depending on $\theta$, and
+$\mathbb E_\theta f(T)=0$ for all $\theta\in\Theta$ implies $P_\theta(f(T)=0)=1$ for all $\theta\in\Theta$ (for $f$ integrable under every $P_\theta$).
+For $\tau:\Theta\to\mathbb R$ let $\mathcal U=\{\delta:\ \mathbb E_\theta\delta=\tau(\theta)\text{ and }\mathbb E_\theta\delta^2<\infty\ \text{for all }\theta\}$ and assume $\mathcal U\ne\emptyset$.
+Then:
+
+\smallskip
+\noindent(a) $\delta^*:=\mathbb E_\theta[\delta\mid T]$ has a version that does not depend on $\theta$ or on $\delta\in\mathcal U$, and $\delta^*\in\mathcal U$;
+
+\noindent(b) $\operatorname{Var}_\theta\delta^*\le\operatorname{Var}_\theta\delta$ for all $\delta\in\mathcal U$ and $\theta\in\Theta$, with equality iff $\delta=\delta^*$ $P_\theta$-a.s.;
+
+\noindent(c) suppose in addition that $\{p_\theta>0\}=:\mathcal S$ does not depend on $\theta$, that $\theta\mapsto p_\theta(x)$ is differentiable for $x\in\mathcal S$,
+that $0<I(\theta):=\mathbb E_\theta S_\theta^2<\infty$ with $S_\theta=\partial_\theta\log p_\theta$, and that for some $\delta_0\in\mathcal U$ and every $\theta_0\in\Theta$
+there are a neighbourhood $N$ of $\theta_0$ and a $\mu$-integrable $G$ with $\sup_{\theta\in N}|\partial_\theta p_\theta|\le G$ on $\mathcal S$ and $\int(1+|\delta_0|)\,G\,d\mu<\infty$.
+Then $\tau$ is differentiable and $\operatorname{Var}_\theta\delta^*\ge\tau'(\theta)^2/I(\theta)$ for all $\theta$.
+\end{theorem}
+
+\begin{lemma}[Rao--Blackwell]\label{lem:rb}
+If $T$ is sufficient and $\delta\in L^2(P_\theta)$ for all $\theta$, then $\tilde\delta=\mathbb E_\theta[\delta\mid T]$ has a version free of $\theta$,
+$\mathbb E_\theta\tilde\delta=\mathbb E_\theta\delta$, and $\operatorname{Var}_\theta\delta=\operatorname{Var}_\theta\tilde\delta+\mathbb E_\theta\operatorname{Var}_\theta(\delta\mid T)\ge\operatorname{Var}_\theta\tilde\delta$,
+with equality iff $\delta=\tilde\delta$ $P_\theta$-a.s.
+\end{lemma}
+\begin{proof}
+By sufficiency the conditional law of $X$ given $T$ is a single kernel $Q(\cdot\mid T)$ not depending on $\theta$,
+so $\tilde\delta=\int\delta\,dQ(\cdot\mid T)$ is a version of $\mathbb E_\theta[\delta\mid T]$ under every $P_\theta$, even though the conditional expectation is taken under $P_\theta$.
+The tower property gives $\mathbb E_\theta\tilde\delta=\mathbb E_\theta\delta$, and the law of total variance gives the decomposition.
+Equality holds iff $\mathbb E_\theta\operatorname{Var}_\theta(\delta\mid T)=0$, i.e.\ iff $\delta=\mathbb E_\theta[\delta\mid T]$ almost surely.
+\end{proof}
+
+\begin{lemma}[Uniqueness]\label{lem:uni}
+If $T$ is complete and $f(T),f'(T)$ are $P_\theta$-integrable with $\mathbb E_\theta f(T)=\mathbb E_\theta f'(T)$ for all $\theta$, then $f(T)=f'(T)$ $P_\theta$-a.s.\ for all $\theta$.
+\end{lemma}
+\begin{proof}
+Apply the definition of completeness to $f-f'$.
+\end{proof}
+
+\begin{lemma}[Score identities]\label{lem:score}
+Under the assumptions of (c), $\mathbb E_\theta S_\theta=0$, $\tau$ is differentiable with $\tau'(\theta)=\mathbb E_\theta[\delta_0S_\theta]$, and $S_\theta$ is a function of $T$.
+\end{lemma}
+\begin{proof}
+Since $\mathcal S$ is free of $\theta$, $\int_{\mathcal S}p_\theta\,d\mu=1$ for all $\theta$.
+On $N$ the mean value theorem and $|\partial_\theta p_\theta|\le G$ allow differentiation under the integral
+(dominated convergence), so $0=\int_{\mathcal S}\partial_\theta p_\theta\,d\mu=\mathbb E_\theta S_\theta$.
+Likewise $|\delta_0\,\partial_\theta p_\theta|\le|\delta_0|G$ is $\mu$-integrable, so $\tau'(\theta)=\partial_\theta\int\delta_0p_\theta\,d\mu=\int\delta_0\,\partial_\theta p_\theta\,d\mu=\mathbb E_\theta[\delta_0S_\theta]$.
+Finally $p_\theta=g_\theta(T)h$ with $h$ free of $\theta$, so on $\mathcal S$, $S_\theta=\partial_\theta\log g_\theta(T)$ is a function of $T$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:uc}]
+(a) For $\delta,\delta'\in\mathcal U$ let $f=\mathbb E[\delta\mid T]$ and $f'=\mathbb E[\delta'\mid T]$ be the $\theta$-free versions of Lemma~\ref{lem:rb}.
+They satisfy $\mathbb E_\theta f=\tau(\theta)=\mathbb E_\theta f'$ and, by the variance decomposition, $\mathbb E_\theta f^2<\infty$.
+Lemma~\ref{lem:uni} gives $f(T)=f'(T)$ $P_\theta$-a.s.\ for every $\theta$.
+Hence $\delta^*$ does not depend on the choice of $\delta$, and $\delta^*\in\mathcal U$.
+
+(b) For $\delta\in\mathcal U$, Lemma~\ref{lem:rb} gives $\operatorname{Var}_\theta\delta\ge\operatorname{Var}_\theta\mathbb E[\delta\mid T]=\operatorname{Var}_\theta\delta^*$ by (a),
+and the equality case is that of Lemma~\ref{lem:rb}.
+
+(c) The regularity condition is imposed on $\delta_0$ and not on $\delta^*$, and we do not need it for $\delta^*$.
+Since $\sigma(S_\theta)\subseteq\sigma(T)$ (Lemma~\ref{lem:score}) and
+$\mathbb E_\theta|\delta_0S_\theta|\le(\mathbb E_\theta\delta_0^2)^{1/2}I(\theta)^{1/2}<\infty$, the tower property gives
+\[
+\mathbb E_\theta[\delta^*S_\theta]=\mathbb E_\theta\bigl[\mathbb E_\theta[\delta_0\mid T]\,S_\theta\bigr]=\mathbb E_\theta[\delta_0S_\theta]=\tau'(\theta).
+\]
+Because $\mathbb E_\theta S_\theta=0$, $\operatorname{Cov}_\theta(\delta^*,S_\theta)=\tau'(\theta)$, and the Cauchy--Schwarz inequality yields
+$\tau'(\theta)^2\le\operatorname{Var}_\theta(\delta^*)\operatorname{Var}_\theta(S_\theta)=\operatorname{Var}_\theta(\delta^*)\,I(\theta)$.
+Dividing by $I(\theta)>0$ gives the claim.
+\end{proof}
+
+\begin{remark}
+The bound in (c) is not asserted to be attained: $\delta^*$ is optimal among unbiased estimators by (b), while the Cramer--Rao bound may be strictly smaller.
+For $n$ i.i.d.\ observations $I=nI_1$, and $T$ can be taken to be the sufficient statistic of the sample.
+The estimator $\delta_0$ in (c) plays only the role of a reference unbiased estimator: it may differ from $\delta^*$ and need not be a function of $T$.
+For a one-parameter exponential family $p_\theta=\exp\{\theta T-A(\theta)\}h$ with $\Theta$ open, $S_\theta=T-A'(\theta)$, so here $\sigma(S_\theta)=\sigma(T)$ for every $\theta$.
+Parts (a) and (b) use neither the regularity conditions of (c) nor the differentiability of $\theta\mapsto p_\theta$.
+\end{remark}

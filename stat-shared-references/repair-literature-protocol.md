@@ -22,6 +22,7 @@ Before any web tool, consult `~/.claude/literature_cache/`. Router:
 `comparative`; `cache-verification-states.md` when fetching new entries or when a source
 version may be stale.
 
+0. **Bootstrap.** If `~/.claude/literature_cache/` (or its `INDEX.md`) does not exist, create it from the cache protocol before relying on cache-first; with a load-bearing citation and no usable cache, the step is `BLOCKED: citation_cache_uninitialized`, never "checked from memory". With no load-bearing citation, a missing cache does not block.
 1. Read `~/.claude/literature_cache/INDEX.md`; identify hits matching the repair's need
    (technique, anchor paper, schema, comparator).
 2. For each hit, do a result-scoped load (`Read` with `offset`/`limit`). Do not dump full
@@ -72,7 +73,7 @@ M-estimation"* (AoS / JASA / Biometrika / JMLR), *"M-estimator regularity condit
 relaxation"* (recent COLT / NeurIPS / stat.TH).
 
 Run three parallel `Agent` searches, each venue-aware, each returning title, authors,
-year, venue, tier, citation count, and the exact theorem statement:
+year, venue, tier, citation count, and a **lead** to the theorem statement (the statement itself is a verbatim span recorded in step E, not a sub-agent summary):
 
 1. **arXiv + published cross-check** — stat.TH / math.ST / stat.ML / cs.LG, last ~5 years.
    For each hit, check for a published version (DOI, "published in" in comments); if
@@ -94,6 +95,7 @@ available, flag the repair "lower confidence — needs independent verification.
 
 ## E. Verify, with rigor proportional to tier
 
+- **Quote receipt (all tiers, load-bearing sources).** Record the exact statement as a verbatim quote with locator (theorem/page/equation), source file hash, and normalized quote hash (`proofaudit quote-record`); the CLI re-finds the quote in the stored source and rejects it if absent. PDF/OCR text that cannot be re-found exactly is `LOCAL_EXCERPT_ONLY` at best. Sub-agent summaries and recalled statements are leads, not evidence. OCR eats `%` and accents; check those when comparing.
 - **T1**: fetch the exact statement; verify our assumptions satisfy their prerequisites;
   verify their conclusion gives exactly what we need; check notation, constants, and
   finite-sample vs asymptotic. Trust HIGH after the prerequisite check.
@@ -125,13 +127,25 @@ typically `load_bearing` (Citation-Fix, Strengthen-Proof invoking the result as 
 `technique_inheritance` (Replace-Technique borrowing a device), or `standard_tool` (a
 named tool such as Talagrand or Bernstein). Read before write; append, do not edit.
 
+## F2. New `.bib` entries (gate)
+
+Before a new entry is admitted to the paper's `.bib`: duplicate-key, required-field (author, title,
+year), and DOI-syntax checks; DOI/Crossref or arXiv resolution (offline format and cache checks by
+default, `--online` as explicit opt-in storing the response body, hash and timestamp; a network failure
+leaves `NOT_CHECKED`, it never marks the entry false); and a `/citation-audit` pass. Entries that have not
+passed are kept in the proposal file and flagged. Illustrative rates or constants in examples (for
+instance for Boyd or Nesterov) are not verified citations and are never rated GOLD without a quote
+receipt.
+
 ## G. Fallback when no high-quality reference exists
 
 1. **Provable from scratch?** Write it as a new lemma with proof; note "self-contained,
    no external reference needed."
-2. **Classic textbook result?** Cite the authoritative textbook even if search missed it
-   (Durrett for probability, Billingsley for convergence, Rockafellar for convex analysis,
-   van der Vaart for asymptotics, Tsybakov for nonparametric estimation).
+2. **Classic textbook result?** Cite the authoritative textbook, **but** the citation must carry a
+   located theorem/page; one found only by name from memory is `unverified-locator` and caps the repair
+   at `CONDITIONAL` until a quote receipt exists (Durrett for probability, Billingsley for
+   convergence, Rockafellar for convex analysis, van der Vaart for asymptotics, Tsybakov for
+   nonparametric estimation).
 3. **Only a T3 preprint?** Cite it, and record: the reference is a non-peer-reviewed
    preprint, the cited theorem was independently verified during this repair, and it
    should be replaced with a published reference when one appears.

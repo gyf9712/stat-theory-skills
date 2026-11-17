@@ -1,0 +1,77 @@
+{
+  "cases": [
+    {
+      "case": "h01_mestimator_argmax",
+      "spec": "specs/h01_mestimator_argmax.json",
+      "spec_sha256": "42f84dda543ae78d2197309de192b3dea8b61dceed209fbddaf8fa856bdd3795",
+      "template": "templates/h01_mestimator_argmax.tex",
+      "template_sha256": "4e04045f5a718d3db6f85b9280a3a757e42bc565289eaf73b709d224248441e6"
+    },
+    {
+      "case": "h02_delta_studentized",
+      "spec": "specs/h02_delta_studentized.json",
+      "spec_sha256": "b23b3117ab7ca5cc3b68980edab9b4b87adb734bfce134b39e21a959efc1933e",
+      "template": "templates/h02_delta_studentized.tex",
+      "template_sha256": "51755f84f067f8b61f7e8a14bfef271328395966116e7afb3780059f30e2a421"
+    },
+    {
+      "case": "h03_rb_ls_cr",
+      "spec": "specs/h03_rb_ls_cr.json",
+      "spec_sha256": "1cd189e25be95a299f1b5d1924da92f3097c4c3cfdc2901b110b8c0882c47eb8",
+      "template": "templates/h03_rb_ls_cr.tex",
+      "template_sha256": "faba2e6ab74505a6930cb836ee9b2fee35c955cdf3ebc18e01157f8640ff7475"
+    },
+    {
+      "case": "h04_wilks_nuisance",
+      "spec": "specs/h04_wilks_nuisance.json",
+      "spec_sha256": "20ae81900eea7f74aee3cd8e7a29a742082a1e353119ae7fc6c34da345002e3e",
+      "template": "templates/h04_wilks_nuisance.tex",
+      "template_sha256": "1347da64f151d99c03db62c268626df5fbece8da07c4b15293e8ba6f44833a6d"
+    },
+    {
+      "case": "h05_bootstrap_hadamard",
+      "spec": "specs/h05_bootstrap_hadamard.json",
+      "spec_sha256": "55e41ba9140d6ddf724286338e0cf5fda9e49fa70067e10bfa478e0fb3e2f4fd",
+      "template": "templates/h05_bootstrap_hadamard.tex",
+      "template_sha256": "8166cdbb8ada25864c8ad27d86233200b73249323b12c875825a46ba2796d081"
+    },
+    {
+      "case": "h06_ustat_hoeffding",
+      "spec": "specs/h06_ustat_hoeffding.json",
+      "spec_sha256": "c8c803f7708c07e47543d0cf5aa1a41b05d4468c4b8bc531b22fbc4ec5add948",
+      "template": "templates/h06_ustat_hoeffding.tex",
+      "template_sha256": "fffcbe4d830e09f7bc6760dec05eca18590e169be4f895f561b2ff3a050fe4ef"
+    },
+    {
+      "case": "h07_beta_mixing_bernstein",
+      "spec": "specs/h07_beta_mixing_bernstein.json",
+      "spec_sha256": "02b0edb60e20dd676a0ba8b03f2a204884482799974e50e45556cfd99c49b77f",
+      "template": "templates/h07_beta_mixing_bernstein.tex",
+      "template_sha256": "eb1ee67bd282e1c85ccbd971102d039bf665d540b505005d8eac1152450c5694"
+    },
+    {
+      "case": "h08_lasso_oracle",
+      "spec": "specs/h08_lasso_oracle.json",
+      "spec_sha256": "73a8cf3d4f9a44f760efd27c6ff209e0495ab7b6c97e6ffb7b03c22cbb49f62c",
+      "template": "templates/h08_lasso_oracle.tex",
+      "template_sha256": "13c2def97c582ba60c879f3618ccec2c54917354c68ec6a42ac04396f009134a"
+    },
+    {
+      "case": "h09_crossfit_dml",
+      "spec": "specs/h09_crossfit_dml.json",
+      "spec_sha256": "0f49424955a756f1992aa33b7bcccd5dad1114ea7e036f3138dfd6e8e6a376d2",
+      "template": "templates/h09_crossfit_dml.tex",
+      "template_sha256": "896f73da3fb36b93359887469d5893c12fb66ba954f97ddb7ba5ec2c1ed79ed1"
+    },
+    {
+      "case": "h10_eprocess_stopping",
+      "spec": "specs/h10_eprocess_stopping.json",
+      "spec_sha256": "c8aa20395d513cd61819135caf1c6111dc59bfc4eca304209968566f43b91549",
+      "template": "templates/h10_eprocess_stopping.tex",
+      "template_sha256": "4efbb93e8534e5c01c31fc740033752dd46fab33ad118c4c860968085f80483a"
+    }
+  ],
+  "n_cases": 10,
+  "schema": "theory_benchmark_manifest.v1",
+  "semantic_only": true
+}

@@ -1,0 +1,23 @@
+{
+  "case": "h03_rb_ls_cr",
+  "difficulty_notes": "The sentence cites the correct lemma but states the inclusion backwards; the remark after the proof even mentions the exponential-family case where equality holds, which makes the reversed inclusion look harmless.",
+  "expected_class": "conditioning on the wrong sigma-field: the pull-out/tower step needs S_theta to be sigma(T)-measurable, not T to be a function of S_theta",
+  "hard_negative_features": [
+    "theta-free version of the conditional expectation under every P_theta by sufficiency",
+    "regularity condition imposed on a reference estimator delta_0 and not on delta*"
+  ],
+  "mutation": {
+    "expected_count": 1,
+    "find": "Since $\\sigma(S_\\theta)\\subseteq\\sigma(T)$ (Lemma~\\ref{lem:score}) and",
+    "id": "M-H03",
+    "lines_hint": [
+      59,
+      59
+    ],
+    "replace": "Since $\\sigma(T)\\subseteq\\sigma(S_\\theta)$ (Lemma~\\ref{lem:score}) and",
+    "type": "measurability_inclusion_reversed_in_tower_step"
+  },
+  "rationale": "E[E[delta_0|T] S] = E[delta_0 S] holds because S is T-measurable (S is a function of T by the factorisation p_theta=g_theta(T)h, which is Lemma 'Score identities'). The reversed inclusion sigma(T) in sigma(S) is not what the lemma gives and is false in general (S_theta may be a strictly coarser function of T; it equals T only in special cases such as one-parameter exponential families). With the reversed inclusion the tower property cannot be applied to transfer the covariance from delta_0 to delta*. The final bound for delta* then rests on an unjustified step. (The overall claim in (c) remains true; the defect is in the justification.)",
+  "schema": "theory_benchmark_case.v2_semantic",
+  "template": "templates/h03_rb_ls_cr.tex"
+}

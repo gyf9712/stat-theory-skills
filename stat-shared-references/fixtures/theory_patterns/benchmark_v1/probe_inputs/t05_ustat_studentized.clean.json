@@ -1,0 +1,55 @@
+{
+  "payload": {
+    "claims": [
+      {
+        "claimed": {
+          "mono": {
+            "exp": {
+              "n": "-1/2"
+            }
+          }
+        },
+        "derived": {
+          "mono": {
+            "exp": {
+              "n": "-1/2"
+            }
+          }
+        },
+        "id": "sqrt_n_scale_nondegenerate",
+        "relation": "le"
+      },
+      {
+        "expr": {
+          "prod": [
+            {
+              "mono": {
+                "coef": 1,
+                "exp": {
+                  "n": "1/2"
+                }
+              }
+            },
+            {
+              "mono": {
+                "coef": 1,
+                "exp": {
+                  "n": -1
+                }
+              }
+            }
+          ]
+        },
+        "id": "remainder_negligible",
+        "relation": "o1"
+      }
+    ],
+    "variables": {
+      "n": {
+        "independent": true
+      }
+    }
+  },
+  "probe": "rate_ledger",
+  "schema": "benchmark_probe_input.v1"
+}

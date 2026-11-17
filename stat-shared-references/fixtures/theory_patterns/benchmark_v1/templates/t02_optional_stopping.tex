@@ -1,0 +1,27 @@
+\begin{theorem}[Optional stopping with an integrable stopped family]\label{thm:ost}
+Let $(M_n)_{n\ge0}$ be a martingale with respect to a filtration $(\mathcal F_n)_{n\ge0}$
+and let $\tau$ be an $(\mathcal F_n)$-stopping time. Assume that $\tau<\infty$ almost surely
+and that the family $\{M_{n\wedge\tau}:n\ge0\}$ is uniformly integrable. Then $M_\tau$ is
+integrable and $\mathbb E[M_\tau]=\mathbb E[M_0]$.
+\end{theorem}
+
+\begin{proof}
+Write $M^\tau_n=M_{n\wedge\tau}$. We first show that $(M^\tau_n)$ is a martingale. Since
+$\{\tau\ge n+1\}=\{\tau\le n\}^c\in\mathcal F_n$,
+\[
+M^\tau_{n+1}-M^\tau_n=\mathbf 1\{\tau\ge n+1\}\,(M_{n+1}-M_n),
+\]
+and therefore
+\[
+\mathbb E\bigl[M^\tau_{n+1}-M^\tau_n\mid\mathcal F_n\bigr]
+=\mathbf 1\{\tau\ge n+1\}\,\mathbb E[M_{n+1}-M_n\mid\mathcal F_n]=0 .
+\]
+Taking expectations, $\mathbb E[M^\tau_n]=\mathbb E[M^\tau_0]=\mathbb E[M_0]$ for every $n$.
+
+Because $\tau<\infty$ almost surely, $M^\tau_n=M_\tau$ for all $n\ge\tau$, hence
+$M^\tau_n\to M_\tau$ almost surely. An almost surely convergent sequence that is
+uniformly integrable converges in $L^1$ (Vitali). In particular $M_\tau\in L^1$ and
+\[
+\mathbb E[M_\tau]=\lim_{n\to\infty}\mathbb E[M^\tau_n]=\mathbb E[M_0].
+\]
+\end{proof}

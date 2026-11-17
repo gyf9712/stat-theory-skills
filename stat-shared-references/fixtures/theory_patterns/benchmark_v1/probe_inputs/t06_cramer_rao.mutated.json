@@ -1,0 +1,77 @@
+{
+  "payload": {
+    "domains": {
+      "theta": {
+        "hi": null,
+        "lo": 0,
+        "lo_open": true
+      }
+    },
+    "expressions": [
+      {
+        "expr": {
+          "args": [
+            {
+              "var": "theta"
+            }
+          ],
+          "exp": -2,
+          "op": "pow"
+        },
+        "name": "info_positive",
+        "require": "positive"
+      },
+      {
+        "expr": {
+          "args": [
+            {
+              "args": [
+                {
+                  "const": "1/3"
+                },
+                {
+                  "args": [
+                    {
+                      "var": "theta"
+                    }
+                  ],
+                  "exp": 2,
+                  "op": "pow"
+                }
+              ],
+              "op": "mul"
+            },
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "const": 1
+                    }
+                  ],
+                  "exp": 2,
+                  "op": "pow"
+                },
+                {
+                  "args": [
+                    {
+                      "var": "theta"
+                    }
+                  ],
+                  "exp": -2,
+                  "op": "pow"
+                }
+              ],
+              "op": "div"
+            }
+          ],
+          "op": "sub"
+        },
+        "name": "cr_gap_uniform_zero_theta",
+        "require": "nonneg"
+      }
+    ]
+  },
+  "probe": "boundary_scan",
+  "schema": "benchmark_probe_input.v1"
+}

@@ -1,0 +1,23 @@
+{
+  "payload": {
+    "claimed_level": "1/2500",
+    "events": [
+      {
+        "count_used": 1,
+        "id": "hoeffding_term",
+        "needed_count": 1,
+        "per": "event",
+        "prob": "1/5000"
+      },
+      {
+        "count_used": 2,
+        "id": "coupling_term",
+        "needed_count": 200,
+        "per": "block",
+        "prob": "1/10000"
+      }
+    ]
+  },
+  "probe": "probability_budget",
+  "schema": "benchmark_probe_input.v1"
+}

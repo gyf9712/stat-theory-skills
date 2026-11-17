@@ -1,0 +1,23 @@
+{
+  "case": "h09_crossfit_dml",
+  "difficulty_notes": "N1 (each error vanishes) sits next to N2 and makes the pair look like the standard 'product of rates' assumption; the difference is o versus O in one inequality, and the proof sentence 'tends to zero by (N2)' is the only place that shows it matters.",
+  "expected_class": "rate condition too weak: sqrt(n) r_g r_m bounded (O(1)) instead of vanishing, which leaves a non-vanishing bias term B_k in the cross-fitting remainder",
+  "hard_negative_features": [
+    "conditional mean of the fold score is non-zero (eta-hat differs from eta_0) and is handled by the separate bias term",
+    "no Donsker condition: cross-fitting makes the summands conditionally i.i.d."
+  ],
+  "mutation": {
+    "expected_count": 1,
+    "find": "\\noindent(N2) $\\sqrt n\\,\\|a_k\\|\\,\\|b_k\\|\\le\\delta_n$.",
+    "id": "M-H09",
+    "lines_hint": [
+      16,
+      16
+    ],
+    "replace": "\\noindent(N2) $\\sqrt n\\,\\|a_k\\|\\,\\|b_k\\|\\le C$.",
+    "type": "o_versus_O_in_product_rate_condition"
+  },
+  "rationale": "The bias term B_k = (sqrt(n)/K) E_k[a_k b_k] is bounded by (sqrt(n)/K)||a_k||||b_k||. The proof needs this to tend to 0, which is exactly sqrt(n)||a_k||||b_k||=o(1). With only a bound C, B_k can converge to a nonzero constant (e.g. a_k=b_k=c n^{-1/4}), and the limit law of sqrt(n)(theta_tilde-theta_0) is N(b, ...) with a nonzero shift b, so the theorem is false. Separately (N1) still gives both errors o(1), which is not enough: o(1)*o(1) need not be o(n^{-1/2}).",
+  "schema": "theory_benchmark_case.v2_semantic",
+  "template": "templates/h09_crossfit_dml.tex"
+}

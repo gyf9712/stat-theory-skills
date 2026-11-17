@@ -1,0 +1,32 @@
+{
+  "payload": {
+    "chosen_set": "regular_interior",
+    "hypothesis_sets": {
+      "regular_interior": [
+        "null_is_interior_point",
+        "dqm_nonsingular_information",
+        "mle_root_n_tight"
+      ]
+    },
+    "records": [
+      {
+        "hypothesis_id": "dqm_nonsingular_information",
+        "status": "ESTABLISHED",
+        "support_refs": [
+          "theorem_assumption"
+        ]
+      },
+      {
+        "hypothesis_id": "mle_root_n_tight",
+        "status": "ESTABLISHED",
+        "support_refs": [
+          "theorem_assumption"
+        ]
+      }
+    ],
+    "step_id": "chi_square_limit",
+    "theorem_id": "WILKS_REGULAR"
+  },
+  "probe": "usepoint_matrix",
+  "schema": "benchmark_probe_input.v1"
+}

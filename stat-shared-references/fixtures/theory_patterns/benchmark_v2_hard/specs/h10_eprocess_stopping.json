@@ -1,0 +1,23 @@
+{
+  "case": "h10_eprocess_stopping",
+  "difficulty_notes": "Nonnegativity of the factor still holds on the enlarged range (checked at both endpoints in the proof), and the displayed proof of the supermartingale step only says 'by H_0', so the sign condition is never restated.",
+  "expected_class": "composite one-sided null with a two-sided bet: negative lambda makes the factor have conditional mean above 1 when E[X|F]<m, so E is not a supermartingale",
+  "hard_negative_features": [
+    "multipliers lambda_t may depend arbitrarily on the past (predictable), which looks like data snooping",
+    "the process can jump over 1/alpha so only E_tau>=1/alpha is used, and tau=infinity is handled by the martingale limit"
+  ],
+  "mutation": {
+    "expected_count": 1,
+    "find": "$\\mathcal F_{t-1}$-measurable with $0\\le\\lambda_t\\le1/m$, and put",
+    "id": "M-H10",
+    "lines_hint": [
+      4,
+      4
+    ],
+    "replace": "$\\mathcal F_{t-1}$-measurable with $-1/(1-m)\\le\\lambda_t\\le1/m$, and put",
+    "type": "sign_constraint_dropped_one_sided_null"
+  },
+  "rationale": "Under H_0 only E[X_t|F_{t-1}]<=m is assumed. The factor 1+lambda_t(X_t-m) has conditional mean 1+lambda_t(E[X_t|F_{t-1}]-m), which is <=1 only when lambda_t>=0. With lambda_t negative and E[X_t|F]<m the conditional mean exceeds 1. Example: X_t=0 for all t, m=1/2, lambda_t=-2 (allowed by the mutated range) gives E_t=2^t, so the test rejects with probability 1 under a null distribution; (a), (b) and (c) all fail. The clean range [0,1/m] keeps nonnegativity (check at X=0) and the sign needed for the supermartingale property. For the simple null E[X_t|F]=m negative lambda would be fine, which is why the range looks natural.",
+  "schema": "theory_benchmark_case.v2_semantic",
+  "template": "templates/h10_eprocess_stopping.tex"
+}
