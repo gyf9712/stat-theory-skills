@@ -442,6 +442,9 @@ class SemanticRulesTest(unittest.TestCase):
         self.assertIn("undocumented_flag", rules(f, "WARN"))
 
 
+# The live-doc checks need the installed layout (skills/ directories beside stat-shared-references/);
+# in the source repo the skills live under skills/, so these are skipped there.
+@unittest.skipUnless((SHARED.parent / "proofcheck" / "SKILL.md").exists(), "installed layout required")
 class LiveDocsTest(unittest.TestCase):
     """Doc-only rules must stay clean on the real files (CLI-dependent rules may move while the CLI changes)."""
 
