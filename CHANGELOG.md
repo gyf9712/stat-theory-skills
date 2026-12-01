@@ -1,5 +1,43 @@
 # Changelog
 
+## v1.13.0 — Credit re-proved results; extract shared lemmas (proof architecture)
+
+Trigger: arXiv 2611.08412 compared proof dependency graphs in human-written and AI-written papers.
+- In AI-written papers, external citations are 0.2% of results, against 6.1% in human papers.
+- Their stated results almost always carry a proof: 0.2% are left unproved, against 21% for humans.
+- Their intermediate steps feed stated results directly far more often: 87% against 58%.
+- Those papers went through outline, write, audit and revise, and the structure survived.
+
+The paper does not assess correctness, but it exposed a pipeline gap. Our rules make re-deriving
+cheaper than citing: an unchecked citation is inadmissible, and proof-writer has no web tools. That
+is right for a proof package, but nothing at paper time turned the re-derivations back into
+credit or merged shared steps. Converged with Codex in four rounds (threadId
+`01a232d1-bccc-7e41-83ee-3b19560c3840`, xhigh), and a code review fixed seven defects. The aim is
+credit to prior work and reusable lemmas for their own sake, not evading a detector.
+
+- **proof-writer:** an optional `attribution-candidate` / `source-hint` / `relation` block on a
+  `CLOSED-LOCAL` obligation that re-proves a known result. Values are recall-only and carry no
+  theorem numbers. Optional `reuse-id`, copied from the register and never minted. Hard rules gain
+  one line.
+- **`proof_gap_scan.py` 1.3.1:** a new WARN tier, never touching the exit code, for malformed
+  attribution or reuse metadata. The new keys are registered as known fields, so they are not
+  folded into `closed at`.
+- **New `proof-architecture-register.md` and `proof_architecture_check.py`, with 22 tests.**
+  - The register is `PROOF_ARCHITECTURE.md`, with `KR-`/`SI-` rows.
+  - Dispositions: `IMPORT` / `REPROVE_ATTRIBUTED` / `NOT_SAME` / `EXTRACT` / `INLINE` /
+    `PENDING`.
+  - Packages are discovered under the register's directory, so an omitted package cannot hide a
+    candidate.
+  - `--stage plan` reports the open decisions as INFO; `--stage draft` fails on them.
+  - Pipes inside escapes, code or `$math$` are treated as cell content.
+- **New citation purpose, `attribution`** (`citation-purpose-protocol.md`), with a gate-matrix
+  column and the `result_owner` relational role. Floor: `source_checked` while drafting,
+  `independently_checked` at sign-off.
+- **theory-design** initializes the register from the lemma scaffold, because audit loops do not
+  change structure.
+- **Not built:** a "consequence pass" for side corollaries and links to prior work, and any
+  structural "looks human" score.
+
 ## v1.12.2 — extend register coverage to claim restatement and proof-repair
 
 Follow-up to v1.12.1 after the writing repo added at-a-glance statement layout and proof reasoning-visibility to the register section. Two theory-repo touch-ups so the discipline is applied wherever this repo writes proof or statement text, not only inherited implicitly:

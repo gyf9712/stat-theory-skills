@@ -303,8 +303,8 @@ class RunnerTest(unittest.TestCase):
             json.loads(js.read_text(encoding="utf-8"))
 
     def test_versions(self):
-        self.assertEqual(pgs.SCRIPT_VERSION, "1.2.0")
-        self.assertEqual(pgs.rules.RULES_VERSION, "1.2.0")
+        self.assertEqual(pgs.SCRIPT_VERSION, "1.3.1")
+        self.assertEqual(pgs.rules.RULES_VERSION, "1.3.1")
 
     def test_digest_covers_script_and_rules_and_ignores_crlf(self):
         d1 = pgs.compute_rules_digest()
@@ -415,6 +415,125 @@ class WriterPackageTest(unittest.TestCase):
         live = pgs.load_shared_enums()
         self.assertEqual(live["warnings"], [])
         self.assertIn(pgs.rules.VERIFICATION_NOT_CHECKED, live["verification"])
+
+
+ATTR_PKG = """# Proof Package
+
+## Claim
+The estimator satisfies the stated bound.
+
+## Status
+PROVABLE AS STATED
+Writer result: DRAFTED_COMPLETE
+Verification: Not checked
+
+## Dependency Map
+1. Claim depends on O1 and O2.
+
+## Obligation Ledger
+{ledger}
+
+## Proof
+By the blocking construction we obtain display (3); combining it with (5) gives the claim.
+
+## Verification Checks
+- citation identity: pass
+"""
+
+GOOD_O1 = """- O1 [Bernstein for blocks] — CLOSED-LOCAL. Closed at: step 2, eq. (3).
+  - attribution-candidate: Bernstein inequality for beta-mixing sequences
+  - source-hint: Merlevede, Peligrad and Rio (2009)
+  - relation: variant
+  - reuse-id: SI-1"""
+PLAIN_O2 = "- O2 [rate assembly] — CLOSED-LOCAL. Closed at: step 3, eq. (5)."
+
+
+def attr_scan(o1=GOOD_O1, o2=PLAIN_O2):
+    return scan_text(ATTR_PKG.format(ledger=o1 + "\n" + o2))
+
+
+class AttributionWarnTest(unittest.TestCase):
+    """attribution-candidate / reuse-id metadata: WARN tier, never blocks closure."""
+
+    def _warns(self, findings):
+        return [f.id for f in findings if f.status == "WARN"]
+
+    def test_well_formed_block_is_clean_and_parsed(self):
+        findings, ctx, _ = attr_scan()
+        self.assertEqual(self._warns(findings), [])
+        self.assertFalse([f for f in findings if f.status == "STRUCTURAL-INCOMPLETE"])
+        obs, _, _ = pgs.parse_obligations(pgs.split_sections(ATTR_PKG.format(ledger=GOOD_O1)))
+        self.assertEqual(obs[0].fields["relation"], "variant")
+        self.assertEqual(obs[0].fields["reuse id"], "SI-1")
+        self.assertEqual(obs[0].fields["closed at"], "step 2, eq. (3).")
+
+    def test_unbulleted_keys_are_not_swallowed_into_closed_at(self):
+        o1 = ("- O1 [Bernstein] — CLOSED-LOCAL. Closed at: step 2.\n"
+              "    attribution-candidate: Bernstein inequality\n"
+              "    source-hint: UNKNOWN\n"
+              "    relation: exact")
+        obs, _, _ = pgs.parse_obligations(pgs.split_sections(ATTR_PKG.format(ledger=o1)))
+        self.assertEqual(obs[0].fields["closed at"], "step 2.")
+        self.assertEqual(obs[0].fields["source hint"], "UNKNOWN")
+
+    def test_misplaced_on_cited(self):
+        o1 = ("- O1 [import] — CLOSED-CITED.\n  - clause used: c\n  - assumption map: (S1)<-(A1)\n"
+              "  - conclusion fit: exact\n  - source-status: checked-now\n"
+              "  - attribution-candidate: X\n  - source-hint: Y (2001)\n  - relation: exact")
+        findings, _, _ = attr_scan(o1)
+        self.assertIn("attribution_misplaced", self._warns(findings))
+
+    def test_incomplete_trio(self):
+        o1 = "- O1 [b] — CLOSED-LOCAL. Closed at: step 2.\n  - attribution-candidate: Bernstein"
+        findings, _, _ = attr_scan(o1)
+        self.assertIn("attribution_incomplete", self._warns(findings))
+
+    def test_proof_template_relation_is_redirected(self):
+        o1 = GOOD_O1.replace("relation: variant", "relation: proof-template")
+        findings, _, _ = attr_scan(o1)
+        hit = [f for f in findings if f.id == "attribution_relation_invalid"]
+        self.assertTrue(hit)
+        self.assertIn("technique_inheritance", hit[0].fix_hint)
+
+    def test_trailing_ledger_line_folded_into_relation_is_not_flagged(self):
+        # Acceptance run 2: a stray unindented note after the last obligation is folded
+        # into its last field by the parser; the relation's leading value is still valid.
+        o2 = PLAIN_O2 + "\nLemmas/Bridges: L1 proves O1; no bridges."
+        findings, _, _ = attr_scan(GOOD_O1, o2)
+        self.assertEqual(self._warns(findings), [])
+        o1 = GOOD_O1.replace("  - reuse-id: SI-1", "") + "\nLemmas/Bridges: L1 proves O1."
+        findings, _, _ = attr_scan(o1)
+        self.assertNotIn("attribution_relation_invalid", self._warns(findings))
+        findings, _, _ = attr_scan(GOOD_O1.replace("relation: variant", "relation: exact-ish"))
+        self.assertIn("attribution_relation_invalid", self._warns(findings))
+
+    def test_recalled_theorem_number(self):
+        o1 = GOOD_O1.replace("(2009)", "(2009), Theorem 2")
+        findings, _, _ = attr_scan(o1)
+        self.assertIn("attribution_recalled_number", self._warns(findings))
+        o1 = GOOD_O1.replace("(2009)", "(2009), a Lemma-type bound")
+        findings, _, _ = attr_scan(o1)
+        self.assertNotIn("attribution_recalled_number", self._warns(findings))
+        rx = pgs._RECALLED_NUMBER_RE
+        for hit in ("theorem 2", "Theorem~2", "Lemma A.3", "Thm. 3.1", "Prop-4", "Theorem II", "lemma iv"):
+            self.assertTrue(rx.search("Smith (2001), " + hit), hit)
+        for miss in ("Smith (2001)", "a Lemma-type bound", "the correct 2009 version",
+                     "Theorem of Hoeffding", "UNKNOWN", "Bernstein-type proposition in"):
+            self.assertFalse(rx.search(miss), miss)
+
+    def test_malformed_reuse_id(self):
+        findings, _, _ = attr_scan(GOOD_O1.replace("SI-1", "rl3"))
+        self.assertIn("reuse_id_malformed", self._warns(findings))
+
+    def test_warn_never_changes_exit_code(self):
+        o1 = GOOD_O1.replace("relation: variant", "relation: bogus")
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "pkg.md"
+            p.write_text(ATTR_PKG.format(ledger=o1 + "\n" + PLAIN_O2), encoding="utf-8")
+            code, out, _ = run_main(["--proof", str(p)])
+        self.assertEqual(code, 0)
+        self.assertIn("attribution_relation_invalid", out)
+        self.assertIn("WARN (malformed attribution metadata", out)
 
 
 if __name__ == "__main__":

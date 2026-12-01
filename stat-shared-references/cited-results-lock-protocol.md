@@ -106,9 +106,10 @@ Each owner skill that updates the lock manifest follows the same discipline:
 - Every row's `Reference` resolves to an existing cache entry.
 - Every row's `Entry hash at decision` matches the cache entry's current hash, OR the row is flagged STALE in the validation report.
 - Every load-bearing row (purpose in `{load_bearing, benchmark_claim, comparative}`) is at `independently_checked` or higher; if not, the row is flagged GAP.
+- Every `attribution` row (a re-proved result credited to its owner; `proof-architecture-register.md`) is at `source_checked` or higher, `independently_checked` at sign-off; if not, GAP.
 - Every `axis or lineage bridge recorded` column for `partial` rows points to an existing artifact.
 
-Validation findings are written to `audit/08_post_repair/lock_manifest_validation.md` (the one location; `proofcheck --post-repair` Step P3.7 writes the same file). The findings are warnings, not blockers, except for the verification floor gap on load-bearing rows: those block submission until upgraded or downgraded.
+Validation findings are written to `audit/08_post_repair/lock_manifest_validation.md` (the one location; `proofcheck --post-repair` Step P3.7 writes the same file). The findings are warnings, not blockers, except for verification-floor gaps on load-bearing rows and on `attribution` rows: those block submission until upgraded or downgraded (`cache_queue_lint.py`).
 
 ## Conflict Resolution
 

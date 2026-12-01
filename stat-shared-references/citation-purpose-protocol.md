@@ -12,7 +12,7 @@ generator: stat-theory-skills citation purpose protocol, Codex round 2 threadId 
 
 # Citation Purpose Protocol
 
-Companion to `literature-cache-protocol.md` (router) and `applicability-axes.md` (axis definitions). This file defines the seven citation purposes a statistics paper uses, the per-purpose axis-match requirements, and the verification gates.
+Companion to `literature-cache-protocol.md` (router) and `applicability-axes.md` (axis definitions). This file defines the citation purposes a statistics paper uses, the per-purpose axis-match requirements, and the verification gates.
 
 ## When to Read
 
@@ -24,7 +24,7 @@ Companion to `literature-cache-protocol.md` (router) and `applicability-axes.md`
 
 This file does NOT need to be loaded for cache miss / new entry creation (those flows live in `cache-verification-states.md`).
 
-## The Seven Citation Purposes
+## The Citation Purposes
 
 The same paper can be cited at multiple sites in the same project, each with a different purpose. The citing skill declares the purpose at citation time; the cache enforces the purpose-specific gate.
 
@@ -37,6 +37,7 @@ The same paper can be cited at multiple sites in the same project, each with a d
 | `standard_tool` | Invoking a well-known tool by name: Talagrand inequality, Bernstein's inequality, Hanson-Wright, Davis-Kahan, Sudakov-Fernique, Slepian, Le Cam two-point, Fano, Assouad, Hoeffding, McDiarmid, Cauchy-Schwarz beyond schema-exempt, Doob, Burkholder-Davis-Gundy, etc. The cited paper is the canonical source of the tool, not a specific result reused. | Axis match NOT required (tools cross settings). Cache must record which form of the tool is invoked (constants, dimensions, dependence). | `source_checked`. The tool's name + canonical form must match the entry. |
 | `lineage_positioning` | Cited paper anchors or names the theoretical line the current work continues, extends, refines, or departs from. The citation is the positioning claim ("we extend the line of X by ..."). | Same `theoretical_lineage.primary_line` OR cache entry's `role_in_literature` is `anchor` / `canonical_first` for the line. Axis match NOT required; lineage match is the weight. | `source_checked`. `independently_checked` when the lineage match itself is the contribution claim. |
 | `background_motivation` | Cited paper motivates the problem (real data, scientific question, prior empirical finding). The citation does not bear on technical claims. | No axis check. | `source_checked`. |
+| `attribution` | Credits the owner of a result the paper proves locally ("a version of X; proof included for completeness"). Discharges no proof obligation; the claim is ownership and the stated relation. Arises from a proof-writer `attribution-candidate` resolved `REPROVE_ATTRIBUTED` in `PROOF_ARCHITECTURE.md` (`proof-architecture-register.md`). | No axis check (the local proof carries the logic). Record the relation (`exact` / `special-case` / `variant`) and the `package#O-id` in the bridge column. | `source_checked`; `independently_checked` at author sign-off, because the claimed relation (not only the source text) must be compared. |
 
 ## Decision Algorithm
 
@@ -106,6 +107,13 @@ elif purpose == lineage_positioning:
 elif purpose == background_motivation:
     no axis check
     require verification_state >= source_checked
+
+elif purpose == attribution:
+    no axis check (the local proof carries the logic)
+    require relation (exact | special-case | variant) and package#O-id recorded
+        in axis_or_lineage_bridge
+    require verification_state >= source_checked
+    require verification_state >= independently_checked at author sign-off
 ```
 
 The decision plus its rationale is recorded in the project's `cited_results.lock.md` under the `citation_purpose` and `axis_or_lineage_bridge` columns.
@@ -116,7 +124,7 @@ A citation without a declared purpose is treated as **BLOCKED for high-stakes si
 
 ### Trigger keywords that force a purpose declaration
 
-Even at a prose site, the presence of any of the following keywords in the same sentence or its immediate surroundings forces a purpose declaration. The site cannot default to `background_motivation` when these are present; the citing skill must choose `load_bearing`, `benchmark_claim`, `comparative`, `lineage_positioning`, `technique_inheritance`, or `standard_tool` and document the choice.
+Even at a prose site, the presence of any of the following keywords in the same sentence or its immediate surroundings forces a purpose declaration. The site cannot default to `background_motivation` when these are present; the citing skill must choose `load_bearing`, `benchmark_claim`, `comparative`, `lineage_positioning`, `technique_inheritance`, `standard_tool`, or `attribution` and document the choice.
 
 | Keyword family | Typical examples | Most likely purpose |
 |---|---|---|
@@ -129,6 +137,7 @@ Even at a prose site, the presence of any of the following keywords in the same 
 | Standard-tool invocation | "by the X inequality", "by X's lemma", "applying X to", "via X's bound" | `standard_tool` |
 | Contrast / comparison | "in contrast to", "unlike", "as opposed to", "compared with" | `comparative` |
 | Match / equivalence | "matches the rate of", "achieves the same bound as", "equivalent to" | `benchmark_claim` |
+| Credit for a re-proved result | "a version of", "due to", "for completeness we include", "we reprove" | `attribution` |
 
 When two or more keyword families coexist in the same sentence (e.g., "extending the line of Bickel and Levina (2008), we sharpen their rate"), each maps to a separate citation site with its own purpose. The same paper appears twice in `cited_results.lock.md` with different purposes (lineage_positioning AND benchmark_claim).
 
@@ -150,6 +159,7 @@ Cannot infer purpose from context. Choose one:
   standard_tool        — invoking Bickel-Levina as a canonical tool (rare; they are typically lineage/anchor)
   lineage_positioning  — positioning our work within their methodological line
   background_motivation— motivating the problem; no technical claim
+  attribution          — crediting the owner of a result we prove locally
 
 Pending declaration.
 ```
@@ -208,6 +218,7 @@ The two role fields are separate dimensions:
 | `lineage_descendant` | This paper postdates the current paper; cited for completeness; usually rare |
 | `parallel_independent` | This paper is contemporary independent work on a related problem |
 | `motivation_source` | This paper supplies the problem motivation; no technical claim shared |
+| `result_owner` | Current paper proves this paper's result locally and credits it (`attribution`) |
 | `not_applicable` | Citation purpose is `background_motivation` only |
 
 These two role fields combined disambiguate citations that look the same at the abstract level but differ in technical role. The `cited_results.lock.md` records both at citation time.
@@ -216,16 +227,17 @@ These two role fields combined disambiguate citations that look the same at the 
 
 The verification floor depends on both the citation site and the citation purpose. The full matrix:
 
-| Decision site | load_bearing | benchmark_claim | comparative | technique_inheritance | standard_tool | lineage_positioning | background_motivation |
-|---|---|---|---|---|---|---|---|
-| Introduction or related work, prose | n/a | `independently_checked` | `independently_checked` | `source_checked` | `source_checked` | `source_checked` | `source_checked` |
-| Citation in repair file (`Citation-Fix`, `Strengthen-Proof`, `Insert-Lemma`) | `independently_checked` | n/a | `independently_checked` | `source_checked`+ identified device | `source_checked`+ identified tool | n/a | n/a |
-| Positioning claim against the cited paper | n/a | `independently_checked` | `independently_checked` | n/a | n/a | `independently_checked` | n/a |
-| Weakened-Claim defense / Assumption-Extension defense | `independently_checked` | `independently_checked` | `independently_checked` | n/a | n/a | n/a | n/a |
-| Repair priority L4 Add-Assumption (cited "natural weaker variant considered and rejected") | `independently_checked` | n/a | `independently_checked` | n/a | n/a | n/a | n/a |
-| Mock-review fatal-or-major concern | `independently_checked` | `independently_checked` | `independently_checked` | n/a | n/a | n/a | n/a |
-| Theorem in manuscript invoking the cited result as a step | `independently_checked` (`human_signed` on main chain) | n/a | `independently_checked` | `source_checked`+ device identified | `source_checked`+ tool identified | n/a | n/a |
-| Author sign-off before submission | `human_signed` every load-bearing reference | `human_signed` every benchmark | `human_signed` every comparative | `independently_checked` every device | `independently_checked` every tool | `independently_checked` every lineage | `source_checked` every background |
+| Decision site | load_bearing | benchmark_claim | comparative | technique_inheritance | standard_tool | lineage_positioning | background_motivation | attribution |
+|---|---|---|---|---|---|---|---|---|
+| Introduction or related work, prose | n/a | `independently_checked` | `independently_checked` | `source_checked` | `source_checked` | `source_checked` | `source_checked` | n/a |
+| Citation in repair file (`Citation-Fix`, `Strengthen-Proof`, `Insert-Lemma`) | `independently_checked` | n/a | `independently_checked` | `source_checked`+ identified device | `source_checked`+ identified tool | n/a | n/a | n/a |
+| Positioning claim against the cited paper | n/a | `independently_checked` | `independently_checked` | n/a | n/a | `independently_checked` | n/a | n/a |
+| Weakened-Claim defense / Assumption-Extension defense | `independently_checked` | `independently_checked` | `independently_checked` | n/a | n/a | n/a | n/a | n/a |
+| Repair priority L4 Add-Assumption (cited "natural weaker variant considered and rejected") | `independently_checked` | n/a | `independently_checked` | n/a | n/a | n/a | n/a | n/a |
+| Mock-review fatal-or-major concern | `independently_checked` | `independently_checked` | `independently_checked` | n/a | n/a | n/a | n/a | n/a |
+| Theorem in manuscript invoking the cited result as a step | `independently_checked` (`human_signed` on main chain) | n/a | `independently_checked` | `source_checked`+ device identified | `source_checked`+ tool identified | n/a | n/a | n/a |
+| Result proved locally and credited to its owner (`REPROVE_ATTRIBUTED` in `PROOF_ARCHITECTURE.md`) | n/a | n/a | n/a | n/a | n/a | n/a | n/a | `source_checked` + relation recorded |
+| Author sign-off before submission | `human_signed` every load-bearing reference | `human_signed` every benchmark | `human_signed` every comparative | `independently_checked` every device | `independently_checked` every tool | `independently_checked` every lineage | `source_checked` every background | `independently_checked` every attribution |
 
 If the required floor is not met, the skill emits the verification-request prompt defined in `cache-verification-states.md`. No silent upgrade.
 

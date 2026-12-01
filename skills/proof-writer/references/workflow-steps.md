@@ -10,7 +10,8 @@
 
 ### 1. Gather context
 Determine the target by priority: (1) the package path and statement revision passed by the caller (`/proof-repair`), (2) a path the user specified, (3) a proof draft referenced in local notes or theorem files. A new package never replaces another issue's package.
-Read the target if it exists, plus theorem notes and any files the user names.
+Read the target if it exists, plus theorem notes and any files the user names, plus
+`PROOF_ARCHITECTURE.md` in the project root if present (read-only; its shared-intermediate IDs feed `reuse-id`).
 Extract the exact claim, assumptions, notation, any user sketch, and nearby lemmas
 the draft depends on. If notation or assumptions are ambiguous, state the exact
 interpretation you will use before proving anything.

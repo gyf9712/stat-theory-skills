@@ -5,7 +5,7 @@ It checks that the package is CLOSED, not that the mathematics is CORRECT. It
 parses the Obligation Ledger and the surrounding sections and flags the cases
 where the package structurally cannot support its claimed status.
 
-Two tiers of findings:
+Three tiers of findings:
 
   STRUCTURAL-INCOMPLETE  mechanical and decidable; affects the exit code. These
                          are the cases where the package contradicts itself:
@@ -19,6 +19,16 @@ Two tiers of findings:
                          unparseable, a non-empty ledger from which no obligation
                          could be parsed, or empty Verification Checks under a
                          provable status.
+
+  WARN                   mechanical but not a closure defect; never affects the
+                         exit code. Malformed attribution metadata on an
+                         obligation (attribution-candidate / source-hint /
+                         relation / reuse-id): the attribution trio placed on
+                         a non-CLOSED-LOCAL obligation or incomplete, relation
+                         outside its enum, a recalled theorem number in
+                         source-hint, or a reuse-id that is not an SI-<n> ID
+                         (reuse-id itself may sit on any obligation state). proof_architecture_check.py turns
+                         these into FAILs at paper-assembly (draft) stage.
 
   CANDIDATE              advisory only; never affects the exit code. Heuristic
                          hedge-phrase hits in the proof body (every occurrence,
@@ -83,7 +93,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import proof_gap_scan_rules as rules  # noqa: E402
 
-SCRIPT_VERSION = "1.2.0"
+SCRIPT_VERSION = "1.3.1"
 
 ENUMS_PATH = HERE.parent / "enums.json"
 
@@ -148,7 +158,7 @@ class Obligation:
 @dataclass
 class Finding:
     id: str
-    status: str        # STRUCTURAL-INCOMPLETE | CANDIDATE | INFO
+    status: str        # STRUCTURAL-INCOMPLETE | WARN | CANDIDATE | INFO
     message: str
     evidence: dict = field(default_factory=dict)
     fix_hint: Optional[str] = None
@@ -363,6 +373,7 @@ def parse_status(sections: dict) -> tuple[Optional[str], Optional[str], list]:
 def _is_known_field(key: str) -> bool:
     k = normalize(key)
     known = {normalize(f) for fl in rules.REQUIRED_FIELDS.values() for f in fl} | {"bridge ref"}
+    known |= {normalize(f) for f in rules.ATTRIBUTION_KEYS} | {normalize(rules.REUSE_ID_KEY)}
     return k in known
 
 
@@ -668,6 +679,68 @@ def check_ledger_present(ledger_present, has_text, obligations, status) -> list[
     return findings
 
 
+_ATTR_KEYS = [normalize(k) for k in rules.ATTRIBUTION_KEYS]
+_REUSE_KEY = normalize(rules.REUSE_ID_KEY)
+_RECALLED_NUMBER_RE = re.compile(rules.RECALLED_NUMBER_RE)
+_REGISTER_ID_RE = re.compile(rules.REGISTER_ID_RE)
+
+
+def _warn(fid, ob, message, evidence=None, fix=None) -> Finding:
+    ev = {"obligation": ob.oid, "line": ob.line}
+    ev.update(evidence or {})
+    return Finding(fid, "WARN", message, ev, fix)
+
+
+def check_attribution(obligations) -> list[Finding]:
+    """WARN-tier: malformed attribution / reuse metadata. Never blocks closure."""
+    findings = []
+    relations = {normalize(r): r for r in rules.ATTRIBUTION_RELATIONS}
+    redirects = {normalize(k): v for k, v in rules.ATTRIBUTION_RELATION_REDIRECTS.items()}
+    for ob in obligations:
+        present = [k for k in _ATTR_KEYS if k in ob.fields]
+        if present:
+            if ob.state != rules.ATTRIBUTION_STATE:
+                findings.append(_warn(
+                    "attribution_misplaced", ob,
+                    f"{ob.oid} carries attribution metadata but is {ob.state or 'untyped'}; "
+                    f"attribution-candidate belongs only on {rules.ATTRIBUTION_STATE}.",
+                    {"state": ob.state},
+                    "A cited result is already attributed by its applicability block; drop the trio."))
+            missing = [k for k in _ATTR_KEYS if k not in ob.fields or not ob.fields[k].strip()]
+            if missing:
+                findings.append(_warn(
+                    "attribution_incomplete", ob,
+                    f"{ob.oid} has an incomplete attribution block; missing or empty: {', '.join(missing)}.",
+                    {"missing": missing},
+                    "Give all three: attribution-candidate, source-hint (UNKNOWN allowed), relation."))
+            rel = ob.fields.get(normalize("relation"), "").strip()
+            # The ledger parser folds an unindented trailing line (e.g. a stray
+            # "Lemmas: ..." note after the last obligation) into the last field, so
+            # accept a valid first token; only the leading value is the relation.
+            if rel and normalize(rel) not in relations and normalize(rel.split()[0]) not in relations:
+                hint = redirects.get(normalize(rel)) or f"Use one of {rules.ATTRIBUTION_RELATIONS}."
+                findings.append(_warn(
+                    "attribution_relation_invalid", ob,
+                    f"{ob.oid} relation {rel!r} is not one of {rules.ATTRIBUTION_RELATIONS}.",
+                    {"value": rel}, hint))
+            hint_val = ob.fields.get(normalize("source-hint"), "")
+            m = _RECALLED_NUMBER_RE.search(hint_val)
+            if m:
+                findings.append(_warn(
+                    "attribution_recalled_number", ob,
+                    f"{ob.oid} source-hint states a theorem number ({m.group(0)!r}) from recall.",
+                    {"source_hint": hint_val},
+                    "Keep source-hint to author/year/result name; the number is checked at assembly."))
+        rid = ob.fields.get(_REUSE_KEY, "").strip()
+        if _REUSE_KEY in ob.fields and not _REGISTER_ID_RE.match(rid):
+            findings.append(_warn(
+                "reuse_id_malformed", ob,
+                f"{ob.oid} reuse-id {rid!r} is not a shared-intermediate register ID like 'SI-2'.",
+                {"value": rid},
+                "Copy the ID from PROOF_ARCHITECTURE.md; never mint one in the package."))
+    return findings
+
+
 _HEDGE_RES = [
     (label, re.compile(r"(?<![\w-])(?:" + body + r")(?![\w-])", re.I))
     for label, body in rules.HEDGE_PATTERNS
@@ -734,6 +807,7 @@ def run_scan(args) -> tuple[list[Finding], dict]:
     findings += check_dependency_refs(obligations, sections)
     findings += check_status_verification(obligations, status, verification, sections)
     findings += check_writer_package(writer_result, writer_present, status, verification, obligations)
+    findings += check_attribution(obligations)
     pn = _proof_name(sections)
     findings += check_hedges(sections, lines0.get(pn, 1) if pn else 1)
 
@@ -752,7 +826,7 @@ def run_scan(args) -> tuple[list[Finding], dict]:
 
 
 def _summarize(findings) -> dict:
-    out = {"STRUCTURAL-INCOMPLETE": 0, "CANDIDATE": 0, "INFO": 0}
+    out = {"STRUCTURAL-INCOMPLETE": 0, "WARN": 0, "CANDIDATE": 0, "INFO": 0}
     for f in findings:
         out[f.status] = out.get(f.status, 0) + 1
     return out
@@ -781,6 +855,7 @@ def render_markdown(findings, context) -> str:
     lines.append("")
     lines.append("## Summary")
     lines.append(f"- STRUCTURAL-INCOMPLETE (blocks provable status): {s['STRUCTURAL-INCOMPLETE']}")
+    lines.append(f"- WARN (malformed attribution metadata; fix before paper assembly): {s['WARN']}")
     lines.append(f"- CANDIDATE (advisory, review): {s['CANDIDATE']}")
     lines.append("")
     lines.append("> This linter checks closure, not correctness. A clean scan does not "

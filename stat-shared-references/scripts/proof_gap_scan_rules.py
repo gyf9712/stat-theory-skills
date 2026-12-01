@@ -6,7 +6,7 @@ sha256 digest of (script body + this file, CRLF normalized to LF) into every
 report for provenance.
 """
 
-RULES_VERSION = "1.2.0"
+RULES_VERSION = "1.3.1"
 
 # --- Status vocabulary (must match proof-writer SKILL.md and proof-closure-machinery.md) ---
 
@@ -88,6 +88,24 @@ FIT_REQUIRING_BRIDGE = "weaker-with-bridge"
 
 # source-status value that downgrades a provable package to Conditionally verified.
 SOURCE_STATUS_UNVERIFIED = "unverified-source"
+
+# --- Attribution metadata (WARN; mechanical, but never blocks closure) ---
+# A CLOSED-LOCAL obligation whose local derivation re-proves a known result may carry
+# this trio (proof-construction.md). proof-writer has no web tools, so every value is
+# recall-only by construction. Paper assembly resolves it via PROOF_ARCHITECTURE.md
+# (proof_architecture_check.py); malformed metadata is a WARN here, a FAIL there.
+ATTRIBUTION_KEYS = ["attribution-candidate", "source-hint", "relation"]
+ATTRIBUTION_STATE = "CLOSED-LOCAL"
+ATTRIBUTION_RELATIONS = ["exact", "special-case", "variant"]
+# A borrowed proof template is technique inheritance, not attribution of a result.
+ATTRIBUTION_RELATION_REDIRECTS = {"proof-template": "record it under Anchors and Borrowing (technique_inheritance), not as an attribution-candidate"}
+# A recalled theorem/lemma number stated as fact (source-hint must stay a hint).
+# Matched case-insensitively: "Theorem 2", "theorem~2", "Lemma A.3", "Thm. 3.1", "Prop-4", "Theorem II".
+RECALLED_NUMBER_RE = r"(?i)\b(?:theorem|thm|lemma|lem|proposition|prop|corollary|cor)\.?[\s~-]*(?:[a-z]\.?\d|\d|[ivx]+\b)"
+# Optional pointer to a shared-intermediate row minted by PROOF_ARCHITECTURE.md.
+REUSE_ID_KEY = "reuse-id"
+# reuse-id points only at shared-intermediate rows (proof-architecture-register.md).
+REGISTER_ID_RE = r"^SI-\d+$"
 
 # --- Advisory only (CANDIDATE; never affects exit code, brittle by nature) ---
 

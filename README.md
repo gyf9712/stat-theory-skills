@@ -177,7 +177,8 @@ not certify correctness it cannot actually check.
 | Script | Checks | Exit code |
 |---|---|---|
 | `proof_index.py` | Theorem inventory, `\ref` dependency DAG, topological check order, cycle detection, cross-file reference leaks | 1 on structural failure |
-| `proof_gap_scan.py` | Obligation Ledger closure: `BLOCKED` under a provable status, missing closure fields, undefined bridge IDs, blank verification checks | 1 on structural incompleteness |
+| `proof_gap_scan.py` | Obligation Ledger closure: `BLOCKED` under a provable status, missing closure fields, undefined bridge IDs, blank verification checks; malformed `attribution-candidate` / `reuse-id` metadata as WARN | 1 on structural incompleteness |
+| `proof_architecture_check.py` | `PROOF_ARCHITECTURE.md` against the proof packages: every re-proved known result is cited or credited (`IMPORT` / `REPROVE_ATTRIBUTED`), every shared step is `EXTRACT`ed or kept `INLINE` with a reason, sources and lock sites agree; `--stage draft` forbids undecided rows | 1 on a mechanical disagreement |
 | `simulation_ledger_check.py` | Claim Evidence Ledger: approved state vocabulary, one row per claim, DESIGN covers every adequacy dimension, no `CONTRADICTED` without triage; plus `--self-lint` for the skill file | 1 on hard assertion failure |
 | `skill_lint.py` | Every file reference in a `SKILL.md` resolves in the **installed** layout; no control characters | 1 on unresolvable reference |
 | `venue_tiers.py` | Rule data: venue credibility tiers T1–T4 | — |

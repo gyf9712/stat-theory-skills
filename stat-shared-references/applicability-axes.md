@@ -20,7 +20,7 @@ Companion to `literature-cache-protocol.md` (router) and `citation-purpose-proto
 - When checking compatibility at citation time for `load_bearing`, `benchmark_claim`, `comparative` purposes (the three purposes that exercise the axis check).
 - When extending the family vocabulary for a new domain.
 
-This file does NOT need to be loaded for `lineage_positioning`, `technique_inheritance`, `standard_tool`, or `background_motivation` citations — those purposes do not run the axis check.
+This file does NOT need to be loaded for `lineage_positioning`, `technique_inheritance`, `standard_tool`, `background_motivation`, or `attribution` citations — those purposes do not run the axis check.
 
 ## The Eight Axes
 

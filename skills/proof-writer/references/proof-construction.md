@@ -44,6 +44,21 @@ object the linter can check, and `BLOCKED` carries a full attack record.
 
 - **`CLOSED-LOCAL`** — discharged by an explicit local derivation. Field: the step or
   equation transition that closes it.
+  - **Attribution candidate (optional, only on `CLOSED-LOCAL`).** If the local derivation
+    re-proves a standard or published result, which is common because uncheckable citations are
+    inadmissible, add the three fields below. Do not add them for a graduate-core fact that is
+    only *applied* (the whitelist in `../../stat-shared-references/proof-strategy.md`, e.g. the
+    Borel–Cantelli lemma or a union bound): applying a named tool is not re-proving it. The fields:
+    `attribution-candidate` (the result's name), `source-hint` (author/year, or `UNKNOWN`), and
+    `relation` (`exact` | `special-case` | `variant`). Every value is recalled, because
+    proof-writer cannot inspect sources. So `source-hint` never states a theorem number, and the
+    field never affects closure. A borrowed proof *template* is not attribution: record it under
+    Anchors and Borrowing. Paper assembly resolves each candidate in `PROOF_ARCHITECTURE.md`
+    (`../../stat-shared-references/proof-architecture-register.md`), so the paper credits the
+    owner instead of silently re-deriving.
+  - **`reuse-id` (optional).** If the caller passed `PROOF_ARCHITECTURE.md` and this obligation
+    is one of its shared-intermediate rows, copy that row's ID (e.g. `reuse-id: SI-1`). Never mint
+    an ID.
 - **`CLOSED-CITED`** — discharged by a load-bearing imported result. Requires an inline
   **applicability block** (only load-bearing imports get one; background and anchor
   citations do not):

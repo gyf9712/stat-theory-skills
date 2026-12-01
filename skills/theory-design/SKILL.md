@@ -732,6 +732,13 @@ premise; each theorem later lists only the subset it uses.
 
 Hand `assumptions.lock.md` to `/proof-writer` alongside `FRAMEWORK_DESIGN.md`.
 
+**Proof architecture (THEORY / METHODOLOGY).** Proof structure is fixed here, not in later
+audits; audit loops do not change it. From the T6/M7 lemma scaffold, initialize
+`PROOF_ARCHITECTURE.md` per `../stat-shared-references/proof-architecture-register.md`. Classify
+every known result as `IMPORT` or `REPROVE_ATTRIBUTED` (`KR-` rows), and every step that two or more
+results will use as `EXTRACT` or `INLINE` with a reason (`SI-` rows). `PENDING` is allowed until
+packages exist. Pass the register to `/proof-writer` with the lock file.
+
 ---
 
 ## Quick start (single command)

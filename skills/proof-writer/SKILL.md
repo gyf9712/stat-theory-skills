@@ -31,6 +31,7 @@ not that the prose reads smoothly. Detail lives in `references\`; read the file 
 - `assumptions.lock.md` is strictly read-only: invoke assumptions by registry ID, never append a row, never invent `A_new1`; a needed new one is an `ASSUMPTION_CHANGE_REQUEST` with premise `PROPOSED:<issue-id>:<n>`.
 - Preserve the user's original statement; a weaker claim or added assumption is a labeled request to the caller, never a silent replacement.
 - Every nontrivial obligation ends `CLOSED-LOCAL`, `CLOSED-CITED` (with applicability block) or `BLOCKED` (with attack record); never close an obligation with prose.
+- A `CLOSED-LOCAL` step that re-proves a known result carries an `attribution-candidate` block (recall-only, no theorem numbers) so the paper credits the owner; never silently re-derive (references\proof-construction.md).
 - No sketch, partial expansion or deferred step; no "clearly/obviously/by standard arguments"; if only a sketch is completable, output a Blockage Record.
 - Any `BLOCKED` obligation forbids `PROVABLE AS STATED`; an `unverified-source` load-bearing citation caps the package at `AUDIT_PASS_CONDITIONAL` territory.
 - Locate the verification target and bottleneck before forward algebra (Trap Catalogue in `../stat-shared-references/proof-strategy.md`); write the proof in Big Four register, not bullet lists.

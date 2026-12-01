@@ -54,6 +54,10 @@ Statement revision proved: [frozen statement id/revision, or "user-supplied clai
 
 ## Obligation Ledger
 - O1 [short label] — CLOSED-LOCAL. Closed at: step 3, eq. (4).
+  - attribution-candidate: Bernstein inequality for β-mixing sequences   (only if O1 re-proves a known result)
+  - source-hint: Merlevède, Peligrad and Rio (2009)   (author/year or UNKNOWN; no theorem number)
+  - relation: variant   (exact | special-case | variant)
+  - reuse-id: SI-1   (only if the caller's PROOF_ARCHITECTURE.md lists this step; copied, never minted)
 - O2 [short label] — CLOSED-CITED.
   - clause used: ...
   - assumption map: (S1)←(A2); (S2)←L1
