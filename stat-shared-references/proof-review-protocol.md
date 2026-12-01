@@ -22,7 +22,7 @@ Commands below use the `proofaudit` abbreviation defined there (section 0).
 
 ```text
 mcp__codex__codex:
-  model: gpt-5.6-sol
+  model: gpt-6.2-sol
   config: {"model_reasoning_effort": "xhigh"}
   prompt: <the exact contents of audit/state/reviews/<call-id>/prompt.txt>
 ```
@@ -32,7 +32,7 @@ mcp__codex__codex:
   content classes (theorem, rate, quantifier, assumption, dependency edge, convergence verdict) are
   all in the forced-`xhigh` set, and the proof pipeline runs one tier (`reviewer-routing.md` lists
   `/proof-checker` as `xhigh` for the proof pipeline).
-- **No model fallback.** The pair is `gpt-5.6-sol` at `xhigh`, nothing else (round 2 policy). If the
+- **No model fallback.** The pair is `gpt-6.2-sol` at `xhigh`, nothing else (round 2 policy). If the
   model or `xhigh` is unavailable, or any error names the model as unknown, the call ends with
   `error_code REVIEW_UNAVAILABLE` and the gate stays blocked; the executor does not try another model
   or a lower effort. Timeout, rate limit, quota, transport, server, sandbox, context-length and parse

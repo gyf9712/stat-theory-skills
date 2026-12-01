@@ -33,7 +33,7 @@ class LifecycleTests(common.WS):
         self.assertEqual(code, 0, ex)
         doc = json.loads((self.ws / "PROOF_AUDIT.json").read_text(encoding="utf-8"))
         self.assertEqual(doc["verdict"], "PASS")
-        self.assertEqual(doc["reviewer_model"], "gpt-5.6-sol")
+        self.assertEqual(doc["reviewer_model"], "gpt-6.2-sol")
         self.assertEqual(doc["reviewer_reasoning"], "xhigh")
         self.assertEqual(doc["review_independence"], "cross-family")
         self.assertFalse(doc["details"]["formal_verification"])

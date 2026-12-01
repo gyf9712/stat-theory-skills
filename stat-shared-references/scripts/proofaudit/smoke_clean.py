@@ -66,12 +66,12 @@ def review(role, unit):
         "files_read": list(c["input_paths"]), "steps_reviewed": "all listed steps"}}), encoding="utf-8")
     tool_call_id = "tc-smoke-%d" % n[0]
     trace = scratch / ("t%d.txt" % n[0])
-    trace.write_text("codex mcp tool_call_id=%s threadId=%s model=gpt-5.6-sol effort=xhigh prompt_sha256=%s "
+    trace.write_text("codex mcp tool_call_id=%s threadId=%s model=gpt-6.2-sol effort=xhigh prompt_sha256=%s "
                      "response_sha256=%s" % (tool_call_id, thread, c["prompt_sha256"],
                                              sha256_bytes(resp.read_bytes())), encoding="utf-8")
     rcp = scratch / ("rc%d.json" % n[0])
     rcp.write_text(json.dumps({
-        "provider": "codex-mcp", "tool_call_id": tool_call_id, "thread_id": thread, "model": "gpt-5.6-sol",
+        "provider": "codex-mcp", "tool_call_id": tool_call_id, "thread_id": thread, "model": "gpt-6.2-sol",
         "reasoning": "xhigh", "prompt_sha256": c["prompt_sha256"], "response_sha256": sha256_bytes(resp.read_bytes()),
         "provider_trace_sha256": sha256_bytes(trace.read_bytes())}), encoding="utf-8")
     run("review-complete", "--call-id", cid, "--response", str(resp), "--receipt", str(rcp), "--trace", str(trace))

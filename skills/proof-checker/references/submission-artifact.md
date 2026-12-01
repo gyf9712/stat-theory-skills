@@ -28,7 +28,7 @@
   "thread_id": "<reviewer thread id of the last accepted unit-review call, or null>",
   "executor_model": "<recorded at init or null>",
   "executor_family": "anthropic",
-  "reviewer_model": "gpt-5.6-sol",
+  "reviewer_model": "gpt-6.2-sol",
   "reviewer_family": "openai",
   "review_independence": "cross-family | same-family | deterministic",
   "acceptance_status": "accepted | provisional",

@@ -35,7 +35,7 @@ not prevented). The audit is cooperative and honest-executor (no broker, no prov
 use the full line in code blocks, absolute `--workspace` paths, never bare `python` (Store stub) and
 never SKILL-relative script paths. Specifications: `../../stat-shared-references/proof-audit-schema.md`
 (vocabulary and objects), `proof-audit-protocol.md` (roles, state, repair flow),
-`proof-review-protocol.md` (every Codex call: fixed `gpt-5.6-sol` + `xhigh`, fresh threads, path-only
+`proof-review-protocol.md` (every Codex call: fixed `gpt-6.2-sol` + `xhigh`, fresh threads, path-only
 prompts, failure handling). Those win over any wording below.
 
 ---
@@ -47,7 +47,7 @@ prompts, failure handling). Those win over any wording below.
 ## Constants
 
 - MAX_REVIEW_ROUNDS = 3 (per finding; the same cap in every proof skill; also counts blind re-reviews)
-- REVIEWER_MODEL = `gpt-5.6-sol`, reasoning `xhigh`, fixed for every proof review (no `high`, `medium`, or `ultra` proof review). There is no model or effort fallback in the proof pipeline: if the pinned pair is unavailable the call is recorded with `error_code REVIEW_UNAVAILABLE` and blocks the gate. The model and effort of a call come only from a provider receipt (`review-complete --receipt`), never from what the executor declares. Manual backend uses a **non-Claude** model at `xhigh` (the executor is Claude, so a Claude reviewer voids the cross-model invariant).
+- REVIEWER_MODEL = `gpt-6.2-sol`, reasoning `xhigh`, fixed for every proof review (no `high`, `medium`, or `ultra` proof review). There is no model or effort fallback in the proof pipeline: if the pinned pair is unavailable the call is recorded with `error_code REVIEW_UNAVAILABLE` and blocks the gate. The model and effort of a call come only from a provider receipt (`review-complete --receipt`), never from what the executor declares. Manual backend uses a **non-Claude** model at `xhigh` (the executor is Claude, so a Claude reviewer voids the cross-model invariant).
 - REVIEWER_BACKEND = `codex` by default; `— reviewer: manual` selects Manual Review MCP (if unavailable, stop and print the install command; do not fall back to Codex). There is no other backend and no "difficulty" level: `oracle-pro` and `nightmare` are not wired into the routing and are not accepted.
 - Artifacts (logical names; paths come from `artifact-paths.json`): the shared workspace's `issues`, `local_check`, `evidence`, `codex_discussion`; `PROOF_SKELETON` is a generated view of the obligation records; `PROOF_AUDIT.json` is **exported by `proofaudit export`**, never hand-written; the Markdown audit log is a **dated per-run view** (`PROOF_AUDIT_<audit-id>.md`), not a cumulative file, and a previous run's log is archived and never given to a reviewer. State is CLI-managed (`RESULTS.json` + `events.jsonl`); `PROOF_CHECK_STATE.json` is retired.
 - **RENDER_HTML = true** - When `true` (default), render the **final report view** to HTML at workflow end via `/render-html`. Non-blocking: if it fails the audit still counts as complete. Set `false` to skip, or pass `— render html: false`.
@@ -58,7 +58,7 @@ Every call follows `../../stat-shared-references/proof-review-protocol.md`:
 
 1. `proofaudit review-begin` renders the path-only prompt from a fixed template and writes the call as
    `PENDING` (thread id null).
-2. `mcp__codex__codex` with `model: gpt-5.6-sol`, `config: {"model_reasoning_effort": "xhigh"}`, prompt =
+2. `mcp__codex__codex` with `model: gpt-6.2-sol`, `config: {"model_reasoning_effort": "xhigh"}`, prompt =
    the generated `prompt.txt` verbatim. (Manual backend: `mcp__manual_review__review`, same prompt, a
    non-Claude model at `xhigh`; replies via `mcp__manual_review__review_reply`.)
 3. First action on return: `proofaudit review-bind` with the thread id; then `review-complete`.
@@ -167,7 +167,7 @@ confirmation required before it is `CONFIRMED` when no exact certificate exists.
 
 ### Cross-model protocol
 - **Executor extracts and records, reviewer critiques independently**: Claude reads the proof, builds ledgers, and records findings; the external reviewer provides adversarial review from the same frozen artifacts. Nobody in this skill implements fixes.
-- **Reviewer reasoning is fixed at `xhigh`** (model `gpt-5.6-sol`) for every proof review; never below `xhigh`, and the model is never changed: an unavailable pair is `REVIEW_UNAVAILABLE` (see `proof-review-protocol.md` section 1). Model and effort are recorded from the provider receipt only.
+- **Reviewer reasoning is fixed at `xhigh`** (model `gpt-6.2-sol`) for every proof review; never below `xhigh`, and the model is never changed: an unavailable pair is `REVIEW_UNAVAILABLE` (see `proof-review-protocol.md` section 1). Model and effort are recorded from the provider receipt only.
 - **Pass paths, not summaries**: the reviewer reads the actual artifacts; do not paste or paraphrase the proof, and do not tell the reviewer what you found.
 - **Threads**: a fresh thread for every independent unit/cluster; `codex-reply` (or `review_reply`) only to re-check the reviewer's own finding, carrying updated artifact paths and finding IDs, never fix summaries. Across separate top-level invocations always start a fresh thread (see "Thread independence" below).
 

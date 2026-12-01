@@ -190,4 +190,4 @@ The formal-pass mode runs `stat-polishing`'s Step 6 Mathematical Expression Econ
 - `stat-notation-audit.md` (stat-writing-skills) — the cross-reference drift audit.
 - `stat-theory-writing.md` (stat-writing-skills) — formalization statement patterns and the venue formalism register.
 - `stat-venue-checklists.md` (stat-writing-skills) — per-venue register.
-- `codex-protocol.md` and `proof-review-protocol.md` — `/proofcheck --post-repair` on a main-chain rewrite uses the same dialogue discipline and the fixed `gpt-5.6-sol` + `xhigh` fresh-thread convergence review; a rewrite with a non-empty semantic diff always needs the re-audit (`proof-audit-protocol.md` section 8).
+- `codex-protocol.md` and `proof-review-protocol.md` — `/proofcheck --post-repair` on a main-chain rewrite uses the same dialogue discipline and the fixed `gpt-6.2-sol` + `xhigh` fresh-thread convergence review; a rewrite with a non-empty semantic diff always needs the re-audit (`proof-audit-protocol.md` section 8).

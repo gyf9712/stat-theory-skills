@@ -63,7 +63,8 @@ ENUM_BLOCKS = {
         "review_role", "role_objective", "review_call_state", "review_blocking_states", "review_error_codes",
         "review_blocking_error_codes", "review_trace_status", "review_providers", "review_state_changing_roles",
         "review_unit_roles",
-        "review_reviewer_verdict", "review_acceptance", "review_fixed", "workflow_state",
+        "review_reviewer_verdict", "review_acceptance", "review_fixed", "review_legacy_accepted_models",
+        "workflow_state",
     ],
     "enum_evidence": [
         "evidence_kind", "s0s1_allowed_evidence_kind", "evidence_exactness", "evidence_status",

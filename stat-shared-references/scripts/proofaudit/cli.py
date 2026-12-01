@@ -159,7 +159,7 @@ def build_parser():
     s.add_argument("--response", required=True, metavar="ABS", help="file containing the reviewer's JSON reply")
     s.add_argument("--receipt", required=True, metavar="ABS",
                    help="JSON {provider, tool_call_id, thread_id, model, reasoning, prompt_sha256, response_sha256, "
-                        "provider_trace_sha256?}; model must be gpt-5.6-sol, reasoning xhigh (no defaults)")
+                        "provider_trace_sha256?}; model must be gpt-6.2-sol, reasoning xhigh (no defaults)")
     s.add_argument("--trace", metavar="ABS",
                    help="trace file whose sha256 equals receipt.provider_trace_sha256 and which names the thread id, "
                         "tool_call_id and the prompt/response sha256 of the call; it is SELF-ATTESTED by the "

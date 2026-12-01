@@ -368,7 +368,8 @@ other state name for a call (generated from `enums.json`):
 | `review_unit_roles` | `statement-gate`, `unit-review`, `evidence-review`, `input-review` |
 | `review_reviewer_verdict` | `ACCEPT`, `REJECT`, `FINDINGS` |
 | `review_acceptance` | `accepted`, `provisional`, `rejected`, `pending` |
-| `review_fixed` | `model` = `gpt-5.6-sol`; `reasoning` = `xhigh`; `family` = `openai` |
+| `review_fixed` | `model` = `gpt-6.2-sol`; `reasoning` = `xhigh`; `family` = `openai` |
+| `review_legacy_accepted_models` | `gpt-5.6-sol` |
 | `workflow_state` | `DISCOVERED`, `STATEMENT_FROZEN`, `GATE_PENDING`, `GATE_PASSED`, `GATE_REJECTED`, `CHECKING`, `CHECKED`, `REVIEW_PENDING`, `REVIEWED`, `REVIEW_TIMEOUT`, `FINALIZED`, `UNFINISHED`, `STALE`, `SUPERSEDED` |
 <!-- END GENERATED:enum_review -->
 

@@ -57,7 +57,7 @@ Every P0 and P1 repair with a complete proof gets a per-repair stress test per
 `../../stat-shared-references/proof-review-protocol.md` (section 7) and the dialogue discipline of
 `../../stat-shared-references/codex-protocol.md`:
 
-- model `gpt-5.6-sol`, reasoning `xhigh` (fixed; the scope is always a theorem, rate, or quantifier);
+- model `gpt-6.2-sol`, reasoning `xhigh` (fixed; the scope is always a theorem, rate, or quantifier);
 - one **fresh** thread per logically independent repair (2-3 only on one dependency edge); the prompt is
   script-rendered with the anti-anchor opening and **file paths only** - never the repair narrative, a
   fix summary, or other repairs' verdicts;

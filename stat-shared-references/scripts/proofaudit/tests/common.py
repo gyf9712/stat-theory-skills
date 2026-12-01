@@ -156,12 +156,12 @@ class WS(unittest.TestCase):
         tool_call_id = "tc-%d-%s" % (self._tc, call_id)
         raw = Path(response_path).read_bytes()
         rec = {"provider": "codex-mcp", "tool_call_id": tool_call_id, "thread_id": thread,
-               "model": "gpt-5.6-sol", "reasoning": "xhigh", "prompt_sha256": c["prompt_sha256"],
+               "model": "gpt-6.2-sol", "reasoning": "xhigh", "prompt_sha256": c["prompt_sha256"],
                "response_sha256": sha256_bytes(raw)}
         trace = None
         if not declared:
             tp = self.scratch / ("trace_%s.txt" % call_id)
-            tp.write_text("mcp codex tool_call_id=%s threadId=%s model=gpt-5.6-sol effort=xhigh prompt_sha256=%s "
+            tp.write_text("mcp codex tool_call_id=%s threadId=%s model=gpt-6.2-sol effort=xhigh prompt_sha256=%s "
                           "response_sha256=%s" % (tool_call_id, thread, c["prompt_sha256"], sha256_bytes(raw)),
                           encoding="utf-8")
             rec["provider_trace_sha256"] = sha256_bytes(tp.read_bytes())

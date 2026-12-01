@@ -16,7 +16,7 @@ uv run python "C:\Users\yguo12\.claude\skills\stat-shared-references\scripts\pro
 uv run python "C:\Users\yguo12\.claude\skills\stat-shared-references\scripts\proofaudit_cli.py" factcheck-begin --workspace "C:\abs\paper-root"
 ```
 
-Then call `mcp__codex__codex` once (`model: gpt-5.6-sol`, `config: {"model_reasoning_effort": "xhigh"}`, fresh thread) with the
+Then call `mcp__codex__codex` once (`model: gpt-6.2-sol`, `config: {"model_reasoning_effort": "xhigh"}`, fresh thread) with the
 prompt file that `factcheck-begin` reports, verbatim. The first action on return is `review-bind`, before parsing any content:
 
 ```powershell
@@ -28,7 +28,7 @@ uv run python "C:\Users\yguo12\.claude\skills\stat-shared-references\scripts\pro
 uv run python "C:\Users\yguo12\.claude\skills\stat-shared-references\scripts\proofaudit_cli.py" snapshot --workspace "C:\abs\paper-root" --kind audit-baseline
 ```
 
-Notes: write the receipt (provider, tool_call_id, thread_id, model `gpt-5.6-sol`, reasoning `xhigh`, prompt and response sha256) and trace files from the MCP return before `review-complete`; a call without `--trace` is only `DECLARED` (provisional) and cannot support a submission PASS. An `UNSUPPORTED` or `CONTRADICTED` claim in `factcheck-record` sends you back to `report-record` (new candidate, new fact-check); never edit the candidate after the fact-check. `finalize-audit --assurance` may not exceed the run's own assurance: raise it first with `set-assurance --to submission` (see contract-and-principles.md).
+Notes: write the receipt (provider, tool_call_id, thread_id, model `gpt-6.2-sol`, reasoning `xhigh`, prompt and response sha256) and trace files from the MCP return before `review-complete`; a call without `--trace` is only `DECLARED` (provisional) and cannot support a submission PASS. An `UNSUPPORTED` or `CONTRADICTED` claim in `factcheck-record` sends you back to `report-record` (new candidate, new fact-check); never edit the candidate after the fact-check. `finalize-audit --assurance` may not exceed the run's own assurance: raise it first with `set-assurance --to submission` (see contract-and-principles.md).
 
 ---
 

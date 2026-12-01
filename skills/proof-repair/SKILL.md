@@ -34,7 +34,7 @@ proposal headed `NON-AUTHORITATIVE PROPOSAL`.
 - A `PAPER_CITATION` input stays `LOCAL_EXCERPT_ONLY` or `NOT_CHECKED` until `quote-record` exists; a repair depending on it is conditional.
 - No LaTeX patch before the reference mode (A or B) is recorded; a post-patch `cross_file_ref_leak` is a patch defect.
 - Repair Priority Ladder is a hard gate: Phase A (L1-L3) exhausted before L4/L5; L4/L5 changes need an Assumption-Extension / Weaken-Claim Change Log, else demoted to L6; level is checked against the CLI statement diff.
-- Stress tests and reviews are path-only, fresh-thread, `gpt-5.6-sol` `xhigh`, max `MAX_REVIEW_ROUNDS = 3`; TIMEOUT/ERROR is never a pass and never triggers another model or effort.
+- Stress tests and reviews are path-only, fresh-thread, `gpt-6.2-sol` `xhigh`, max `MAX_REVIEW_ROUNDS = 3`; TIMEOUT/ERROR is never a pass and never triggers another model or effort.
 - Proof content is drafted by `/proof-writer` only at Run order step 8 (legacy section 5B), into the proposal path, marked `Verification: Not checked` until a Codex pass accepts it; `assumptions.lock.md` changes only via the L4 registry step.
 - Theory layer: a proposal names the pattern/hypothesis/stage obligation it repairs, redoes downstream stages per the stage DAG, and treats an unmet hypothesis as a use-step repair, not a false theorem. must-read: references\theory-logic.md BEFORE step 3.
 - No Lean or other formalization (project decision: mechanisms only).

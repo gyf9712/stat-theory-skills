@@ -35,7 +35,7 @@ read the file named in each step, not the whole directory.
 - Main labels (`init --main-label`) are frozen before any issue or review is recorded; adding one later triggers the mechanical impact recompute (S0/S1 may drop to `SUSPECT`, units go `STALE`): never re-grade by hand.
 - S0, S1 and every INVALID issue need a failure certificate; without one the issue is `CANDIDATE`/`SUSPECT` and the result stays `UNFINISHED`. Float/random evidence is only ever a `CANDIDATE`.
 - Severity is computed by the CLI from axes plus the dependency graph; you propose axes, never the level.
-- Codex reviews: model `gpt-5.6-sol`, `xhigh`, fresh thread per result or cluster, prompts rendered by the CLI, file paths only, never Claude's issue or verdict; never fall back to lower effort or another model.
+- Codex reviews: model `gpt-6.2-sol`, `xhigh`, fresh thread per result or cluster, prompts rendered by the CLI, file paths only, never Claude's issue or verdict; never fall back to lower effort or another model.
 - Counts and tables in the report come only from `report-data`; a fresh read-only fact-check bound to the candidate hash must pass before `finalize-audit`.
 - Theorem-using units get a theory route before the deep check (optional layer): REQUIRED patterns' references are read, every theorem application has a use-point matrix, and an upstream FAIL/CONDITIONAL makes downstream stages BLOCKED/CONDITIONAL, never an independent PASS; an unmet hypothesis is not a false theorem.
 - Never edit the paper and never silently repair a proof: record the mismatch (proves B, claims A).

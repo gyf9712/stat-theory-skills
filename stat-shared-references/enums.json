@@ -66,7 +66,8 @@
   "review_unit_roles": ["statement-gate", "unit-review", "evidence-review", "input-review"],
   "review_reviewer_verdict": ["ACCEPT", "REJECT", "FINDINGS"],
   "review_acceptance": ["accepted", "provisional", "rejected", "pending"],
-  "review_fixed": {"model": "gpt-5.6-sol", "reasoning": "xhigh", "family": "openai"},
+  "review_fixed": {"model": "gpt-6.2-sol", "reasoning": "xhigh", "family": "openai"},
+  "review_legacy_accepted_models": ["gpt-5.6-sol"],
   "review_objectives": {
     "STATEMENT_FIDELITY": "Independently decide whether the canonical object faithfully captures the verbatim LaTeX statement: binders and their order, domains, hypotheses, conclusion, constants and what they may depend on, probability mode, asymptotic regime, uniformity scope. Return REJECT with findings if any element is unfaithful.",
     "UNIT_PROOF_REVIEW": "Independently review this result for mathematical correctness, statement fidelity, missing hypotheses, quantifier, rate and probability errors, and evidence sufficiency. Check every load-bearing external input.",

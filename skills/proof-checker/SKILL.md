@@ -1,6 +1,6 @@
 ---
 name: proof-checker
-description: Cross-model deep-review worker for the proof pipeline. Reviews one theorem/lemma or cluster (or a whole paper when run standalone) through independent GPT-5.6-Sol xhigh review, records issues with failure certificates in the shared proofaudit workspace, and never edits the paper. Whole-paper orchestration and the final report belong to /proofcheck. Use when user says "verify proof", "审证明", "check this proof", "deep review this lemma", or wants an independent cross-model check of a specific proof; use /proofcheck for "proof check" of a full paper.
+description: Cross-model deep-review worker for the proof pipeline. Reviews one theorem/lemma or cluster (or a whole paper when run standalone) through independent GPT-6.2-Sol xhigh review, records issues with failure certificates in the shared proofaudit workspace, and never edits the paper. Whole-paper orchestration and the final report belong to /proofcheck. Use when user says "verify proof", "审证明", "check this proof", "deep review this lemma", or wants an independent cross-model check of a specific proof; use /proofcheck for "proof check" of a full paper.
 argument-hint: "[path-to-tex-file or unit label] [--deep-fix] [--restatement-check] [--workspace ABS]"
 allowed-tools: Bash(*), Read, Grep, Glob, Agent, mcp__codex__codex, mcp__codex__codex-reply, mcp__manual_review__review, mcp__manual_review__review_reply
 ---
@@ -9,7 +9,7 @@ allowed-tools: Bash(*), Read, Grep, Glob, Agent, mcp__codex__codex, mcp__codex__
 
 Cross-model deep-review worker of the proof pipeline (`/proofcheck` is the orchestrator and report owner).
 It reviews one theorem/lemma or cluster (or a whole paper standalone) through independent fresh-thread
-`gpt-5.6-sol` `xhigh` review and records issues with failure certificates in the shared `proofaudit`
+`gpt-6.2-sol` `xhigh` review and records issues with failure certificates in the shared `proofaudit`
 workspace. It is read-only: no paper edits; fixes belong to `/proof-repair`. Do not wrap it in `/loop`,
 `/schedule` or `CronCreate` (verdict-bearing, threads reviewer memory across phases).
 `proofaudit <sub>` = `uv run python "C:\Users\yguo12\.claude\skills\stat-shared-references\scripts\proofaudit_cli.py" <sub>`;
@@ -20,7 +20,7 @@ absolute `--workspace` paths, never bare `python`. Spec files in `../stat-shared
 - Cooperative, honest-executor audit (traces `SELF_ATTESTED_TRACE_BOUND`): a submission PASS is not tamper-resistant; never claim otherwise.
 - The CLI is the agreed single entry point for authority files (not OS-enforced; direct edits are caught later by the hash chain); structured output goes through `capture --stdin` then `record`.
 - This worker is read-only: it never edits the paper, never applies a fix, and owns no final verdict or report.
-- Reviewer is fixed `gpt-5.6-sol` + `xhigh` (manual backend: non-Claude at `xhigh`); no model or effort fallback; unavailable means `REVIEW_UNAVAILABLE` and blocks the gate.
+- Reviewer is fixed `gpt-6.2-sol` + `xhigh` (manual backend: non-Claude at `xhigh`); no model or effort fallback; unavailable means `REVIEW_UNAVAILABLE` and blocks the gate.
 - Review prompts are path-only, rendered by `review-begin`; never paste or paraphrase the proof or tell the reviewer what you found.
 - Fresh thread for every independent unit/cluster review; `codex-reply` only re-checks the reviewer's own finding with updated artifact paths and finding IDs, never fix summaries.
 - Every S0, S1 and INVALID issue needs a failure certificate (exact counterexample or failing step); without one it stays a candidate.
@@ -45,7 +45,7 @@ Each step: read the named reference BEFORE executing it (`must-read:`).
 2. Read the canonical index; pick the target unit/cluster; the statement gate must be `PASSED` (else run the `statement-gate` review first). must-read: references\phase-0-5-obligation-ledger.md BEFORE this step.
 3. Build the proof-obligation ledger (DAG, assumptions, symbols, quantified statements, micro-claims, limit-order map). must-read: references\phase-0-5-obligation-ledger.md BEFORE this step. For units citing classical results also `theory-route` and a use-point matrix. must-read: references\theory-logic.md BEFORE this step.
 4. Render the prompt: `proofaudit review-begin ...` (writes the call `PENDING`). must-read: references\role-and-commands.md BEFORE this step (reviewer protocol and Phase 1 prompts are parts of it).
-5. Call `mcp__codex__codex` (`model: gpt-5.6-sol`, `config: {"model_reasoning_effort": "xhigh"}`) with `prompt.txt` verbatim; first action on return `proofaudit review-bind`, then `proofaudit review-complete --receipt ...` (`review-correct-response`, max 2, for malformed output). must-read: references\role-and-commands.md BEFORE this step.
+5. Call `mcp__codex__codex` (`model: gpt-6.2-sol`, `config: {"model_reasoning_effort": "xhigh"}`) with `prompt.txt` verbatim; first action on return `proofaudit review-bind`, then `proofaudit review-complete --receipt ...` (`review-correct-response`, max 2, for malformed output). must-read: references\role-and-commands.md BEFORE this step.
 6. Capture and record findings: `proofaudit capture --stdin` then `proofaudit record`; the CLI allocates IDs and computes severity. must-read: references\taxonomy.md BEFORE this step (taxonomy, severity axes, side-condition checklists).
 7. Counterexample red team on every key lemma and every INVALID/S0 candidate: `proofaudit evidence-run`, `proofaudit evidence-validate`; inputs via `proofaudit input-check`. must-read: references\red-team.md BEFORE this step.
 8. Optional `--deep-fix`: repair-suggestion records for `/proof-repair --from-review`. must-read: references\deep-fix-mode.md BEFORE this step.

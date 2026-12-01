@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.14.2 — Reviewer model gpt-6.2-sol
+
+Every Codex pin moves from `gpt-5.6-sol` to `gpt-6.2-sol`, at the user's request.
+- `gpt-6.2-sol` is only in the model catalog of codex-cli 0.172 or later. Under 0.153.4 it
+  fails with `model_not_in_accessible_catalog`.
+- Verified through the codex-exec bridge on 0.172.0: first call, thread continuation, and an
+  xhigh read-only review that reads the repo.
+- **proofaudit:** `enums.json` `review_fixed.model` is now `gpt-6.2-sol`.
+  - A new `review_legacy_accepted_models: ["gpt-5.6-sol"]` keeps reviews already accepted
+    under the old pin valid in `schemas.validate_review_call`. Existing audits do not break.
+  - A pending call created under the old pin is superseded, not completed.
+  - New test: `tests/test_reviewer_model_pin.py`.
+  - `gen_schema_tables.py` documents the new key.
+- **Not ours:** `test_journal_security` is flaky. It fails about 1 run in 3 on the unmodified
+  previous commit too.
+
 ## v1.14.1 — Codex external review over the codex CLI
 
 codex-cli 0.154 removed `codex mcp-server`, the entry point every `mcp__codex__codex` call ran

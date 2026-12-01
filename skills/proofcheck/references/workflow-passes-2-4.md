@@ -76,7 +76,7 @@ Record findings through `capture`/`record` as `issues` (category `HIDDEN_ASSUMPT
 
 Follow `../../stat-shared-references/proof-review-protocol.md` for parameters, prompts, threads, and
 failure handling, and `../../stat-shared-references/codex-protocol.md` for the dialogue discipline. In
-short: model `gpt-5.6-sol`, reasoning `xhigh`, a **fresh thread per result or cluster**, prompts
+short: model `gpt-6.2-sol`, reasoning `xhigh`, a **fresh thread per result or cluster**, prompts
 rendered by the CLI from fixed templates and containing **file paths only**. Codex is an adversarial
 reviewer to discuss with, not an oracle.
 
@@ -85,7 +85,7 @@ Claude's issue, severity, or a "Verified" mark. For each shard:
 
 ```powershell
 uv run python "C:\Users\yguo12\.claude\skills\stat-shared-references\scripts\proofaudit_cli.py" review-begin --workspace "C:\abs\paper-root" --role unit-review --unit-id U-0007 --paths "C:\abs\paper-root\audit\01_index\statements\U-0007.json" "C:\abs\paper-root\supplement.tex"
-# call mcp__codex__codex with model gpt-5.6-sol, config {"model_reasoning_effort": "xhigh"}, prompt = the generated prompt.txt
+# call mcp__codex__codex with model gpt-6.2-sol, config {"model_reasoning_effort": "xhigh"}, prompt = the generated prompt.txt
 uv run python "C:\Users\yguo12\.claude\skills\stat-shared-references\scripts\proofaudit_cli.py" review-bind --workspace "C:\abs\paper-root" --call-id RV-0012 --thread-id <threadId returned by the MCP>
 uv run python "C:\Users\yguo12\.claude\skills\stat-shared-references\scripts\proofaudit_cli.py" review-complete --workspace "C:\abs\paper-root" --call-id RV-0012 --response "C:\abs\paper-root\audit\inbox\RV-0012.response.txt" --receipt "C:\abs\paper-root\audit\inbox\RV-0012.receipt.json" --trace "C:\abs\paper-root\audit\inbox\RV-0012.trace.json"
 ```

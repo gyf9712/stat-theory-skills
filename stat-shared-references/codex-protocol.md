@@ -5,7 +5,7 @@ This document defines how Claude skills in `stat-theory-skills` invoke Codex
 **proof-repair**, **theory-sharpen**, **theory-simulation**, and **theory-design**.
 
 > **Scope split.** For every **proof-pipeline** call (`proofcheck`, `proof-checker`, `proof-repair`, and
-> proof stages of other skills) the parameters (`gpt-5.6-sol` + `xhigh`), the script-rendered path-only
+> proof stages of other skills) the parameters (`gpt-6.2-sol` + `xhigh`), the script-rendered path-only
 > prompts, thread rules, call lifecycle (`PENDING` -> bind thread id -> complete / `TIMEOUT`), and failure
 > handling are specified once in `proof-review-protocol.md`, which wins over this file. This file keeps
 > the dialogue discipline (ACCEPT / PUSH BACK / REQUEST CLARIFICATION), the content-class table, and the
@@ -20,8 +20,8 @@ model, effort, sandbox and cwd. What that means for callers:
 - Pass only `prompt`, `model`, `config`, `sandbox` and `cwd`. The bridge silently ignores
   `approval-policy`, `base-instructions` and `developer-instructions`, so a constraint placed there
   never reaches the reviewer. Put it in the prompt.
-- Pin `model: gpt-5.6-sol` on the first call of every thread. With a ChatGPT-account login,
-  plain `gpt-5.6` fails with `model_not_found`.
+- Pin `model: gpt-6.2-sol` on the first call of every thread. It needs codex-cli 0.172 or
+  later; an older CLI fails with `model_not_in_accessible_catalog`.
 - A failed turn comes back with `isError: true` and codex's own error text. Record it as a failed
   call, never as a verdict.
 
@@ -55,7 +55,7 @@ design, simulation plan, etc.) using its own reasoning.
 ### Round 2 — Send to Codex with adversarial framing
 ```
 mcp__codex__codex:
-  model: gpt-5.6-sol
+  model: gpt-6.2-sol
   config: {"model_reasoning_effort": "xhigh"}   # proof content is always xhigh; see Reasoning Effort Ladder
   prompt: |
     You are an adversarial reviewer / senior referee for a top stat journal.
@@ -159,7 +159,7 @@ preferences. In these cases:
 
 ## Reasoning Effort Ladder
 
-This is the **single content-class table** (`stat-codex-dialogue.md` points here). Proof-pipeline calls are always `gpt-5.6-sol` + `xhigh` and never use `medium`. For other skills the default `model_reasoning_effort` is `medium`; escalate to `xhigh` whenever **what is being audited** (not which skill is calling) falls into one of the high-risk content classes below.
+This is the **single content-class table** (`stat-codex-dialogue.md` points here). Proof-pipeline calls are always `gpt-6.2-sol` + `xhigh` and never use `medium`. For other skills the default `model_reasoning_effort` is `medium`; escalate to `xhigh` whenever **what is being audited** (not which skill is calling) falls into one of the high-risk content classes below.
 
 ### Forced `xhigh` triggers
 
@@ -245,7 +245,7 @@ For each P0 / P1 repair with a complete proof, in its own fresh thread (the CLI 
 
 ```
 mcp__codex__codex:
-  model: gpt-5.6-sol
+  model: gpt-6.2-sol
   config: {"model_reasoning_effort": "xhigh"}
   prompt: |   # contents of audit/state/reviews/<call-id>/prompt.txt
     This is an independent repair review. Treat the proposed repair on its
