@@ -61,15 +61,30 @@ LOCK = """| Citation site | Reference | Citation purpose | Verification level at
 """
 
 
+FOLLOW = """
+
+| ID | Main result | Planned role | TeX label |
+|---|---|---|---|
+| MR-1 | uniform deviation rate | headline theorem | thm:main |
+
+| Result | Kind | Claim | Disposition | Reason | Location |
+|---|---|---|---|---|---|
+| MR-1 | corollary | expectation bound | INCLUDE | | cor:rate |
+| MR-1 | recovers-known | Hoeffding rate when p = 1 | INCLUDE | | rem:hoeffding |
+| MR-1 | boundary-case | | NONE | no natural degenerate regime | |
+| MR-1 | prior-work-link | | NONE | covered by the introduction's comparison table | |
+"""
+
+
 class Project:
-    def __init__(self, rows=ROW_KR + ROW_SI, pkg_a=PKG_A, pkg_b=PKG_B, lock=LOCK):
+    def __init__(self, rows=ROW_KR + ROW_SI, pkg_a=PKG_A, pkg_b=PKG_B, lock=LOCK, follow=FOLLOW):
         self._d = tempfile.TemporaryDirectory()
         self.root = Path(self._d.name)
         (self.root / "repairs" / "I-03").mkdir(parents=True)
         (self.root / "PROOF_PACKAGE_thm2.md").write_text(pkg_a, encoding="utf-8")
         (self.root / "repairs" / "I-03" / "proof_package.md").write_text(pkg_b, encoding="utf-8")
         self.register = self.root / "PROOF_ARCHITECTURE.md"
-        self.register.write_text("# Proof Architecture Register\n\n" + HEADER + rows, encoding="utf-8")
+        self.register.write_text("# Proof Architecture Register\n\n" + HEADER + rows + follow, encoding="utf-8")
         self.lock = self.root / "cited_results.lock.md"
         self.lock.write_text(lock, encoding="utf-8")
 
@@ -176,7 +191,7 @@ class CodexReviewFixesTest(unittest.TestCase):
     def test_two_register_tables_are_ambiguous(self):
         p = Project()
         try:
-            p.register.write_text(HEADER + ROW_KR + "\n\n" + HEADER + ROW_SI, encoding="utf-8")
+            p.register.write_text(HEADER + ROW_KR + "\n\n" + HEADER + ROW_SI + FOLLOW, encoding="utf-8")
             self.assertEqual(ids(p.check()[0], "FAIL"), ["register_table_ambiguous"])
         finally:
             p.close()
@@ -202,6 +217,56 @@ class CodexReviewFixesTest(unittest.TestCase):
         self.assertIn("id_duplicate", f)
         for cascade in ("source_duplicate", "reuse_id_unknown", "reuse_id_not_in_sources", "reuse_id_wrong_kind"):
             self.assertNotIn(cascade, f)
+
+
+class FollowThroughTest(unittest.TestCase):
+    """The consequence pass: one decision per (main result, kind)."""
+
+    def _run(self, follow, stage="draft"):
+        p = Project(follow=follow)
+        try:
+            return p.check(stage)[0]
+        finally:
+            p.close()
+
+    def test_complete_table_is_clean(self):
+        self.assertEqual(ids(self._run(FOLLOW)), [])
+
+    def test_missing_tables(self):
+        self.assertIn("main_results_missing", ids(self._run("", "draft"), "FAIL"))
+        self.assertIn("main_results_missing", ids(self._run("", "plan"), "INFO"))
+
+    def test_empty_main_results_table(self):
+        empty = "\n\n| ID | Main result | Planned role | TeX label |\n|---|---|---|---|\n"
+        self.assertIn("main_results_empty", ids(self._run(empty, "draft"), "FAIL"))
+        self.assertIn("main_results_empty", ids(self._run(empty, "plan"), "INFO"))
+
+    def test_missing_pair_is_draft_only(self):
+        f = FOLLOW.replace("| MR-1 | boundary-case | | NONE | no natural degenerate regime | |\n", "")
+        self.assertIn("follow_through_missing", ids(self._run(f, "draft"), "FAIL"))
+        self.assertEqual(ids(self._run(f, "plan"), "FAIL"), [])
+
+    def test_always_fail_rules(self):
+        cases = {
+            "follow_reason_missing": FOLLOW.replace("no natural degenerate regime", ""),
+            "follow_claim_missing": FOLLOW.replace("expectation bound", ""),
+            "follow_result_unknown": FOLLOW + "| MR-9 | corollary | x | INCLUDE | | cor:x |\n",
+            "follow_kind_invalid": FOLLOW.replace("| boundary-case |", "| side-result |"),
+            "follow_disposition_invalid": FOLLOW.replace("| NONE | no natural", "| SKIP | no natural"),
+            "follow_duplicate": FOLLOW.replace(
+                "| MR-1 | prior-work-link |", "| MR-1 | corollary | y | INCLUDE | | cor:y |\n| MR-1 | prior-work-link |"),
+            "main_id_malformed": FOLLOW.replace("| MR-1 | uniform", "| M1 | uniform"),
+        }
+        for fid, follow in cases.items():
+            self.assertIn(fid, ids(self._run(follow, "plan"), "FAIL"), fid)
+
+    def test_pending_and_location_are_draft_only(self):
+        f = FOLLOW.replace("| INCLUDE | | rem:hoeffding |", "| PENDING | | |").replace(
+            "| INCLUDE | | cor:rate |", "| INCLUDE | | |")
+        draft = ids(self._run(f, "draft"), "FAIL")
+        self.assertIn("follow_pending", draft)
+        self.assertIn("follow_location_missing", draft)
+        self.assertEqual(ids(self._run(f, "plan"), "FAIL"), [])
 
 
 class PackageAgreementTest(unittest.TestCase):

@@ -1,5 +1,36 @@
 # Changelog
 
+## v1.14.0 — Result follow-through, and a checker for theorem and proof polishing
+
+Converged with Codex (threadId `01a23321-4021-7940-bfd4-6b8e46a13476`, xhigh). It cut most of the
+proposed hard FAILs to REVIEW: the indexer sees `\ref` edges, not logical dependence.
+
+- **Consequence pass.** `PROOF_ARCHITECTURE.md` gains a `Main Results` table (`MR-` IDs, never
+  inferred from TeX) and a `Result Follow-Through` table.
+  - Each main result gets exactly one row per kind: corollary, recovers-known, boundary-case and
+    prior-work-link.
+  - Each row is decided `INCLUDE` (with its claim and Location) or `NONE` (with a reason).
+  - `proof_architecture_check.py` 1.1.1 validates both tables; theory-design Q7.4 fills them.
+- **New `theory_polish_check.py`, with 21 tests,** for the new writing-repo skill
+  `stat-theory-polish`. It indexes the manuscript before and after a polish with
+  `proof_index.py`'s own parser.
+  - **FAIL:** a labeled result or a proof is lost (renames and relocations go in
+    `POLISH_MAP.json`), the map is malformed, or a `--register` label is missing.
+  - **REVIEW:** a changed statement, hypothesis reference or dependency closure, or uncertain
+    proof coverage.
+  - **CANDIDATE:** style signals.
+  - A self-contained supplement is indexed separately from the main paper.
+- **Acceptance test:** two fresh-context runs of `stat-theory-polish` on an AI-style fixture.
+  - Both passed with 0 FAIL, every bound preserved, the stacked theorem split with its label kept,
+    and the scaffolding and gap-hiding phrases gone.
+  - The runs disagreed in two places, now fixed in the skill: semantic edits wait for the author's
+    approval, and a gap that closes in one verified display may be filled and listed for proofcheck.
+  - A hedge phrase that moved along with its step is now reported as INFO `hedge_moved`, not
+    `hedge_added`.
+- **The formal-statement pass moved** from `stat-polishing` to `stat-theory-polish`. References
+  are updated in `equivalence-ledger-protocol.md`, `proof-closure-machinery.md` and proofcheck's
+  `post-repair.md`.
+
 ## v1.13.0 — Credit re-proved results; extract shared lemmas (proof architecture)
 
 Trigger: arXiv 2611.08412 compared proof dependency graphs in human-written and AI-written papers.

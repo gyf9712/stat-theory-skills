@@ -7,12 +7,12 @@ assumption_ids: []
 issue_ids: []
 commit: pending
 generated: 2026-05-28
-generator: stat-theory-skills equivalence-ledger protocol for the stat-polishing formal-statement-pass mode, Codex threadId 019e7bc0-56ef-7710-8424-e61b6d58399b
+generator: stat-theory-skills equivalence-ledger protocol for the formal-statement-pass mode (now in stat-theory-polish), Codex threadId 019e7bc0-56ef-7710-8424-e61b6d58399b
 ---
 
 # Equivalence Ledger Protocol
 
-Governs the `--formal-statement-pass` mode of `stat-polishing` (in the sibling `stat-writing-skills` repo). That mode rewrites the mathematical FORM of assumptions, definitions, theorem/lemma statements, and displayed conditions into a more formal, more conventional, equivalence-preserving form aligned with the target venue's published register.
+Governs the `--formal-statement-pass` mode of `stat-theory-polish` (in the sibling `stat-writing-skills` repo; it moved there from `stat-polishing`). That mode rewrites the mathematical FORM of assumptions, definitions, theorem/lemma statements, and displayed conditions into a more formal, more conventional, equivalence-preserving form aligned with the target venue's published register.
 
 The danger this protocol exists to contain: **"rewrite into an equivalent more formal form" is exactly the operation that silently changes meaning.** "Well-conditioned design" → "$\lambda_{\min}(\Sigma) \ge c > 0$" silently adds a uniform lower bound. "Sub-Gaussian errors" → "$\mathbb{E} e^{\lambda\epsilon} \le e^{\lambda^2\sigma^2/2}$" pins a constant that may not be intended. This is the same failure mode as proof-repair's semantic edits, and it gets the same grade of guardrail.
 
@@ -20,7 +20,7 @@ This protocol lives in `stat-theory-skills/stat-shared-references/` because it s
 
 ## When to Read
 
-- Before running `stat-polishing --formal-statement-pass`.
+- Before running `stat-theory-polish --formal-statement-pass`.
 - When `/proofcheck` or `/proofcheck --post-repair` encounters an equivalence ledger and must decide whether a formalized statement needs a dependency check.
 - When the author reviews a formal-pass proposal at the per-atomic-claim gate.
 
@@ -100,7 +100,7 @@ One artifact per project: `papers/<project>/EQUIVALENCE_LEDGER.md`. One row per 
 artifact: equivalence_ledger
 project: <project-name>
 generated: <YYYY-MM-DD>
-generator: stat-polishing v1.x.x formal-statement-pass
+generator: stat-theory-polish v1.x.x formal-statement-pass
 ---
 
 # Equivalence Ledger

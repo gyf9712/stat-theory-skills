@@ -8,7 +8,7 @@ showed AI-written proofs cite almost nothing and inline every intermediate.
 Bump RULES_VERSION on any change.
 """
 
-RULES_VERSION = "1.0.0"
+RULES_VERSION = "1.1.0"
 
 # Register table: the first Markdown table whose header has all of these columns
 # (compared lower-case, hyphen/space-insensitive).
@@ -47,3 +47,12 @@ SKIP_DIRS = {".git", "__pycache__", "node_modules"}
 
 # Shared intermediates are defined by having two or more consumers.
 MIN_SHARED_CONSUMERS = 2
+
+# --- Result follow-through (the "consequence pass") ---
+# Main Results: the authoritative list of main results; never inferred from TeX.
+MAIN_COLUMNS = ["id", "main result", "planned role", "tex label"]
+MAIN_ID_RE = r"^MR-\d+$"
+# One row per (main result, kind): every kind is considered and decided.
+FOLLOW_COLUMNS = ["result", "kind", "claim", "disposition", "reason", "location"]
+FOLLOW_KINDS = ["corollary", "recovers-known", "boundary-case", "prior-work-link"]
+FOLLOW_DISPOSITIONS = ["INCLUDE", "NONE", "PENDING"]

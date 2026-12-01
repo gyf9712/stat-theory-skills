@@ -325,6 +325,12 @@ Q7.2: Who will cite this paper? (theorists / methodologists / applied users)
 
 Q7.3: Open problems your theory raises but doesn't solve.
       These go in the Discussion section and seed future papers.
+
+Q7.4: Follow-through for each main result: a corollary, recovery of a known
+      result, a boundary case, a link to prior work. Decide INCLUDE (with
+      the claim) or NONE (with a reason) for each; never add one to fill a
+      slot. Record in PROOF_ARCHITECTURE.md (Main Results + Result
+      Follow-Through tables).
 ```
 
 After T1-T7, FRAMEWORK_DESIGN.md is complete. Hand off:
@@ -737,7 +743,8 @@ audits; audit loops do not change it. From the T6/M7 lemma scaffold, initialize
 `PROOF_ARCHITECTURE.md` per `../stat-shared-references/proof-architecture-register.md`. Classify
 every known result as `IMPORT` or `REPROVE_ATTRIBUTED` (`KR-` rows), and every step that two or more
 results will use as `EXTRACT` or `INLINE` with a reason (`SI-` rows). `PENDING` is allowed until
-packages exist. Pass the register to `/proof-writer` with the lock file.
+packages exist. Also list the Main Results (`MR-` rows; for a methodology paper, its guarantees)
+and the Q7.4 follow-through decisions. Pass the register to `/proof-writer` with the lock file.
 
 ---
 

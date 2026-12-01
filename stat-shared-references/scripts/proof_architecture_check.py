@@ -24,6 +24,13 @@ Finding tiers
         --stage draft only: PENDING rows, rows without Sources, a missing
         Location, an attribution-candidate no row resolves, malformed
         attribution metadata.
+        Follow-through (consequence pass): Main Results table (ID MR-n | Main
+        result | Planned role | TeX label) and Result Follow-Through table
+        (Result | Kind | Claim | Disposition | Reason | Location). Always FAIL:
+        bad/duplicate MR ID, unknown Result, Kind or Disposition outside its
+        enum, duplicate (result, kind), NONE without Reason, INCLUDE without
+        Claim. Draft only: no Main Results table, a missing (result, kind)
+        decision, PENDING, INCLUDE without Location, no TeX label.
         Cells: a pipe escaped as \\| or inside `code` or $math$ is content.
   WARN  mechanical, not blocking: a shared-intermediate row with fewer than two
         consumers.
@@ -59,7 +66,7 @@ sys.path.insert(0, str(HERE))
 import proof_architecture_check_rules as rules  # noqa: E402
 import proof_gap_scan as pgs  # noqa: E402
 
-SCRIPT_VERSION = "1.0.0"
+SCRIPT_VERSION = "1.1.1"
 
 _ID_RE = re.compile(rules.ID_RE)
 _SOURCE_RE = re.compile(rules.SOURCE_RE)
@@ -191,6 +198,67 @@ def parse_lock(path: Path) -> dict:
     return out
 
 
+def check_follow_through(text: str, fail, draft_only) -> None:
+    """Main Results + Result Follow-Through tables (the consequence pass)."""
+    mains, _, n_main = parse_table(text, rules.MAIN_COLUMNS)
+    if mains is None:
+        draft_only("main_results_missing",
+                   "No Main Results table (ID | Main result | Planned role | TeX label); "
+                   "the follow-through pass is not recorded.")
+        return
+    if n_main > 1:
+        fail("main_results_ambiguous", f"{n_main} Main Results tables; keep exactly one.")
+        return
+    if not mains:
+        draft_only("main_results_empty", "The Main Results table has no rows; list every main result.")
+        return
+    main_ids: list = []
+    for r in mains:
+        c = {k: _cell(v) for k, v in r.cells.items()}
+        mid = c["id"]
+        if not re.match(rules.MAIN_ID_RE, mid):
+            fail("main_id_malformed", f"Main result ID {mid!r} is not like 'MR-1'.", line=r.line)
+        elif mid in main_ids:
+            fail("main_id_duplicate", f"Main result ID {mid} appears twice.", line=r.line)
+        else:
+            main_ids.append(mid)
+        if _empty(c["tex label"]):
+            draft_only("main_label_missing", f"{mid}: no TeX label planned.", line=r.line)
+    follow, _, n_follow = parse_table(text, rules.FOLLOW_COLUMNS)
+    if n_follow > 1:
+        fail("follow_through_ambiguous", f"{n_follow} Result Follow-Through tables; keep exactly one.")
+        return
+    seen: set = set()
+    for r in follow or []:
+        c = {k: _cell(v) for k, v in r.cells.items()}
+        res, kind, disp = c["result"], c["kind"].lower(), c["disposition"].upper()
+        where = {"result": res, "kind": kind, "line": r.line}
+        if res not in main_ids:
+            fail("follow_result_unknown", f"Follow-through row names {res!r}, not a Main Results ID.", **where)
+        if kind not in rules.FOLLOW_KINDS:
+            fail("follow_kind_invalid", f"{res}: Kind {c['kind']!r} is not one of {rules.FOLLOW_KINDS}.", **where)
+        if disp not in rules.FOLLOW_DISPOSITIONS:
+            fail("follow_disposition_invalid",
+                 f"{res}/{kind}: Disposition {c['disposition']!r} is not one of {rules.FOLLOW_DISPOSITIONS}.", **where)
+        if (res, kind) in seen:
+            fail("follow_duplicate", f"{res}/{kind} has more than one row.", **where)
+        seen.add((res, kind))
+        if disp == "NONE" and _empty(c["reason"]):
+            fail("follow_reason_missing", f"{res}/{kind}: NONE needs a Reason.", **where)
+        if disp == "INCLUDE":
+            if _empty(c["claim"]):
+                fail("follow_claim_missing", f"{res}/{kind}: INCLUDE needs the Claim.", **where)
+            if _empty(c["location"]):
+                draft_only("follow_location_missing", f"{res}/{kind}: INCLUDE has no Location.", **where)
+        if disp == rules.PENDING:
+            draft_only("follow_pending", f"{res}/{kind}: still PENDING.", **where)
+    for mid in main_ids:
+        gaps = [k for k in rules.FOLLOW_KINDS if (mid, k) not in seen]
+        if gaps:
+            draft_only("follow_through_missing",
+                       f"{mid}: no follow-through decision for {gaps}.", result=mid, kinds=gaps)
+
+
 def run_check(register: Path, stage: str, packages_root: Optional[Path] = None,
               lock: Optional[Path] = None) -> tuple[list, dict]:
     findings: list = []
@@ -203,8 +271,9 @@ def run_check(register: Path, stage: str, packages_root: Optional[Path] = None,
         findings.append(Finding(fid, "FAIL" if draft else "INFO", msg, ev))
 
     reg_dir = register.resolve().parent
-    rows, missing, n_tables = parse_table(
-        register.read_text(encoding="utf-8-sig", errors="replace"), rules.REQUIRED_COLUMNS)
+    reg_text = register.read_text(encoding="utf-8-sig", errors="replace")
+    check_follow_through(reg_text, fail, draft_only)
+    rows, missing, n_tables = parse_table(reg_text, rules.REQUIRED_COLUMNS)
     if rows is None:
         fail("register_table_missing",
              f"No register table with columns {rules.REQUIRED_COLUMNS}; closest header lacks {missing}.")

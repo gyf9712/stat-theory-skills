@@ -14,7 +14,11 @@ loops do not fix it. It has to be decided at plan time and checked before drafti
 ## Location and owners
 
 - File: `PROOF_ARCHITECTURE.md` in the project root, next to `FRAMEWORK_DESIGN.md`.
-- **theory-design** initializes it from the framework's lemma scaffold.
+- **theory-design** initializes it from the framework's lemma scaffold. It also fills Main
+  Results and the follow-through decisions: T7 in a theory paper, the guarantees in a methodology
+  paper.
+- **stat-theory-polish** checks the polished manuscript against the Main Results labels and the
+  `INCLUDE` Locations (`theory_polish_check.py --register`).
 - **proof-writer** reads it if the caller passes it. It copies a shared-intermediate ID into
   `reuse-id` and never mints an ID.
 - **stat-paper-plan** reconciles it against all proof packages (`--stage plan`).
@@ -40,6 +44,31 @@ loops do not fix it. It has to be decided at plan time and checked before drafti
 | shared-intermediate | `EXTRACT` | Becomes a named lemma that every consumer cites | Location |
 | shared-intermediate | `INLINE` | Stays inside one proof | Reason (e.g. one-line fact, exposition) |
 | either | `PENDING` | Not yet decided | Allowed at `--stage plan` only |
+
+## Result follow-through (the consequence pass)
+
+Human papers carry side results that AI-written papers lack: corollaries, recovery of known results,
+boundary cases, and explicit links to prior work. Each one is a decision made per main result.
+Which results count as main is never inferred from the TeX; list them explicitly.
+
+| ID | Main result | Planned role | TeX label |
+|---|---|---|---|
+| MR-1 | uniform deviation rate | headline theorem | thm:main |
+
+| Result | Kind | Claim | Disposition | Reason | Location |
+|---|---|---|---|---|---|
+| MR-1 | corollary | expectation bound $E\|\hat\theta-\theta\| \lesssim n^{-1/2}$ | INCLUDE | | cor:rate |
+| MR-1 | recovers-known | Hoeffding's rate when $p=1$ | INCLUDE | | rem:hoeffding |
+| MR-1 | boundary-case | | NONE | no natural degenerate regime | |
+| MR-1 | prior-work-link | | NONE | the introduction's rate table already compares | |
+
+- Each main result gets exactly one row for each **Kind**: `corollary`, `recovers-known`,
+  `boundary-case` and `prior-work-link`.
+- **Disposition** is `INCLUDE` (needs a Claim, and a Location by draft time), `NONE` (needs a
+  Reason) or `PENDING` (allowed at plan time only).
+- Use a TeX label as the Location (`cor:rate`). `theory_polish_check.py --register` then checks
+  that the label exists in the manuscript.
+- Do not add a side result just to fill a row: `NONE` with a reason is a valid decision.
 
 ## Where rows come from
 
@@ -80,6 +109,21 @@ any letter case. Pass `--packages-root` if they live elsewhere.
 - a missing Location;
 - an attribution-candidate that no row resolves;
 - malformed attribution metadata.
+
+**Follow-through tables:**
+- FAIL in both stages:
+  - a bad or duplicate `MR-` ID;
+  - an unknown Result;
+  - a Kind or Disposition outside its list;
+  - a duplicate (result, kind) pair;
+  - `NONE` without a Reason;
+  - `INCLUDE` without a Claim.
+- FAIL at draft only:
+  - no Main Results table;
+  - a missing (result, kind) decision;
+  - `PENDING`;
+  - `INCLUDE` without a Location;
+  - a main result without a TeX label.
 
 The parser treats a pipe as cell content in three places: when escaped as `\|`, inside a code span,
 and inside `$…$` math. So statements like `$\max_j |X_j|$` parse correctly.
