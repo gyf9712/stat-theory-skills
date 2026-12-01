@@ -277,14 +277,28 @@ After install + `/model opus`:
 /proof-writer [specific claim]
 ```
 
-## Codex MCP (optional but recommended)
+## Codex review (optional but recommended)
 
-Five of the six skills can optionally invoke Codex (OpenAI GPT via MCP) as an
-**adversarial reviewer**. To enable:
+Five of the six skills can optionally invoke Codex (OpenAI GPT) as an **adversarial
+reviewer**. They call the MCP tools `mcp__codex__codex` and `mcp__codex__codex-reply`.
+
+codex-cli 0.154 removed `codex mcp-server`. This repo bundles the **codex-exec bridge**
+(`stat-shared-references/tools/codex-exec/server.py`, vendored from ARIS under MIT). It serves the
+same two tools, runs each call as `codex exec`, and continues a thread with `codex exec resume`
+under the thread's original model, effort and sandbox. The skills do not change. After
+`install.sh`:
 
 ```bash
-claude mcp add codex -s user -- codex mcp-server
+claude mcp remove codex -s user        # only if an old `codex mcp-server` registration exists
+claude mcp add codex -s user -- python3 ~/.claude/skills/stat-shared-references/tools/codex-exec/server.py
 ```
+
+On Windows, give the full path of a real `python.exe`, because `python` may be the Store stub.
+The bridge finds the npm `codex.cmd` shim itself. Restart Claude Code; `claude mcp list` should
+show `codex … Connected`.
+
+**Model.** Always pin `gpt-5.6-sol`. With a ChatGPT-account login, plain `gpt-5.6` and the
+catalog default are rejected (`model_not_found`).
 
 ### The discussion protocol — NOT wholesale acceptance
 

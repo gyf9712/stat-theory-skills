@@ -83,7 +83,7 @@ if [[ -d "${SHARED_SRC}" ]]; then
   for j in enums.json artifact-paths.json; do
     [[ -e "${SHARED_SRC}/${j}" ]] && cp "${SHARED_SRC}/${j}" "${SHARED_DST}/${j}" && echo "  [OK]   ${j}"
   done
-  for d in scripts/proofaudit scripts/tests theory-patterns fixtures; do
+  for d in scripts/proofaudit scripts/tests theory-patterns fixtures tools; do
     if [[ -d "${SHARED_SRC}/${d}" ]]; then
       rm -rf "${SHARED_DST}/${d}"
       mkdir -p "$(dirname "${SHARED_DST}/${d}")"
@@ -111,5 +111,8 @@ echo ""
 echo "   Or set Opus as default in ~/.claude/settings.json:"
 echo '     { "model": "opus", "effortLevel": "high" }'
 echo ""
-echo "Optional: enable Codex MCP cross-review (independent second opinion):"
-echo "  claude mcp add codex -s user -- codex mcp-server"
+echo "Optional: enable Codex cross-review (independent second opinion). codex-cli 0.154+ has no"
+echo "codex mcp-server; register the bundled codex-exec bridge (same codex / codex-reply tools, runs codex exec):"
+echo "  claude mcp remove codex -s user    # only if an old codex mcp-server registration exists"
+echo "  claude mcp add codex -s user -- python3 ${SHARED_DST}/tools/codex-exec/server.py"
+echo "  (Windows: use the full path of a real python.exe; restart Claude Code afterwards)"

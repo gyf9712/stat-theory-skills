@@ -1,5 +1,24 @@
 # Changelog
 
+## v1.14.1 — Codex external review over the codex CLI
+
+codex-cli 0.154 removed `codex mcp-server`, the entry point every `mcp__codex__codex` call ran
+through. Following ARIS's precedent (`mcp-servers/codex-exec`), this repo now bundles the
+codex-exec bridge at `stat-shared-references/tools/codex-exec/server.py`, vendored at ARIS commit
+`9a2dd7e` under MIT.
+- It serves the same `codex` / `codex-reply` tools, so the skills do not change.
+- Each call runs `codex exec`, and a reply runs `codex exec resume` under the thread's stored
+  model, effort, sandbox and cwd.
+- **One local patch:** the binary falls back to `shutil.which("codex")`. On Windows the npm
+  `codex.cmd` shim otherwise fails to start (`WinError 2`), which we observed.
+- **Verified on this machine with codex-cli 0.153.4:** first call, thread continuation, and an
+  xhigh read-only review that reads the repo.
+- `install.sh` copies `tools/` and prints the registration. README and `codex-protocol.md` now
+  have a transport section: allowed arguments; `approval-policy` and the instruction arguments
+  are silently ignored.
+- **Model pin:** with a ChatGPT-account login, plain `gpt-5.6` fails with `model_not_found`; pin
+  `gpt-5.6-sol`. The writing repo's five plain `gpt-5.6` pins were broken and are fixed there.
+
 ## v1.14.0 — Result follow-through, and a checker for theorem and proof polishing
 
 Converged with Codex (threadId `01a23321-4021-7940-bfd4-6b8e46a13476`, xhigh). It cut most of the

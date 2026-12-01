@@ -11,6 +11,20 @@ This document defines how Claude skills in `stat-theory-skills` invoke Codex
 > the dialogue discipline (ACCEPT / PUSH BACK / REQUEST CLARIFICATION), the content-class table, and the
 > per-repair fresh-thread rule. Vocabulary and the manifest header: `proof-audit-schema.md`.
 
+## Transport (codex CLI)
+
+`mcp__codex__codex` / `mcp__codex__codex-reply` are served by the codex-exec bridge
+(`tools/codex-exec/server.py`), because codex-cli 0.154 removed `codex mcp-server`. Each call runs
+as `codex exec`. A reply runs as `codex exec resume <threadId>`, re-applying the thread's stored
+model, effort, sandbox and cwd. What that means for callers:
+- Pass only `prompt`, `model`, `config`, `sandbox` and `cwd`. The bridge silently ignores
+  `approval-policy`, `base-instructions` and `developer-instructions`, so a constraint placed there
+  never reaches the reviewer. Put it in the prompt.
+- Pin `model: gpt-5.6-sol` on the first call of every thread. With a ChatGPT-account login,
+  plain `gpt-5.6` fails with `model_not_found`.
+- A failed turn comes back with `isError: true` and codex's own error text. Record it as a failed
+  call, never as a verdict.
+
 ## Core principle
 
 **Codex is an adversarial reviewer, NOT an oracle.**
