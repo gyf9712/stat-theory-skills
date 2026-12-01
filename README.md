@@ -300,8 +300,14 @@ show `codex … Connected`.
 **Model.** Always pin `gpt-6.2-sol`, which needs codex-cli **0.172 or later**; older CLIs do
 not have it in their model catalog (`model_not_in_accessible_catalog`). If the `codex` on your
 PATH is older, point the bridge at a newer one with `-e CODEX_BIN=/path/to/codex` in
-`claude mcp add`. Unpinned calls fall back to `config.toml`'s default model, which may not be
-accessible.
+`claude mcp add`. Also set the same default in `~/.codex/config.toml`:
+
+```toml
+model = "gpt-6.2-sol"
+model_reasoning_effort = "xhigh"
+```
+
+Then unpinned calls and interactive `codex` use the same model.
 
 The proofaudit CLI pins the reviewer in `enums.json` (`review_fixed`). Reviews already
 accepted under the previous pin stay valid (`review_legacy_accepted_models`), so switching the
