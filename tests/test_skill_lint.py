@@ -32,6 +32,10 @@ KNOWN_CROSS_REPO = {
     # lives in the writing repo's stat-shared-references/scripts/ (cross-repo, like
     # routing_lint.py). Added 2026-08-01 with the P3.7 script-wiring change.
     "../stat-shared-references/scripts/cache_queue_lint.py",
+    # theory-simulation Step 1C' (term-level bound verification): bound_terms_check.py and the
+    # mcse_blocks check in stat_consistency.py both live in the writing repo's scripts/.
+    "../stat-shared-references/scripts/bound_terms_check.py",
+    "../stat-shared-references/scripts/stat_consistency.py",
 }
 
 

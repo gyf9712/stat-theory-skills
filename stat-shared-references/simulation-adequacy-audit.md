@@ -6,7 +6,7 @@ generator: extracted from theory-simulation A2.6-A2.10 per Codex threadId 019fa4
 
 # Simulation Adequacy — Forensic Audit Tables
 
-The mode-neutral adequacy CONTRACT (five dimensions, pass conditions, reason-code
+The mode-neutral adequacy CONTRACT (five dimensions plus the conditional bound-fidelity dimension, pass conditions, reason-code
 mapping) lives inline in `theory-simulation`, because a design mode that has to open a
 reference to remember the dimensions will forget them. This file holds only the
 forensic detail: the signal-by-signal tables for auditing someone else's finished

@@ -9,7 +9,7 @@ Bump RULES_VERSION when the vocabulary or the dimension list changes.
 
 import re
 
-RULES_VERSION = "1.0.0"
+RULES_VERSION = "1.1.0"
 
 # The ONLY admissible ledger states. A state outside this set is a "third
 # vocabulary" regression — the exact failure this ledger was unified to prevent.
@@ -56,10 +56,12 @@ DIMENSIONS = {
     "tuning":        [r"tuning", r"oracle", r"data-driven"],
     "computational": [r"computational", r"runtime", r"memory", r"scaling"],
     "reuse":         [r"reuse", r"replicate-level", r"RNG stream"],
+    # 1.1.0: every DESIGN experiment states a position (a level, or "n/a: O_P implicit constants").
+    "fidelity":      [r"bound fidelity", r"match level", r"term-level", r"bound anatomy"],
 }
 
 # Reuse legitimacy only applies when existing runs are reused (AUDIT/HYBRID).
-DIMENSIONS_DESIGN_REQUIRED = ["truth", "selection", "tuning", "computational"]
+DIMENSIONS_DESIGN_REQUIRED = ["truth", "selection", "tuning", "computational", "fidelity"]
 
 PRIORITIES = ["PRIMARY", "SECONDARY", "PERIPHERAL"]
 
@@ -70,7 +72,13 @@ CLAIM_ID_RE = re.compile(r"\b((?:Thm|Theorem|Lem|Lemma|Prop|Proposition|Cor|Coro
 REASON_CODES = [
     "path", "metric", "precision", "grid", "comparator",
     "reporting", "stress-coverage", "identification-mismatch",
+    "term", "constant",   # 1.1.0: term-level bound verification (Step 1C')
 ]
+
+# Match levels for bound / rate / interval-formula claims (1.1.0). The checker verifies that a
+# DESIGN output takes a position on bound fidelity; the per-claim required-vs-reached judgment
+# stays a REVIEW item (the checker counts dimension keywords document-wide, not per claim).
+MATCH_LEVELS = ["T", "E", "TL"]
 
 # CONTRADICTED must be accompanied by evidence that triage ran before any
 # theorem-failure conclusion.

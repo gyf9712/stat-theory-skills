@@ -54,6 +54,8 @@ design, simulation plan, etc.) using its own reasoning.
 
 ### Round 2 — Send to Codex with adversarial framing
 ```
+> **Call schema (codex-cli-mcp-slim, 2026-11-12):** `config` is a string array (`["model_reasoning_effort=xhigh"]`), `codex-reply` takes `thread_id` (the result still returns `threadId`), the working directory is `cd`, and there is no `approval-policy`. Pass `skip_git_repo_check: true` when the working directory is not a git repo. `codex-reply` takes its sandbox from config, not from the original thread.
+
 mcp__codex__codex:
   model: gpt-6.2-sol
   config: {"model_reasoning_effort": "xhigh"}   # proof content is always xhigh; see Reasoning Effort Ladder

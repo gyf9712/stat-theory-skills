@@ -155,7 +155,7 @@ Read `papers/<paper-name>/cited_results.lock.md` per `../../stat-shared-referenc
 The verification-floor sub-check is mechanical; run it by script rather than by reading:
 
 ```
-python ../stat-shared-references/scripts/cache_queue_lint.py \
+uv run python "C:\Users\yguo12\.claude\skills\stat-shared-references\scripts\cache_queue_lint.py" \
   --lock papers/<paper-name>/cited_results.lock.md \
   --json-out audit/08_post_repair/cache_queue_lint.json
 ```

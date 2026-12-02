@@ -12,7 +12,9 @@ description: >-
   color-blind safe) and feeds findings back to refine theory. Use when user says
   "simulation plan", "Monte Carlo", "验证理论", "审查 simulation", "audit simulation",
   "模拟实验", "已有 simulation 检查", "stress test theory", "bridge simulation",
-  "rate verification", or wants reproducible stat-journal simulations tied to theorems.
+  "rate verification", "bound 逐项验证", "term-level", "常数核对", or wants reproducible
+  stat-journal simulations tied to theorems. Bound claims are verified term by term
+  (form, parameter dependence, explicit constants), not by slope alone.
 argument-hint: [path-to-paper.tex or paper-dir]
 allowed-tools: Bash(*), Read, Write, Edit, Grep, Glob, Agent, mcp__codex__codex, mcp__codex__codex-reply
 model: opus
@@ -57,7 +59,9 @@ verification without a full pipeline.
 ## Core Philosophy
 
 A theoretical result is taken seriously by reviewers when simulation:
-1. **Confirms** the predicted rate/coverage/bias under stated assumptions
+1. **Confirms** the predicted rate/coverage/bias under stated assumptions. For a bound
+   with explicit terms or constants, "confirms" means term by term (form, dependence on
+   every path variable, explicit constant), not a slope alone (Step 1C′)
 2. **Breaks** in the predicted way when assumptions are violated
 3. **Quantifies** the finite-sample regime where asymptotics kick in
 4. **Reveals** improvements (sharper rates, weaker assumptions) for theory iteration
@@ -123,6 +127,29 @@ Reason codes for `PARTIAL` / `CONTRADICTED` (multiple allowed, e.g.
 | `reporting` | the numbers or figure do not permit verification |
 | `stress-coverage` | a robustness claim tested against only one violation type |
 | `identification-mismatch` | the setup cannot identify the claim (a single-$\theta$ test for a uniform-over-$\Theta$ claim) |
+| `term` | the theorem states a multi-term bound, and the evidence reaches only trend or envelope level; the individual terms are not isolated or matched (Step 1C′) |
+| `constant` | the theorem states an explicit constant that is never checked, or is checked and violated |
+
+**Match level** (bound, rate, and interval-formula claims only). A bound claim carries a
+**required level** set by what the theorem states, and a **reached level** set by the
+evidence. Neither is a ledger state; both are columns on the claim's row.
+
+| Theorem states | Required level |
+|---|---|
+| $O_P(\cdot)$ or $\Theta(\cdot)$ rate with implicit constants | `T` (trend) |
+| a single explicit inequality $L\le C\,r_n$ with an explicit constant | `E` (envelope: the inequality holds, with tightness reported) |
+| an explicit multi-term bound $L\le T_1+\dots+T_K$ (or a max), or an explicit interval / variance formula | `TL` (term-level) |
+
+Reached below required is `PARTIAL[term]` (terms not isolated or matched) or
+`PARTIAL[constant]` (explicit constant never checked). Priority changes the severity of the
+gap, never the state: no `YES[*]` is reachable while the required level is unmet. A
+violated explicit inequality is `CONTRADICTED[constant]` or `CONTRADICTED[term]` only when
+a violation is *shown* (lower confidence limit above the bound) and after the CONTRADICTED
+protocol; failing to certify the inequality at low precision is `PARTIAL[precision]`.
+Protocol and diagnostics: `../stat-shared-references/term-level-bound-verification.md`.
+
+Bound claims add these fields to the ledger row (`n/a` when the claim is $O_P$ only):
+`required_level | reached_level | terms (matched / upper-bound only / not isolated) | constants (explicit checked at k cells / not checked; implicit estimated C_k ± CI)`.
 
 **Severity.** `PRIMARY` + (`NO` or `CONTRADICTED[*]`) is CRITICAL. `SECONDARY` +
 `PARTIAL[reporting]` is MINOR. Everything else falls between; judge by how much the
@@ -135,7 +162,7 @@ paper's central story leans on the claim.
 
 ## Adequacy Dimensions (both modes)
 
-A simulation is adequate when it holds on five dimensions. AUDIT scores existing
+A simulation is adequate when it holds on every dimension that applies: four always (truth source, selection discipline, tuning protocol, computational adequacy), reuse legitimacy when existing runs are reused, and bound fidelity when the claim is a bound. AUDIT scores existing
 experiments against them; DESIGN builds experiments to satisfy them. One contract, two
 questions — this is what stops the skill from auditing other people's simulations more
 rigorously than it designs its own.
@@ -147,15 +174,16 @@ rigorously than it designs its own.
 | **Tuning protocol** | tuning is described and reproducible, and any claimed advantage holds under data-driven tuning, not only oracle tuning | `comparator` |
 | **Computational adequacy** | any practicality claim is backed by runtime, memory, failure rate, and scaling against the baseline | `reporting` |
 | **Reuse legitimacy** | reusing an existing run requires replicate-level outputs, recorded RNG streams, paired sharing, logged failures, the correct truth, and tuning held fixed within a cell | rerun required |
+| **Bound fidelity** (conditional) | applies only to bound, rate and interval-formula claims: the evidence reaches the *required* match level (`T` for implicit constants, `E` for a single explicit inequality, `TL` for an explicit multi-term bound or formula), every term was exercised and isolated, and every explicit constant was checked | `term`, `constant` |
 
-**DESIGN**: a planned experiment that has not stated its position on all five is not
+**DESIGN**: a planned experiment that has not stated its position on the four design dimensions and on bound fidelity (a required level, or "n/a: implicit-constant rate") is not
 finished being designed. Design against the reason codes, not merely toward "an
 experiment exists".
 
 **AUDIT**: a claim cannot reach `YES[*]` while any applicable dimension fails. The
 failing dimension supplies the reason code.
 
-Reuse legitimacy applies only when existing runs are being reused; the other four
+Reuse legitimacy applies only when existing runs are being reused; the other four regular dimensions
 apply in both modes.
 
 ---
@@ -275,11 +303,22 @@ For each existing experiment, score against the standards from Steps 1-4:
 ### Audit against standards
 | Criterion | Status | Issue |
 [asymptotic path declared; loss object matches the theorem; >=6 cells along the path;
-MCSE reported; paired replicates; failure rates reported; comparator adequate]
+MCSE reported; paired replicates; failure rates reported; comparator adequate;
+match level reached vs required (T / E / TL) for any claim with explicit terms or
+constants: is each term isolated and exercised, was every explicit constant checked,
+are per-cell values and MCSE reported so the terms can be recomputed]
 
 ### Ledger effect
 Claim {id}: {typed state with reason codes}
 ```
+
+For tables printed as `p (SE)`, the `mcse_blocks` check in
+`../stat-shared-references/scripts/stat_consistency.py` is available, and it is
+model-conditional: confirm from the caption or code that the block is one experiment with one
+replication count and a Wald binomial SE, and declare that in the spec. Only then does it flag
+printed pairs incompatible with the shared R window (reason code `reporting`). Undeclared or
+mixed blocks report the compatible R window and flag nothing. Before calling two differing
+numbers inconsistent, rule out that they belong to different experiments.
 
 A filled example: `../stat-shared-references/examples/simulation-audit-example.md`.
 
@@ -338,7 +377,7 @@ label with no rigor behind it.
 
 ### Step A2.6: Score every experiment against the adequacy dimensions
 
-For each existing experiment, take a position on all five dimensions from the
+For each existing experiment, take a position on every applicable dimension (the four general ones, reuse legitimacy where runs are reused, bound fidelity for bound claims) from the
 Adequacy Dimensions section above. A dimension failure maps to its reason code and
 caps the claim at `PARTIAL[...]`; a claim reaches `YES[*]` only when every applicable
 dimension passes.
@@ -499,6 +538,12 @@ sensitivity, failure behavior). Each gets its own block. Follow the ADEMP framew
 ### Asymptotic path
 [which quantities move together, e.g. s log d / n held fixed — not merely "n varies"]
 
+### Bound anatomy (required when the theorem states explicit terms or constants)
+[sum vs max; one row per term: formula in (n,d,s,…), explicit or implicit constant,
+mechanism, isolating device, measured proxy, attainable or upper-bound only; the
+regimes where each term dominates and the predicted crossovers. Template and devices:
+`../stat-shared-references/term-level-bound-verification.md` §2–3. Required match level: E for a single explicit inequality, TL for an explicit multi-term bound or formula.]
+
 ### DGP
 [generating mechanism with explicit parameters, and why it is the right difficulty]
 
@@ -513,7 +558,7 @@ target precision that makes the claim identifiable]
 [>= 6 cells along the path for a rate claim; B chosen from the target MCSE, not a
 round number]
 
-### Adequacy dimensions (all four required; a design missing any is unfinished)
+### Adequacy dimensions (all four design dimensions plus bound fidelity required; a design missing any is unfinished)
 - Truth source: [how theta*/f*/the estimand is defined, and why its own error is far
   below the metric's MCSE]
 - Selection discipline: [what will be reported — every cell, method, and regime run,
@@ -522,6 +567,9 @@ round number]
   accompany any oracle-tuned comparison]
 - Computational adequacy: [runtime, memory, failure rate, scaling vs baseline — required
   whenever the paper claims practicality]
+- Bound fidelity: [required match level T / E / TL from what the theorem states, the
+  isolating device for each term, which explicit constants will be checked and at which
+  cells; or "n/a: O_P claim with implicit constants"]
 
 ### Ledger row
 Claim {id} — priority {PRIMARY/SECONDARY/PERIPHERAL} — state PLANNED
@@ -631,11 +679,58 @@ The normalized-loss leveling-off plot is more diagnostic than a single slope num
 
 **Step 5: Pass criteria.**
 
-- Weighted slope's 95% CI contains the theoretical value
+- Weighted slope's 95% CI lies inside the theoretical value ± a slope tolerance declared
+  before running (equivalence, not mere containment). A CI that contains the value but is wider
+  than the tolerance cannot decide: `PARTIAL[precision]`, never a pass
 - Local slopes converge to the theoretical value as n grows
 - Normalized loss plot levels off (within a band of ±2× MCSE of its plateau)
 
 If any of these fails, do NOT call the rate "confirmed"; investigate.
+
+These criteria establish match level **T** (trend) only. When the theorem states a bound
+with explicit terms or constants, a passing slope is necessary and not sufficient:
+continue to Step 1C′.
+
+### 1C′: Term-level bound verification (REQUIRED when the theorem states an explicit multi-term bound or an explicit interval / variance formula; a single explicit inequality needs level E)
+
+A slope can pass while a term has the wrong dependence on $d$, the bias term is
+mis-specified, or an explicit constant is violated. For a bound
+$\mathrm{LHS}\le T_1+\dots+T_K$, the simulation must answer for each term.
+
+1. **Write the bound anatomy first** (Step 1A template): terms, constants (explicit or
+   implicit), mechanism, isolating device, measured proxy, attainable or upper-bound only,
+   and the regimes where each term dominates. No simulation is launched before this.
+2. **Isolate each term** with at least one device: component decomposition using the known
+   truth (the proof's own split of the error), regime isolation with a stated dominance
+   ratio, switch-off design, a multivariate exponent fit on a factorial grid, or crossover
+   location.
+3. **Run the mechanical checks** with `../stat-shared-references/scripts/bound_terms_check.py`
+   (verify `--selftest` first): envelope with tightness ratio, RHS and LHS reconciliation
+   (the listed terms really are the bound, and the measured components really sum to the
+   LHS), per-term ratio to the analytic value (level and drift), exponent vector, exercised
+   and isolated shares, and high-probability exceedance with Clopper–Pearson limits. Every
+   comparison uses a pre-declared tolerance band: a pass needs the whole interval inside
+   the band, a fail needs it entirely outside (or a shown violation), and anything between
+   is `WARN` for precision. Its output feeds the ledger lines and a mechanical `match_level`
+   check; it never assigns a state.
+4. **Read the results by match level.** `E` (the inequality holds) with ratio far below 1
+   supports validity and says nothing about the terms. An unexercised term (below the
+   `min_share` everywhere) was not tested, whatever the plots show. A term no admissible DGP
+   attains is recorded `upper-bound only`; a persistent gap there is a sharpness hypothesis
+   and enters the ledger as `HYPOTHESIS-ONLY` (Step 5).
+5. **Implicit constants are estimated, not verified.** Report the grid-centre ratio of the term
+   with its interval, check it is stable across path variables and DGP families, and label it
+   as an estimate.
+6. **A violated explicit inequality is not yet a failed theorem, and an uncertified one is
+   not a violation.** Only a shown violation (lower confidence limit above the bound)
+   can lead to `CONTRADICTED[term|constant]`, and only after the CONTRADICTED protocol
+   (Step A2.5). Low precision is `PARTIAL[precision]`. Test thresholds at the condition exactly as stated, since
+   `c > m` and `c ≥ m` are different claims.
+7. **Codex gate.** The anatomy table, the isolating device for each term, and every
+   `CONTRADICTED[term|constant]` go to Codex at xhigh before the verdict is written
+   (Step 4F, `CODEX_PROTOCOL.md`).
+
+Full protocol, diagnostics, and pitfalls: `../stat-shared-references/term-level-bound-verification.md`.
 
 ### 1D: Inference diagnostics (REQUIRED for any paper with CIs/tests)
 
@@ -855,6 +950,8 @@ to declare theory upgrades. Every such finding enters the Claim Evidence Ledger 
 |--------------------|---------------------|----------------------|
 | Method works at t_5 too | "Worth investigating whether sub-G can be relaxed to bounded 4th moment" | "Sub-G can be relaxed" (overclaim — t_5 is only one point) |
 | Slope sharper than predicted | "Suggests rate may be improvable; needs proof" | "Rate is improvable" |
+| A term sits persistently below its stated upper value with the same exponent | "Suggests the constant of that term may be improvable; needs proof" | "The constant is improvable" (the DGPs tried may simply not attain the term) |
+| Measured term ratio plateaus at 1 across the grid | "No term mismatch detected at these cells at this precision" | "The bound is sharp" |
 | No coverage drop near boundary | "Theory's boundary caveat may be conservative" | "Boundary is fine" |
 | Method fails at t_3 | "Some moment condition matters; t_3 is in failure region" | (this one is OK as evidence FOR keeping the assumption) |
 
