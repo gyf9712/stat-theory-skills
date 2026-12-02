@@ -12,7 +12,7 @@ generator: stat-theory-skills equivalence-ledger protocol for the formal-stateme
 
 # Equivalence Ledger Protocol
 
-Governs the `--formal-statement-pass` mode of `stat-theory-polish` (in the sibling `stat-writing-skills` repo; it moved there from `stat-polishing`). That mode rewrites the mathematical FORM of assumptions, definitions, theorem/lemma statements, and displayed conditions into a more formal, more conventional, equivalence-preserving form aligned with the target venue's published register.
+Governs the `--formal-statement-pass` mode of `stat-theory-polish` (a skill maintained in the `stat-writing-skills` repo; the mode moved there from `stat-polishing`). That mode rewrites the mathematical FORM of assumptions, definitions, theorem/lemma statements, and displayed conditions into a more formal, more conventional, equivalence-preserving form aligned with the target venue's published register.
 
 The danger this protocol exists to contain: **"rewrite into an equivalent more formal form" is exactly the operation that silently changes meaning.** "Well-conditioned design" → "$\lambda_{\min}(\Sigma) \ge c > 0$" silently adds a uniform lower bound. "Sub-Gaussian errors" → "$\mathbb{E} e^{\lambda\epsilon} \le e^{\lambda^2\sigma^2/2}$" pins a constant that may not be intended. This is the same failure mode as proof-repair's semantic edits, and it gets the same grade of guardrail.
 
