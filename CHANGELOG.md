@@ -1,5 +1,49 @@
 # Changelog
 
+## v1.15.0 — Concise theory and a single main line
+
+**Trigger:** stat-theory-polish made theory *longer*, from 446 to about 750 words (+67%) on the
+acceptance fixture. The author wants concise writing, a short supplement and no side branches;
+every supplement item must be pointed to by the main text.
+
+**Evidence and review.** The design converged with Codex (threadId
+`01a23d3b-d98c-7971-9e79-6dfc36a13a87`), calibrated by an exemplar study: three published proof
+appendices read in full (Chang–Fang–Qiao–Yao, JASA 2025, the author's style model;
+Armillotta–Fokianos, AoS 2023; Yu–Chen, JRSS-B 2021).
+
+**`theory_polish_check.py` 1.1.0**, with the new `theory_polish_scope.py`, 39 tests:
+- **Length budget.** Any net growth of the theory text FAILs (`theory_length_grew`), with no
+  tolerance and no waiver.
+  - Counted: sections holding theorems or proofs (including their prose), the main-file
+    appendix, and the whole supplement body; the bibliography is excluded.
+  - Math costs non-space characters / 6, so spacing is free.
+  - Per-result growth is reported as INFO.
+- **Main line.**
+  - An appendix or supplement unit not reached from a main-text result FAILs
+    (`supplement_orphan_unit`). It is REVIEW instead when unattributed proofs leave the graph
+    incomplete.
+  - A section with no main-line content needs its own pointer: `\ref`, or a printed number
+    confirmed through `--main-aux` / `--supplement-aux`. A section holding main-line content
+    passes with one global pointer (the CFQY convention).
+  - Relocations must point at a restatement of the same claim; otherwise REVIEW.
+  - A lemma moved whole into a separate supplement needs its continued use confirmed.
+- **Replacements.** `POLISH_MAP.json` gains `replacements`, so a re-proof of a standard tool can
+  be deleted in favour of a citation (`by`: `label`, `citation` or `schema`).
+  - Only auxiliary units may be replaced, and no stale reference may remain.
+  - Every former consumer must use the replacement.
+  - A citation is checked against `--lock`, and the proof-package obligation is required as
+    evidence.
+- **Hedges.** A gap-hiding phrase counts as new when its surrounding text is new, so one deletion
+  can no longer mask a new "clearly".
+
+**Other changes:**
+- `proof_architecture_check.py` 1.2.0: an `IMPORT` row may rest on a `standard_tool` lock row as
+  well as a `load_bearing` one. A site carrying both purposes is a WARN.
+- `proof-architecture-register.md`:
+  - follow-through decisions default to `NONE`; an `INCLUDE` is a short main-text remark or a
+    corollary the main line uses, never supplement material;
+  - when deciding, prefer the shorter paper: cite standard tools, never re-prove them.
+
 ## v1.14.2 — Reviewer model gpt-6.2-sol
 
 Every Codex pin moves from `gpt-5.6-sol` to `gpt-6.2-sol`, at the user's request.

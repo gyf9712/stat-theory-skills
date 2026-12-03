@@ -150,6 +150,22 @@ class RegisterFormTest(unittest.TestCase):
         self.assertIn("reason_missing", self._fails(ROW_KR + ROW_SI.replace("| EXTRACT |", "| INLINE |")))
         self.assertIn("lock_site_missing", self._fails(ROW_KR.replace("supp:bernstein", "") + ROW_SI))
 
+    def test_import_may_rest_on_a_standard_tool(self):
+        lock = LOCK + "| supp:hoeff-tool | hoeffding1963 | standard_tool | source_checked |\n"
+        p = Project(rows=ROW_KR.replace("REPROVE_ATTRIBUTED", "IMPORT").replace("supp:bernstein", "supp:hoeff-tool")
+                    + ROW_SI, lock=lock)
+        try:
+            self.assertEqual(ids(p.check()[0], "FAIL"), [])
+        finally:
+            p.close()
+        both = lock + "| supp:hoeff-tool | hoeffding1963 | load_bearing | independently_checked |\n"
+        p = Project(rows=ROW_KR.replace("REPROVE_ATTRIBUTED", "IMPORT").replace("supp:bernstein", "supp:hoeff-tool")
+                    + ROW_SI, lock=both)
+        try:
+            self.assertIn("lock_purpose_ambiguous", ids(p.check()[0], "WARN"))
+        finally:
+            p.close()
+
     def test_lock_cross_check(self):
         self.assertIn("lock_site_absent", self._fails(ROW_KR.replace("supp:bernstein", "supp:other") + ROW_SI))
         imp = ROW_KR.replace("REPROVE_ATTRIBUTED", "IMPORT")

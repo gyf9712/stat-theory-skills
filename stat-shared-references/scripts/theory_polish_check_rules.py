@@ -10,7 +10,7 @@ dependency changes are REVIEW; style signals are CANDIDATE.
 Bump RULES_VERSION on any change.
 """
 
-RULES_VERSION = "1.0.0"
+RULES_VERSION = "1.1.0"
 
 SUPPLEMENT_MODES = ["linked-appendix", "separate-self-contained"]
 
@@ -44,3 +44,15 @@ GENERIC_STEP_RE = (r"(?:\\(?:emph|textit|textbf|paragraph|subparagraph)\{\s*Step
 
 # A Location value that is a TeX label (checked for existence); anything else is free text.
 LABEL_SHAPED_RE = r"^[A-Za-z][\w\-]*:[\w:\-.]+$"
+
+# --- Concision and main-line rules (Codex threadId 01a23d3b-d98c-7971-9e79-6dfc36a13a87) ---
+# A hedge phrase is "new" when its surrounding text (this many characters each side,
+# whitespace-collapsed, lower-cased) does not occur anywhere in the before manuscript.
+HEDGE_CONTEXT_CHARS = 25
+# POLISH_MAP.json "replacements" may remove only auxiliary units, never a main result.
+REPLACEABLE_KINDS = {"lemma", "proposition", "corollary", "claim", "fact", "property"}
+REPLACEMENT_BY = ["label", "citation", "schema"]
+# Lock purposes that may stand in for a removed re-proof.
+REPLACEMENT_LOCK_PURPOSES = {"standard_tool", "load_bearing"}
+# A relocation must point at a restatement of the same claim.
+RELOCATION_MIN_SIMILARITY = 0.85

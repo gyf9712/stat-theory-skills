@@ -8,7 +8,7 @@ showed AI-written proofs cite almost nothing and inline every intermediate.
 Bump RULES_VERSION on any change.
 """
 
-RULES_VERSION = "1.1.0"
+RULES_VERSION = "1.2.0"
 
 # Register table: the first Markdown table whose header has all of these columns
 # (compared lower-case, hyphen/space-insensitive).
@@ -24,7 +24,9 @@ PENDING = "PENDING"
 REASON_REQUIRED = {"NOT_SAME", "INLINE"}
 
 # Disposition -> the cited_results.lock.md purpose its Lock site row must carry.
-LOCK_PURPOSE = {"IMPORT": "load_bearing", "REPROVE_ATTRIBUTED": "attribution"}
+# IMPORT may rest on a standard tool in its canonical form (proof-strategy.md whitelist;
+# floor source_checked) or on a load-bearing result (full applicability gate).
+LOCK_PURPOSE = {"IMPORT": {"load_bearing", "standard_tool"}, "REPROVE_ATTRIBUTED": {"attribution"}}
 
 # Dispositions that must name a paper location before drafting.
 LOCATION_REQUIRED_AT_DRAFT = {"IMPORT", "REPROVE_ATTRIBUTED", "EXTRACT", "INLINE"}

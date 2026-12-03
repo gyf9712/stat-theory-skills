@@ -38,7 +38,7 @@ loops do not fix it. It has to be decided at plan time and checked before drafti
 
 | Kind | Disposition | Meaning | Needs |
 |---|---|---|---|
-| known-result | `IMPORT` | The citation replaces the local proof | Lock site with purpose `load_bearing` (full applicability gate) |
+| known-result | `IMPORT` | The citation replaces the local proof | Lock site with purpose `standard_tool` (a whitelisted tool in canonical form, `proof-strategy.md`) or `load_bearing` (full applicability gate) |
 | known-result | `REPROVE_ATTRIBUTED` | Keep the local proof and credit the owner ("a version of X; proof included for completeness") | Lock site with purpose `attribution` |
 | known-result | `NOT_SAME` | On inspection, not the recalled result | Reason |
 | shared-intermediate | `EXTRACT` | Becomes a named lemma that every consumer cites | Location |
@@ -68,7 +68,9 @@ Which results count as main is never inferred from the TeX; list them explicitly
   Reason) or `PENDING` (allowed at plan time only).
 - Use a TeX label as the Location (`cor:rate`). `theory_polish_check.py --register` then checks
   that the label exists in the manuscript.
-- Do not add a side result just to fill a row: `NONE` with a reason is a valid decision.
+- The default is `NONE`, with a reason. Choose `INCLUDE` only for a main-text remark of one to
+  three sentences, or for a corollary that the main line uses. A follow-through result never goes
+  into the supplement, because side branches there blur the main line.
 
 ## Where rows come from
 
@@ -77,9 +79,12 @@ Which results count as main is never inferred from the TeX; list them explicitly
   recognises.
 - **Shared intermediates.** These are planned in theory-design, or found at reconciliation when two
   packages prove the same step. A row found late lists its Sources; the packages need no rewrite.
-- **Deciding.** Cite when a checked source exists and its hypotheses fit. Re-prove with attribution
-  when the local proof is short or the hypotheses differ. Extract when two or more results use the
-  step. Keep it inline only with a reason.
+- **Deciding.** Prefer the shorter paper.
+  - Cite (`IMPORT`) when a checked source exists and its hypotheses fit. A standard tool in its
+    canonical form is always cited, never re-proved.
+  - Re-prove with attribution only when the paper needs a variant the source cannot supply.
+  - Extract a step when it saves repetition or isolates the new idea. A one-line shared fact stays
+    `INLINE`.
 
 ## Commands
 

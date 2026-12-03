@@ -66,7 +66,7 @@ sys.path.insert(0, str(HERE))
 import proof_architecture_check_rules as rules  # noqa: E402
 import proof_gap_scan as pgs  # noqa: E402
 
-SCRIPT_VERSION = "1.1.1"
+SCRIPT_VERSION = "1.2.0"
 
 _ID_RE = re.compile(rules.ID_RE)
 _SOURCE_RE = re.compile(rules.SOURCE_RE)
@@ -322,10 +322,15 @@ def run_check(register: Path, stage: str, packages_root: Optional[Path] = None,
                 want = rules.LOCK_PURPOSE[disp]
                 if site not in lock_sites:
                     fail("lock_site_absent", f"{rid}: Lock site {site!r} is not in the lock file.", **where)
-                elif want not in lock_sites[site]:
+                elif not want & lock_sites[site]:
                     fail("lock_purpose_mismatch",
                          f"{rid}: Lock site {site!r} has purpose {sorted(lock_sites[site])}, "
-                         f"but {disp} requires {want!r}.", **where)
+                         f"but {disp} requires one of {sorted(want)}.", **where)
+                elif len(want & lock_sites[site]) > 1:
+                    findings.append(Finding(
+                        "lock_purpose_ambiguous", "WARN",
+                        f"{rid}: Lock site {site!r} carries {sorted(want & lock_sites[site])}; record which "
+                        "one this use invokes, since the verification floor differs.", where))
         if disp == rules.PENDING:
             draft_only("pending_row", f"{rid}: still PENDING.", **where)
         if disp in rules.LOCATION_REQUIRED_AT_DRAFT and _empty(c["location"]):
