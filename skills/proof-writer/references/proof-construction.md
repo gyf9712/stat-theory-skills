@@ -13,10 +13,14 @@ every nontrivial implication. Each obligation must terminate in exactly one type
 state — `CLOSED-LOCAL`, `CLOSED-CITED`, or `BLOCKED` — with the fields the Obligation
 Ledger requires. An obligation left untyped is an incomplete proof.
 
-**Write in Big Four register.** Before drafting the `## Proof`, follow the section
-"Mathematical Register and Readability (Big Four)" in
-`../../stat-shared-references/stat-theory-writing.md` (the single source of truth for
-theorem-statement and proof register). Proofs are dense-but-navigable paragraphs
+**Write in Big Four register.** Before drafting the `## Proof`, follow the sections
+"Mathematical Register and Readability (Big Four)", "Human proof structure" and "Concise
+proofs" in `../../stat-shared-references/stat-theory-writing.md` (the one style standard for
+theory, shared with paper drafting and polishing). One difference: the package keeps every
+calculation, because the paper compresses it later ("a direct calculation gives" in the paper
+is allowed only for a calculation the package holds). Everything else applies here too: open
+with the first mathematical move, no roadmap paragraph and no closing recap, and a whitelisted
+tool applied by name with its prerequisites checked, never re-proved. Proofs are dense-but-navigable paragraphs
 carried by displays — not bullet lists and not generic `Step 1 / Step 2` scaffolding.
 Closed obligations are an audit device, not a licence to write the proof as a list:
 map each obligation to a paragraph or display in flowing prose, use one logical unit

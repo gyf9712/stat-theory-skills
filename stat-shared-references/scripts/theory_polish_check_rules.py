@@ -10,7 +10,7 @@ dependency changes are REVIEW; style signals are CANDIDATE.
 Bump RULES_VERSION on any change.
 """
 
-RULES_VERSION = "1.1.0"
+RULES_VERSION = "1.2.0"
 
 SUPPLEMENT_MODES = ["linked-appendix", "separate-self-contained"]
 
@@ -56,3 +56,53 @@ REPLACEMENT_BY = ["label", "citation", "schema"]
 REPLACEMENT_LOCK_PURPOSES = {"standard_tool", "load_bearing"}
 # A relocation must point at a restatement of the same claim.
 RELOCATION_MIN_SIMILARITY = 0.85
+
+# --- Draft mode and shared writing rules (Codex threadId 01a23d73-1cdb-7ee2-b424-45c209b894ef) ---
+# Proof opening that announces a plan instead of making the first move (CANDIDATE).
+# "It suffices to ..." and "We first outline the construction ..." are not flagged.
+ROADMAP_OPENER_RE = (r"(?i)^\s*(?:the\s+proof\s+(?:proceeds\s+in|is\s+divided\s+into|consists\s+of)\b"
+                     r"|we\s+(?:first\s+)?(?:outline|sketch)\s+the\s+(?:proof|argument|main\s+idea)\b"
+                     r"|we\s+proceed\s+in\s+(?:two|three|four|five|six|several|\d+)\s+steps\b)")
+# Proof closing that recaps instead of ending at the target display (CANDIDATE).
+RECAP_CLOSE_RE = r"(?i)^\s*(?:in\s+summary|to\s+summari[sz]e|summari[sz]ing)\b"
+# A main-text sentence is a global pointer for a zone when it names the zone and speaks of
+# the proofs as a whole ("All proofs are in the Appendix"); a sentence that gives a section
+# number or a \ref to a zone section is a specific pointer instead. A sentence that names the
+# zone, says "proof" and \refs main results points at those results' proofs only.
+# Matched case-insensitively. The proofs words and the zone word must share a clause.
+ZONE_WORDS = {"appendix": r"\b(?:appendix|appendices)\b",
+              "supplement": r"\b(?:supplement|supplementary|supplemental)\b"}
+GLOBAL_POINTER_RE = r"\b(?:proofs|proved|proven|technical\s+(?:details|lemmas|results|arguments))\b"
+PROOF_WORD_RE = r"(?i)\b(?:proofs?|proved|proven)\b"
+# A printed number after a zone or section word: "Appendix B", "Section S.2", "Sec. S2", "§S.3".
+SPECIFIC_LOCATOR_RE = (r"(?i)(?:\b(?:Appendix|Appendices|Supplement(?:a(?:ry|l)\s+(?:Material|Section))?|Section|Sections)"
+                       r"|\bSec\.|§)[\s~]*(?:[A-Z](?:\.?\d+)*|S[.\-]?\d+(?:\.\d+)*|\d+(?:\.\d+)*)\b")
+# Generic words that introduce a printed section number. Zone words ("Appendix B",
+# "Supplement S.3") are matched separately, against the zone they name.
+SECTION_WORDS = r"(?:\b(?:Section|Sections)\b|\bSec\.|§)"
+# Words that, with a printed number, name a result of a given kind ("Lemma S.4" names a lemma only).
+RESULT_KIND_WORDS = {"theorem": "Theorems?", "lemma": "Lemmas?", "proposition": "Propositions?",
+                     "corollary": "Corollar(?:y|ies)", "condition": "Conditions?", "claim": "Claims?",
+                     "fact": "Facts?", "property": "Propert(?:y|ies)", "remark": "Remarks?",
+                     "assumption": "Assumptions?", "definition": "Definitions?", "example": "Examples?"}
+# A negated clause ("The Supplement contains no proofs") is not a pointer.
+NEGATION_RE = r"(?i)\b(?:no|not|none|neither|nor|without)\b|n't\b"
+# A proof titled as a sketch or outline does not count as a proof (proof_index_rules.SKETCH_TITLE_RE).
+# An explicit zone locator in a per-result pointer: it must resolve to a section holding the proof.
+ZONE_LOCATOR_RE = {
+    "appendix": r"(?i)\b(?:Appendix|Appendices)[\s~]*(?:[A-Z](?:\.?\d+)*|\d+(?:\.\d+)*)\b",
+    "supplement": (r"(?i)\bSupplement(?:a(?:ry|l)\s+(?:Material|Section))?[\s~]*(?:S[.\-]?\d+(?:\.\d+)*|[A-Z]"
+                   r"(?:\.?\d+)*|\d+(?:\.\d+)*)\b|(?:\b(?:Section|Sections)|\bSec\.|§)[\s~]*S[.\-]?\d+(?:\.\d+)*\b"),
+}
+# A generic numeric locator ("Section 3") whose clause ties it to a zone: "Section 3 of the
+# Supplement", "Section 3 in the Appendix". {num} and {zone} are filled in by the checker.
+GENERIC_ZONE_LOCATOR = r"(?i)(?:\b(?:Section|Sections)|\bSec\.|§)[\s~]*{num}\s+(?:of|in)\s+(?:the\s+)?(?:{zone})"
+# Earlier items of a printed list before the number being looked up: "Theorems 1 and 2",
+# "Lemmas S.2, S.3 and S.4", "Appendices~\ref{a} and~\ref{b}".
+NUMBER_LIST_PREFIX = (r"(?:(?:\\ref\{[^}]*\}|S?[.\-]?\d+(?:\.\d+)*|[A-Z](?:\.?\d+)*)"
+                      r"[\s~]*(?:,\s*and|,|and|&)[\s~]*)*")
+# A printed range between two list items: "Theorems 1--3", "Lemmas~\ref{a}--\ref{c}", "Lemmas S.2 to S.4".
+RANGE_ITEM = r"(\\ref\{[^}]*\}|[A-Z]?[.\-]?\d+(?:\.\d+)*)"
+RANGE_RE = RANGE_ITEM + r"[\s~]*(?:--|–|—|-|\bto\b|\bthrough\b)[\s~]*" + RANGE_ITEM
+# POLISH_MAP.json keys; each value is an object.
+MAP_KEYS = {"renames", "relocations", "replacements", "cuts", "splits"}

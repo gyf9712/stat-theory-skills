@@ -22,20 +22,26 @@ the entire proof body is rigorous derivation or just high-level summary.
 | Class | Definition | Action |
 |-------|-----------|--------|
 | **COMPLETE** | Rigorous step-by-step derivation; all transitions justified; cited results have prerequisites verified; edge cases handled | Proceed with normal step-by-step verification |
-| **PARTIAL-SKETCH** | Some rigorous derivation but with substantial gaps (e.g., "the rest follows by similar arguments"; entire technical lemma deferred to supplement; proof of main step is one paragraph for a 1-page-claim theorem) | Record each gap as an issue (proposed S1; certificate = the failing step: premise, claimed conclusion, missing rule); no "Verified" verdict until expanded |
+| **PARTIAL-SKETCH** | Some rigorous derivation but with substantial gaps (e.g., "the rest follows by similar arguments"; entire technical lemma deferred to supplement; the main step asserted without the derivation it needs) | Record each gap as an issue (proposed S1; certificate = the failing step: premise, claimed conclusion, missing rule); no "Verified" verdict until expanded |
 | **SKETCH-ONLY** | High-level outline without rigorous derivation. Title says "Proof Sketch" / "Sketch of Proof", or proof body is purely verbal narrative with no equation derivations, or proof says "we (1) bound X, (2) apply Y, (3) conclude" without actual algebra | The unit cannot be marked Verified — it's not a proof, it's a plan. Verification status `Gap found`, `sketch_class = SKETCH-ONLY`, rendered as "SKETCH-ONLY — NO PROOF PROVIDED" |
 
 **Sketch indicators** (any combination triggers PARTIAL-SKETCH or SKETCH-ONLY):
 
 - Title or section explicitly says "Proof Sketch" / "Sketch of Proof" / "Outline of Proof"
 - Body contains: "We sketch the proof", "Full details in the supplement", "Detailed proof is omitted"
-- Proof length disproportionate to claim complexity (e.g., 5 lines for a 2-page theorem)
+- Proof length disproportionate to claim complexity (e.g., 5 lines for a 2-page theorem),
+  after checking the inference: a short proof is not a sketch by length alone
 - Body is purely verbal narrative ("we first bound X using Y, then apply Z") with no derived equations
 - "Similar to / follows from [Paper Z]" without showing the adaptation
 - Heavy use of "it can be shown that" / "by standard arguments" / "after some algebra"
 - "We omit the details for space"
 - Technical core deferred entirely: "Lemma N is proved in Appendix X" but Appendix X is also sketch-only
-- A theorem whose proof is a single paragraph + a citation to another paper
+- A theorem whose proof is a single paragraph + a citation to another paper whose
+  applicability is not shown
+
+Concise is not sketchy. A corollary proved in one sentence that supplies a valid inference, or a
+proof that applies a located result with its prerequisites checked, is COMPLETE. Check the
+inference before classifying a short proof (`stat-theory-writing.md`, "Concise proofs").
 
 **Crucially**: a proof labeled "Proof Sketch" is NOT a sufficient verification of
 the claim. If the paper relies on this sketch as evidence for the theorem, the

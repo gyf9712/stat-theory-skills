@@ -39,7 +39,7 @@ loops do not fix it. It has to be decided at plan time and checked before drafti
 | Kind | Disposition | Meaning | Needs |
 |---|---|---|---|
 | known-result | `IMPORT` | The citation replaces the local proof | Lock site with purpose `standard_tool` (a whitelisted tool in canonical form, `proof-strategy.md`) or `load_bearing` (full applicability gate) |
-| known-result | `REPROVE_ATTRIBUTED` | Keep the local proof and credit the owner ("a version of X; proof included for completeness") | Lock site with purpose `attribution` |
+| known-result | `REPROVE_ATTRIBUTED` | Keep the local proof and credit the owner at the first use ("a version of X; proof included for completeness"), so the proof still opens with its first move | Lock site with purpose `attribution` |
 | known-result | `NOT_SAME` | On inspection, not the recalled result | Reason |
 | shared-intermediate | `EXTRACT` | Becomes a named lemma that every consumer cites | Location |
 | shared-intermediate | `INLINE` | Stays inside one proof | Reason (e.g. one-line fact, exposition) |

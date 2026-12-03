@@ -1,5 +1,70 @@
 # Changelog
 
+## v1.16.0 — One theory style for drafting, repair and polish
+
+**Trigger:** the author: the concise, single-main-line principles are not only for polishing;
+theory writing needs them too. The drafting skills still asked for a 1–2 paragraph proof sketch
+per theorem, an interpretation paragraph after each, and extension remarks. Design converged with
+Codex (threadId `01a23d73-1cdb-7ee2-b424-45c209b894ef`).
+
+**`theory_polish_check.py` 1.2.0** (rules 1.2.0, 86 tests; ten further Codex rounds reproduced
+and closed pointer, extension, relocation, sketch and cut holes):
+- **Draft mode.** With no `--before-*`, it checks one manuscript as drafted: main line, section
+  pointers, style signals and length as INFO, with no comparison. The map may hold only
+  `relocations`; `--before-supplement` without `--before-main` is a usage error.
+- **Main line, in both modes.**
+  - A main-text prose `\ref` to an appendix unit, or "Lemma S.4" through the supplement `.aux`
+    (kind must match), puts it on the main line, as CFQY cites Lemma A4 at the point of use.
+  - A supplement result that reads like a restatement of a main result but is linked to nothing
+    is a REVIEW (`relocation_suspected`): similarity cannot tell a missing relocation from a
+    variant. It no longer passes silently as an extension. A declared relocation whose restated
+    statement differs in any way (case included: `X_n` is not `x_n`), or whose cited hypotheses
+    read differently in the main text and the supplement (list items `\item\label{ass:x}`
+    included), is a REVIEW for equivalence.
+  - A proof titled as a sketch or outline does not count as a proof: polish mode FAILs
+    `proof_lost`, draft mode raises `proof_sketch_only`. **`proof_index.py` 1.2.0** (rules 1.2.0)
+    attributes such a sketch but leaves its result unproved, so a full proof that follows still
+    attaches; its attribution reads "... (sketch)" and its citations are mentions, not dependency
+    edges.
+  - A section the main text names specifically and that holds nothing the main line uses is an
+    announced extension: its units are reached, the author must confirm it (REVIEW), and placed
+    before the proofs it is a CANDIDATE.
+- **Pointers, read clause by clause** ("Sec." and "e.g." do not end a sentence; a blank line or an
+  environment boundary does, so a statement ending in a display never runs into the next paragraph;
+  a cited assumption is never the subject of a per-result pointer).
+  - "All proofs are in the appendix" (any case) needs the proofs and the zone in one clause and no
+    section number; it credits only that zone. A pointer to one section no longer credits others.
+  - "The proof of Theorem~\ref{thm:x} (or Theorem 1, via `--main-aux`) is in the Appendix"
+    credits the named zone's sections on that proof's chain; if it names a section, that section
+    must hold an attributed proof of each result it names (a restatement is not enough), and a
+    locator that resolves to no section ("Appendix C" after renumbering, "Section 3 of the
+    Supplement") is a REVIEW with no credit (`proof_pointer_unresolved`). A negated clause ("contains no proofs") is no pointer.
+  - Grouped numbers count for every item: "Theorems 1 and 2", "Lemmas S.2, S.3 and S.4", and an
+    Oxford comma does not split the list; a range ("Theorems 1--3", "Theorems~\ref{a}--\ref{c}")
+    names the results inside it. "Theorem 1 is proved in the Appendix" is a pointer too, and
+    "Supplemental Material" names the supplement, and `\autoref{app:proofs}` names its zone.
+  - A purely numeric "Section 2" or "Lemma 2" names a supplement item only if the clause names
+    the supplement; "Appendix A" never names a supplement section, and a section locator
+    ("Supplement 1") never names a result. A separate supplement's
+    numbers come only from `--supplement-aux`. "Appendix B.2" points into section B; "Sec." and
+    "§" count as locators.
+- **Validation.** Relocations run from a main-text result to one appendix/supplement unit; a map
+  with unknown keys or non-object values FAILs; a renamed relocation source is followed to its
+  new label and must stay unique; a cut must not remove a lemma the original main text `\ref`'d, and one it may have
+  named by number is a REVIEW; a register Main Results label must name a result, not an
+  equation.
+- **New CANDIDATEs:** `proof_roadmap_opener` ("The proof proceeds in three steps"),
+  `proof_recap_close` ("In summary, ..."), and in draft mode `hedge_present`.
+
+**Skills.** proof-writer and proof-repair follow "Human proof structure", "Concise proofs" and
+"One main line" in `stat-theory-writing.md` (a package still keeps every calculation). proofcheck
+and proof-writer judge a short proof by its inference, not its length. `REPROVE_ATTRIBUTED` credit sits at the
+first use, so the proof opens with its first move.
+
+Companion: `gyf9712/stat-writing-skills` makes `stat-theory-writing.md` the one theory standard
+and removes the sketch and remark quotas from stat-paper-write, stat-paper-plan,
+stat-paper-writing, stat-polishing and the venue checklist.
+
 ## v1.15.0 — Concise theory and a single main line
 
 **Trigger:** stat-theory-polish made theory *longer*, from 446 to about 750 words (+67%) on the

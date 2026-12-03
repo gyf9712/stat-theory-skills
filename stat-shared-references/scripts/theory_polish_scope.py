@@ -114,7 +114,8 @@ def parse_aux(path: Path) -> dict:
 
 
 def textual_pointer(main_body: str, number: str) -> bool:
-    """Is there a printed pointer like 'Section S2', 'Appendix B', 'Supplement S.3' to number?"""
-    pat = (r"(?:Section|Sections|Sec\.|Appendix|Appendices|Supplement(?:ary)?(?:\s+(?:Material|Section))?)"
-           r"[\s~]*(?:\\ref\{[^}]*\}[\s,~and]*)*" + re.escape(number) + r"(?![\w.]*\w)")
+    """Is there a printed pointer like 'Section S2', 'Appendix B', 'Supplement S.3' to number?
+    A pointer into a subsection ('Appendix B.2') points into section B."""
+    pat = (r"(?:Section|Sections|Sec\.|Appendix|Appendices|Supplement(?:a(?:ry|l))?(?:\s+(?:Material|Section))?)"
+           r"[\s~]*(?:\\ref\{[^}]*\}[\s,~and]*)*" + re.escape(number) + r"(?:\.\d+)*(?![\w.]*\w)")
     return re.search(pat, main_body) is not None

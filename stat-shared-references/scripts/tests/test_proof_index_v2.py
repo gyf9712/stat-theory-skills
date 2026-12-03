@@ -140,6 +140,19 @@ class S1Attribution(unittest.TestCase):
         self.assertIn("dependency_cycle", fids(d))
         self.assertEqual(rc, 1)
 
+    def test_sketch_is_attributed_but_leaves_the_result_unproved(self):
+        # A "Proof sketch" after the theorem must not take the full proof's owner.
+        tex = (r"\documentclass{article}\newtheorem{theorem}{Theorem}\begin{document}"
+               "\n" r"\begin{theorem}\label{thm:m}$a \le b$.\end{theorem}"
+               "\n" r"\begin{proof}[Proof sketch]Idea.\end{proof}"
+               "\n" r"\appendix\section{Proofs}"
+               "\n" r"\begin{proof}Full argument.\end{proof}" "\n" r"\end{document}" "\n")
+        with tempfile.TemporaryDirectory() as td:
+            rc, d = run(write(Path(td) / "p.tex", tex))
+        self.assertEqual(by_label(d)["thm:m"]["proof_attribution"],
+                         ["nearest-unproved (sketch)", "nearest-unproved"])
+        self.assertNotIn("proof_without_statement", fids(d))
+
 
 class S2Environments(unittest.TestCase):
     def test_a_aliases_starred_and_owned_label(self):
@@ -386,9 +399,9 @@ class ExitCodesAndConsole(unittest.TestCase):
 
 class S13Digest(unittest.TestCase):
     def test_version_and_digest_shape(self):
-        self.assertEqual(pi.SCRIPT_VERSION, "1.1.0")
+        self.assertEqual(pi.SCRIPT_VERSION, "1.2.0")
         rc, d = run(FIX / "b" / "paper.tex")
-        self.assertEqual(d["provenance"]["script_version"], "1.1.0")
+        self.assertEqual(d["provenance"]["script_version"], "1.2.0")
         self.assertRegex(d["provenance"]["rules_digest"], r"^[0-9a-f]{16}$")
 
     def _digest_of_copy(self, td: Path, newline: bytes, tweak: bool = False) -> str:

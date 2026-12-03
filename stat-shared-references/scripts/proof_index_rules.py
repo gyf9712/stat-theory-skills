@@ -6,7 +6,7 @@ emits an automatic rules_digest (script body + this file, CRLF-normalized)
 alongside it to pin provenance.
 """
 
-RULES_VERSION = "1.1.0"
+RULES_VERSION = "1.2.0"
 
 # Canonical theorem-like kinds that are inventoried.
 THEOREM_ENVIRONMENTS = [
@@ -25,6 +25,11 @@ THEOREM_ENVIRONMENTS = [
     "claim",
     "fact",
 ]
+
+# A proof whose optional title marks it as partial ("Proof sketch", "Outline of the proof",
+# "Proof idea") is attributed but does not prove its owner: a later full proof still attaches.
+SKETCH_TITLE_RE = (r"(?i)\b(?:sketch(?:ed)?|outline|heuristics?)\b|\bproof\s+idea\b"
+                   r"|\bidea\s+of\s+(?:the\s+)?proof\b")
 
 # Kinds that can own a proof block. Remark / definition / assumption /
 # condition / hypothesis / example are deliberately excluded: they are

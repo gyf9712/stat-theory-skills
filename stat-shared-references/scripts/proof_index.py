@@ -67,7 +67,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import proof_index_rules as rules  # noqa: E402
 
-SCRIPT_VERSION = "1.1.0"
+SCRIPT_VERSION = "1.2.0"
 
 FREEZE_SCHEMA = "proof_index.statements/1"
 
@@ -553,6 +553,7 @@ class ProofRec:
     owners: list = field(default_factory=list)   # indices into all unit recs
     how: str = ""
     candidates: list = field(default_factory=list)
+    sketch: bool = False        # titled as a sketch or outline: attributed, but proves nothing
 
 
 def attribute_proofs(docs: list, recs: list, known: set, findings: list) -> list:
@@ -569,7 +570,8 @@ def attribute_proofs(docs: list, recs: list, known: set, findings: list) -> list
                 continue
             title, after = parse_opt_arg(doc.text, sp.tok_end, sp.body_end)
             proofs.append(ProofRec(doc_idx=di, span=sp, title=title,
-                                   title_end=after if title is not None else sp.tok_end))
+                                   title_end=after if title is not None else sp.tok_end,
+                                   sketch=bool(title and re.search(rules.SKETCH_TITLE_RE, title))))
     proofs.sort(key=lambda p: (p.doc_idx, p.span.start))
 
     proof_spans = {di: [p.span for p in proofs if p.doc_idx == di] for di in range(len(docs))}
@@ -590,7 +592,8 @@ def attribute_proofs(docs: list, recs: list, known: set, findings: list) -> list
                 owners.append(label_unit[t])
         if owners:
             pr.owners, pr.how = owners, "explicit-title"
-            proved.update(owners)
+            if not pr.sketch:
+                proved.update(owners)
 
     # (2) window rule per document
     deferred = []
@@ -604,12 +607,14 @@ def attribute_proofs(docs: list, recs: list, known: set, findings: list) -> list
                          and not nested_in_proof(r)]
                 if len(cands) == 1:
                     pr.owners, pr.how = cands, "nearest-unproved"
-                    proved.update(cands)
+                    if not pr.sketch:
+                        proved.update(cands)
                 elif len(cands) >= 2:
                     pr.how, pr.candidates = "ambiguous", cands
                 else:
                     deferred.append(pr)
-            prev_end = max(prev_end, pr.span.end)
+            if not pr.sketch:           # the full proof that follows a sketch sees the same result
+                prev_end = max(prev_end, pr.span.end)
 
     # (3) global fallback: exactly one unproved result left in the project
     for pr in deferred:
@@ -618,7 +623,8 @@ def attribute_proofs(docs: list, recs: list, known: set, findings: list) -> list
                  and (r.doc_idx != pr.doc_idx or r.span.end <= pr.span.start)]
         if len(cands) == 1:
             pr.owners, pr.how = cands, "sole-unproved"
-            proved.update(cands)
+            if not pr.sketch:
+                proved.update(cands)
         elif len(cands) >= 2:
             pr.how, pr.candidates = "ambiguous", cands
         else:
@@ -666,12 +672,15 @@ def attribute_proofs(docs: list, recs: list, known: set, findings: list) -> list
             for _, t in iter_refs(doc.text, pr.span.tok_end, pr.title_end):
                 if t in known and t not in owner_labels:
                     mentioned.add(t)
+        if pr.sketch:                   # a sketch's citations are not the proof's dependencies
+            mentioned |= used
+            used = set()
         mentioned -= used
         for i in pr.owners:
             u = recs[i].unit
             u.depends_on = sorted(set(u.depends_on) | used)
             u.mentions = sorted(set(u.mentions) | mentioned)
-            u.proof_attribution.append(pr.how)
+            u.proof_attribution.append(pr.how + (" (sketch)" if pr.sketch else ""))
     return proofs
 
 

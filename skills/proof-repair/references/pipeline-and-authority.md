@@ -76,9 +76,11 @@ below), so this skill never edits the paper.
 directly (Fill-Skipped-Steps, Insert-Lemma, inserted derivations) must follow the same
 Big Four register: key steps on display lines, connectives naming the logical move
 (displays carry the *what*, connectives the *why*), no walls of undisplayed algebra, no
-`Step 1 / Step 2` bulletization. Single source of truth: the "Mathematical Register and
-Readability (Big Four)" section of `../../stat-shared-references/stat-theory-writing.md`. A
-repair must not fix correctness while regressing readability.
+`Step 1 / Step 2` bulletization. Single source of truth: the sections "Mathematical Register
+and Readability (Big Four)", "Human proof structure", "Concise proofs" and "One main line" of
+`../../stat-shared-references/stat-theory-writing.md`. A patch adds the least text that closes
+the gap, cites a standard tool instead of re-proving it, and puts a new lemma where the main line
+uses it. A repair must not fix correctness while regressing readability.
 
 ---
 

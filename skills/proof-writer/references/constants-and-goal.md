@@ -62,9 +62,10 @@ When the only completable thing is a sketch, the output is a **Blockage Record**
 status `NOT CURRENTLY JUSTIFIED`, not a sketch. When asked to "just expand a bit",
 refuse the middle ground: full closure of every obligation, or a Blockage Record.
 
-**Length is a symptom, not a target.** A substantive theorem (a rate, a limiting
-distribution, a coverage claim) whose proof is ≤ 10 lines is almost always a sketch,
-unless it genuinely reduces to one named result plus prerequisite verification.
+**Length is a symptom, not a target.** Judge a short proof by its inference, not its
+length. A substantive theorem (a rate, a limiting distribution, a coverage claim) whose
+proof is ≤ 10 lines deserves a second look, but it is complete when it reduces to named
+results with their prerequisites verified, or to earlier displays it cites.
 
 ---
 
