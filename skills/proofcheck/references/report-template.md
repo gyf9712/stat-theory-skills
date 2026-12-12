@@ -16,7 +16,7 @@ uv run python "C:\Users\yguo12\.claude\skills\stat-shared-references\scripts\pro
 uv run python "C:\Users\yguo12\.claude\skills\stat-shared-references\scripts\proofaudit_cli.py" factcheck-begin --workspace "C:\abs\paper-root"
 ```
 
-Then call `mcp__codex__codex` once (`model: gpt-6.2-sol`, `config: {"model_reasoning_effort": "xhigh"}`, fresh thread) with the
+Then call `mcp__codex__codex` once (`model: gpt-6.3-astra`, `config: {"model_reasoning_effort": "medium"}`, fresh thread) with the
 prompt file that `factcheck-begin` reports, verbatim. The first action on return is `review-bind`, before parsing any content:
 
 ```powershell
@@ -28,7 +28,7 @@ uv run python "C:\Users\yguo12\.claude\skills\stat-shared-references\scripts\pro
 uv run python "C:\Users\yguo12\.claude\skills\stat-shared-references\scripts\proofaudit_cli.py" snapshot --workspace "C:\abs\paper-root" --kind audit-baseline
 ```
 
-Notes: write the receipt (provider, tool_call_id, thread_id, model `gpt-6.2-sol`, reasoning `xhigh`, prompt and response sha256) and trace files from the MCP return before `review-complete`; a call without `--trace` is only `DECLARED` (provisional) and cannot support a submission PASS. An `UNSUPPORTED` or `CONTRADICTED` claim in `factcheck-record` sends you back to `report-record` (new candidate, new fact-check); never edit the candidate after the fact-check. `finalize-audit --assurance` may not exceed the run's own assurance: raise it first with `set-assurance --to submission` (see contract-and-principles.md).
+Notes: write the receipt (provider, tool_call_id, thread_id, model `gpt-6.3-astra`, reasoning `medium`, prompt and response sha256) and trace files from the MCP return before `review-complete`; a call without `--trace` is only `DECLARED` (provisional) and cannot support a submission PASS. An `UNSUPPORTED` or `CONTRADICTED` claim in `factcheck-record` sends you back to `report-record` (new candidate, new fact-check); never edit the candidate after the fact-check. `finalize-audit --assurance` may not exceed the run's own assurance: raise it first with `set-assurance --to submission` (see contract-and-principles.md).
 
 ---
 
@@ -47,7 +47,7 @@ The report is produced in a fixed sequence; counts and tables are never typed.
    final judgment). Each sentence cites `unit_id` / `issue_id` / `input_id` / `evidence_id`. Submit with
    `capture` then `report-record`; this yields `FINAL_REPORT.candidate.md` and `REPORT_CLAIMS.json`.
 4. Independent read-only fact-check bound to the candidate's sha256 (`factcheck-begin`, a fresh
-   `xhigh` thread over the candidate, `REPORT_DATA.json`, statements, issues, inputs, evidence, no
+   `medium` thread over the candidate, `REPORT_DATA.json`, statements, issues, inputs, evidence, no
    coordinator notes; then `factcheck-record`). Any `UNSUPPORTED` or `CONTRADICTED` claim sends you
    back to step 3; editing the candidate after the fact-check invalidates it.
 5. `finalize-audit` verifies the gates and copies the identical bytes to `FINAL_REPORT.md`
@@ -104,7 +104,7 @@ A proof check is complete only when (and a passing result is labelled `AUDIT_PAS
 
 A repair cycle is complete only when, after `/proof-repair`:
 - `/proofcheck --post-repair` has been invoked (HARD GATE if any S0 or S1 issue existed in the original audit)
-- `CONVERGENCE_VERDICT` reports `CONVERGED` (reached by a fresh `xhigh` convergence review, not self-declared)
+- `CONVERGENCE_VERDICT` reports `CONVERGED` (reached by a fresh `medium` convergence review, not self-declared)
 - Every original S0/S1 issue has a terminal closure status (`CLOSED-VERIFIED`, `CLOSED-WEAKENED`, or `CLOSED-BLOCKAGE`)
 - The diff ledger has no unjustified rows
 - No `NEW-S0` or `NEW-S1` issues introduced by patches remain open

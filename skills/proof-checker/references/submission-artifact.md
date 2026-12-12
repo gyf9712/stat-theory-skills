@@ -28,11 +28,11 @@
   "thread_id": "<reviewer thread id of the last accepted unit-review call, or null>",
   "executor_model": "<recorded at init or null>",
   "executor_family": "anthropic",
-  "reviewer_model": "gpt-6.2-sol",
+  "reviewer_model": "gpt-6.3-astra",
   "reviewer_family": "openai",
   "review_independence": "cross-family | same-family | deterministic",
   "acceptance_status": "accepted | provisional",
-  "reviewer_reasoning": "xhigh",
+  "reviewer_reasoning": "medium",
   "generated_at": "<UTC ISO-8601>",
   "details": {
     "formal_verification": false,

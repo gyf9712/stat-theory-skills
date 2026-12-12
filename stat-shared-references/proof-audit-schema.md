@@ -368,8 +368,9 @@ other state name for a call (generated from `enums.json`):
 | `review_unit_roles` | `statement-gate`, `unit-review`, `evidence-review`, `input-review` |
 | `review_reviewer_verdict` | `ACCEPT`, `REJECT`, `FINDINGS` |
 | `review_acceptance` | `accepted`, `provisional`, `rejected`, `pending` |
-| `review_fixed` | `model` = `gpt-6.2-sol`; `reasoning` = `xhigh`; `family` = `openai` |
-| `review_legacy_accepted_models` | `gpt-5.6-sol` |
+| `review_fixed` | `model` = `gpt-6.3-astra`; `reasoning` = `medium`; `family` = `openai` |
+| `review_legacy_accepted_models` | `gpt-6.2-sol`, `gpt-5.6-sol` |
+| `review_legacy_accepted_reasoning` | `xhigh` |
 | `workflow_state` | `DISCOVERED`, `STATEMENT_FROZEN`, `GATE_PENDING`, `GATE_PASSED`, `GATE_REJECTED`, `CHECKING`, `CHECKED`, `REVIEW_PENDING`, `REVIEWED`, `REVIEW_TIMEOUT`, `FINALIZED`, `UNFINISHED`, `STALE`, `SUPERSEDED` |
 <!-- END GENERATED:enum_review -->
 
@@ -380,7 +381,7 @@ other state name for a call (generated from `enums.json`):
 | `QUOTA_WAIT` | usage limit or quota; the skill stops with exit code 5 | blocks, re-invoke later with `--resume` |
 | `ORPHANED_PENDING` | the MCP call returned (or crashed) but no thread id was ever bound | blocks, user-approved supersede only |
 | `MALFORMED_RESPONSE` | response does not conform to the output schema | blocks; recover with `review-correct-response` (same thread, at most 2 corrections per chain), else a fresh-thread retry with `review-begin --supersedes` |
-| `REVIEW_UNAVAILABLE` | the pinned model or `xhigh` is not available (no fallback model) | blocks every submission gate |
+| `REVIEW_UNAVAILABLE` | the pinned model or `medium` is not available (no fallback model) | blocks every submission gate |
 | `NOT_RUN` | mandatory review explicitly waived by the user under `assurance = draft` | allowed under draft only; failed gate under submission |
 | `CONFIG_MISMATCH` | provider receipt shows a model or reasoning other than the pinned pair | call can never be accepted |
 | `TIMEOUT` | 1800 s idle abort or tool timeout (also the state `TIMEOUT`) | blocks, no automatic retry |

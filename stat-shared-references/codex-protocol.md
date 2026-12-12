@@ -5,10 +5,10 @@ This document defines how Claude skills in `stat-theory-skills` invoke Codex
 **proof-repair**, **theory-sharpen**, **theory-simulation**, and **theory-design**.
 
 > **Scope split.** For every **proof-pipeline** call (`proofcheck`, `proof-checker`, `proof-repair`, and
-> proof stages of other skills) the parameters (`gpt-6.2-sol` + `xhigh`), the script-rendered path-only
+> proof stages of other skills) the parameters (`gpt-6.3-astra` + `medium`), the script-rendered path-only
 > prompts, thread rules, call lifecycle (`PENDING` -> bind thread id -> complete / `TIMEOUT`), and failure
 > handling are specified once in `proof-review-protocol.md`, which wins over this file. This file keeps
-> the dialogue discipline (ACCEPT / PUSH BACK / REQUEST CLARIFICATION), the content-class table, and the
+> the dialogue discipline (ACCEPT / PUSH BACK / REQUEST CLARIFICATION), the one-tier reasoning-effort rule, and the
 > per-repair fresh-thread rule. Vocabulary and the manifest header: `proof-audit-schema.md`.
 
 ## Transport (codex CLI)
@@ -20,10 +20,10 @@ model, effort, sandbox and cwd. What that means for callers:
 - Pass only `prompt`, `model`, `config`, `sandbox` and `cwd`. The bridge silently ignores
   `approval-policy`, `base-instructions` and `developer-instructions`, so a constraint placed there
   never reaches the reviewer. Put it in the prompt.
-- Pin `model: gpt-6.2-sol` on the first call of every thread. It needs codex-cli 0.172 or
+- Pin `model: gpt-6.3-astra` on the first call of every thread. It needs codex-cli 0.172 or
   later; an older CLI fails with `model_not_in_accessible_catalog`.
   The pin is not optional: `proofaudit` accepts a review only when it was recorded under the
-  `review_fixed` model in `enums.json` at xhigh, so an unpinned call produces a review the audit
+  `review_fixed` model in `enums.json` at medium, so an unpinned call produces a review the audit
   rejects. If the pinned model errors, record a failed call and report it; never substitute
   another model and present its output as the pinned review.
 - A failed turn comes back with `isError: true` and codex's own error text. Record it as a failed
@@ -58,11 +58,11 @@ design, simulation plan, etc.) using its own reasoning.
 
 ### Round 2 — Send to Codex with adversarial framing
 ```
-> **Call schema (codex-cli-mcp-slim, 2026-11-12):** `config` is a string array (`["model_reasoning_effort=xhigh"]`), `codex-reply` takes `thread_id` (the result still returns `threadId`), the working directory is `cd`, and there is no `approval-policy`. Pass `skip_git_repo_check: true` when the working directory is not a git repo. `codex-reply` takes its sandbox from config, not from the original thread.
+> **Call schema (codex-cli-mcp-slim, 2026-11-12):** `config` is a string array (`["model_reasoning_effort=medium"]`), `codex-reply` takes `thread_id` (the result still returns `threadId`), the working directory is `cd`, and there is no `approval-policy`. Pass `skip_git_repo_check: true` when the working directory is not a git repo. `codex-reply` takes its sandbox from config, not from the original thread.
 
 mcp__codex__codex:
-  model: gpt-6.2-sol
-  config: {"model_reasoning_effort": "xhigh"}   # proof content is always xhigh; see Reasoning Effort Ladder
+  model: gpt-6.3-astra
+  config: {"model_reasoning_effort": "medium"}   # one tier for every call; see Reasoning Effort Ladder
   prompt: |
     You are an adversarial reviewer / senior referee for a top stat journal.
     Be harsh — find real weaknesses. Do not be polite. Do not "balance" praise.
@@ -165,48 +165,9 @@ preferences. In these cases:
 
 ## Reasoning Effort Ladder
 
-This is the **single content-class table** (`stat-codex-dialogue.md` points here). Proof-pipeline calls are always `gpt-6.2-sol` + `xhigh` and never use `medium`. For other skills the default `model_reasoning_effort` is `medium`; escalate to `xhigh` whenever **what is being audited** (not which skill is calling) falls into one of the high-risk content classes below.
+One tier. Every Codex call, in every skill and for every content class, is `gpt-6.3-astra` at `model_reasoning_effort: medium` (the proofaudit `review_fixed` pair in `enums.json`). There is no escalation by content class and no downgrade for prose-only scopes. A call that cannot get the pinned pair is not retried at another model or effort; the proof pipeline records it as `REVIEW_UNAVAILABLE` and other skills report the failure to the user.
 
-### Forced `xhigh` triggers
-
-Use `xhigh` whenever the Codex call's scope includes any of:
-
-- A theorem, lemma, proposition, or corollary statement
-- An assumption block, or any change to an assumption (addition, removal, narrowing, broadening)
-- A proof step, especially one involving an inequality, exchange of limits, or a "by standard arguments" jump
-- A rate, constant, or order-of-growth expression
-- A quantifier choice (pointwise vs uniform, $\forall \exists$ vs $\exists \forall$, "fixed $t$" vs "uniformly over $t \in T_n$")
-- A probability level (high-probability bound, sub-Gaussian / sub-exponential conditions, tail control)
-- A dependency edge between proof units (Lemma A used by Theorem B)
-- A Weaken-Claim change-log row (original → revised claim)
-- A post-repair convergence verdict
-- An assumption-ledger consistency check
-- A minimax lower-bound argument or optimality claim
-
-The trigger is content-driven, not skill-driven. If `stat-polishing` is polishing a theorem statement, the Codex call must be `xhigh` even though polishing is normally a `medium` task. Conversely, `proof-repair` cleaning up the prose of a remark can be `medium` if the remark contains no math.
-
-### Allowed `medium` calls
-
-`medium` is appropriate when the entire scope of the call is one of:
-
-- Prose polish on non-mathematical sentences (introduction motivation, application discussion, abstract opening)
-- Figure caption critique
-- Figure-design audit (color, legend, sentence-case caption)
-- Reproducibility checklist triage (data availability statement language, code availability statement language)
-- LaTeX template conformance (documentclass, line spacing, bibliography style)
-- Citation completeness scan (is paper X cited? is the citation key correct?)
-- Style-discipline audit (em-dash count, semicolon use, watchword scan)
-- Venue-checklist triage
-
-### Honest failure cases that motivate the ladder
-
-`medium` will mis-call `xhigh` findings in stats-theory proof verification in at least three concrete ways (verified by Codex's own self-assessment, threadId `019e6ed3-0b5d-7e72-b424-5428423a2276`):
-
-1. **Quantifier order**: medium may accept "for each fixed $t$" as if it were "uniformly over $t \in T_n$", especially in empirical process or high-dimensional rate arguments.
-2. **Rate bookkeeping**: medium may miss that $o_p(n^{-1/2})$ requires a sparsity / log-factor condition stronger than the paper states, or that constants depend on dimension after a "uniformly bounded" claim.
-3. **Dependency depth**: medium may verify Lemma 3 locally but miss that it depends on Assumption B only after a repair weakened Assumption A, breaking the main theorem's dependency graph.
-
-These are exactly the bugs the proof skills exist to catch. Using `medium` on these classes silently weakens the pipeline's correctness guarantee.
+Because the tier is fixed, the quality of a review rests on the prompt: name the object under review, point to files instead of pasting content, and ask for the specific failure classes that matter for the scope (for proof content: quantifier order, rate and constant bookkeeping, dependency depth; for prose: the style and claim-strength checks the calling skill lists). A reviewer that returns no findings on a theorem, rate or quantifier scope is read as "no finding at this tier", not as a proof of correctness.
 
 ## Artifact Manifest Header
 
@@ -251,8 +212,8 @@ For each P0 / P1 repair with a complete proof, in its own fresh thread (the CLI 
 
 ```
 mcp__codex__codex:
-  model: gpt-6.2-sol
-  config: {"model_reasoning_effort": "xhigh"}
+  model: gpt-6.3-astra
+  config: {"model_reasoning_effort": "medium"}
   prompt: |   # contents of audit/state/reviews/<call-id>/prompt.txt
     This is an independent repair review. Treat the proposed repair on its
     merits. Prior repair verdicts in this pipeline are not part of your

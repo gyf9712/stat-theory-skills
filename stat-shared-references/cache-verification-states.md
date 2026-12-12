@@ -32,13 +32,13 @@ A cache entry transitions through up to four evidence states. Names are evidence
 |---|---|---|
 | `unverified_extract` | An LLM read the source (or claimed to) and wrote an extract. No source reconciliation. | Nothing checked; extract is a working draft |
 | `source_checked` | Source was fetched and the verbatim quote hashes were verified against the source bytes. The extract matches what the source says. | Quote hashes match source; locators resolve; result statement matches verbatim |
-| `independently_checked` | A second model or process (typically Codex MCP at xhigh) verified the extract against the source. | All `source_checked` requirements plus independent reading agreeing on result statement, assumption set, and applicability contract |
+| `independently_checked` | A second model or process (typically Codex MCP at medium) verified the extract against the source. | All `source_checked` requirements plus independent reading agreeing on result statement, assumption set, and applicability contract |
 | `human_signed` | A human (the project author or a designated reviewer) signed off. Inscribed in the verification log. | All `independently_checked` requirements plus a recorded human attestation (the verbatim sentence under Transition rules) |
 
 ### Transition rules
 
 - `unverified_extract → source_checked`: requires fetching the source (or the same locally-stored source if hashes match), locating each quote block, recomputing each quote's hash, and comparing. Only `/lit-cache verify` performs this transition.
-- `source_checked → independently_checked`: requires an independent reader (typically a Codex MCP call at `model_reasoning_effort: xhigh`) that produces its own extract and applicability contract, then a reconciliation step against the cache entry. Disagreements demote back to `source_checked` until resolved.
+- `source_checked → independently_checked`: requires an independent reader (typically a Codex MCP call at `model_reasoning_effort: medium`) that produces its own extract and applicability contract, then a reconciliation step against the cache entry. Disagreements demote back to `source_checked` until resolved.
 - `independently_checked → human_signed`: requires a human attestation logged in the entry's `verification_log` with date, actor name, a one-sentence rationale, and the verbatim attestation sentence below, affirmed word-for-word by the human signer. Setting the state flag without the recorded sentence does not constitute signing.
 
   > I have read the cited source at the recorded version and confirm that the extract, the applicability contract, and every quoted passage are faithful to it. If a reviewer raises a question about this entry, I can answer it without re-running the tool that produced it.
@@ -98,7 +98,7 @@ If a decision site requires a state higher than the entry currently holds, the c
 [lit-cache] Entry `paper:bickel_levina_2008#thm_1` is at `source_checked`.
 This citation site (`REPAIR_PLAN.md#I-03`, repair priority L4) requires `independently_checked`.
 
-Estimated upgrade cost: 1 Codex MCP call at xhigh (~3-5K input + 2K output tokens),
+Estimated upgrade cost: 1 Codex MCP call at medium (~3-5K input + 2K output tokens),
 plus possible source re-fetch (~10-15K tokens) if source hash is stale.
 
 Awaiting user decision: upgrade now / defer / cite at informational level only.
@@ -157,7 +157,7 @@ The citing skill needs `independently_checked` but the entry is `source_checked`
 
 1. The skill emits the structured verification request (template above).
 2. No automatic upgrade. The user decides one of:
-   - Upgrade now (skill runs Codex MCP at xhigh and writes the upgrade proposal to the inbox).
+   - Upgrade now (skill runs Codex MCP at medium and writes the upgrade proposal to the inbox).
    - Defer (citation site is left as `pending verification`; the artifact's `convergence` field cannot be marked complete until resolved).
    - Use at informational level only (citing artifact records the entry as `informational, not load-bearing`).
 
@@ -194,7 +194,7 @@ Arbitrary skills do not write canonical cache entries directly. The protocol:
 1. **Skill writes a proposal** to `~/.claude/literature_cache/inbox/<bibkey>.draft.md` (or `inbox/<bibkey>.update.md` if proposing a change to an existing canonical entry).
 2. Proposal MUST include manifest header, `verification_status: unverified_extract`, source URL and source hash from the actual fetch, applicability contract draft, and a single `verification_log` entry naming the writing skill.
 3. **`/lit-cache verify` promotes**. A separate verification step reads the inbox, fetches the source, locates each quote block, recomputes hashes, and either promotes to `papers/<bibkey>.md` at `source_checked` or rejects with reasons.
-4. **`/lit-cache audit` runs `independently_checked` upgrades** on demand. A Codex MCP call at xhigh independently extracts; reconciliation against the canonical entry produces either `independently_checked` promotion or a documented disagreement (which the user resolves).
+4. **`/lit-cache audit` runs `independently_checked` upgrades** on demand. A Codex MCP call at medium independently extracts; reconciliation against the canonical entry produces either `independently_checked` promotion or a documented disagreement (which the user resolves).
 5. **Human sign-off** is recorded by the user editing the `verification_log` and changing the `verification_status` to `human_signed`. No skill does this automatically.
 
 This separates two failure surfaces: writing skills are allowed to be wrong (they propose drafts), but the canonical cache is integrity-preserved.

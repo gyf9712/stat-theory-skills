@@ -727,7 +727,7 @@ $\mathrm{LHS}\le T_1+\dots+T_K$, the simulation must answer for each term.
    (Step A2.5). Low precision is `PARTIAL[precision]`. Test thresholds at the condition exactly as stated, since
    `c > m` and `c ≥ m` are different claims.
 7. **Codex gate.** The anatomy table, the isolating device for each term, and every
-   `CONTRADICTED[term|constant]` go to Codex at xhigh before the verdict is written
+   `CONTRADICTED[term|constant]` go to Codex at medium before the verdict is written
    (Step 4F, `CODEX_PROTOCOL.md`).
 
 Full protocol, diagnostics, and pitfalls: `../stat-shared-references/term-level-bound-verification.md`.

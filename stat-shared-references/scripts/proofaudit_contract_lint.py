@@ -431,9 +431,12 @@ def lint_docs(docs: list, cli: CliInfo, enums: dict, paths: dict) -> list:
 
             # reviewer configs
             if body and not NEGATION_RE.search(line):
-                if re.search(r"(?:reasoning(?:_effort)?|effort)[\"'`]?\s*[:=]?\s*[\"'`]?(?:ultra|high|medium|low|max)\b", line, re.I) \
-                        or re.search(r"--reasoning[ =]+(?:ultra|high|medium|low|max)\b", line):
-                    add("FAIL", "forbidden_reviewer_config", doc, i, "proof reviews are xhigh only (no ultra/high/medium)")
+                pinned = (enums.get("review_fixed") or {}).get("reasoning", "medium")
+                others = "|".join(v for v in ("ultra", "xhigh", "high", "medium", "low", "max") if v != pinned)
+                if re.search(r"(?:reasoning(?:_effort)?|effort)[\"'`]?\s*[:=]?\s*[\"'`]?(?:%s)\b" % others, line, re.I) \
+                        or re.search(r"--reasoning[ =]+(?:%s)\b" % others, line):
+                    add("FAIL", "forbidden_reviewer_config", doc, i,
+                        "proof reviews use the pinned effort %r only (enums.json review_fixed)" % pinned)
             if body and re.search(r"gpt-5\.5\b", line) and not NEGATION_RE.search(window(doc, i, 1)):
                 add("FAIL", "forbidden_reviewer_config", doc, i, "no gpt-5.5 fallback in the proof pipeline")
 

@@ -104,7 +104,7 @@ different failure modes:
 
 ```
 /proofcheck  ->  (explicit user request)  /proof-repair  ->  /proofcheck --post-repair
- Audit, final report,    designs repairs; calls /proof-writer     Delta audit + fresh xhigh
+ Audit, final report,    designs repairs; calls /proof-writer     Delta audit + fresh medium
  baseline snapshot       in Run order step 8 (legacy section 5B); patch-apply via CLI  convergence review
 ```
 

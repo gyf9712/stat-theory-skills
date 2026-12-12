@@ -43,7 +43,7 @@ uv run python "C:\Users\yguo12\.claude\skills\stat-shared-references\scripts\pro
 >    quantifiers) is structural extraction. Whether a proof step is *valid* —
 >    whether an obligation is actually discharged — is a Type-B correctness
 >    verdict reserved for the cross-model jury in Phase 1 / Phase 3 (codex or
->    manual, `xhigh`). A Claude shard MUST NOT mark a micro-claim "proved" or
+>    manual, `medium`). A Claude shard MUST NOT mark a micro-claim "proved" or
 >    "sound"; it only records the obligation and where the paper claims to
 >    discharge it. See [`acceptance-gate.md`](../../shared-references/acceptance-gate.md)
 >    — the loop may self-verify *that the ledger is complete*, never *that the

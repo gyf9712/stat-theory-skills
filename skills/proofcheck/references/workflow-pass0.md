@@ -49,7 +49,7 @@ dependency table.
 For each numbered result, propose the **canonical statement object** (binders in order with domains,
 hypothesis IDs, conclusion, constants with `may_depend_on`, probability mode, asymptotic regime,
 uniformity scope) with `capture`/`record`. The CLI stores the verbatim LaTeX and both hashes. A fresh
-independent `xhigh` reviewer (proof-review-protocol template for the statement gate, path-only) judges
+independent `medium` reviewer (proof-review-protocol template for the statement gate, path-only) judges
 canonical-versus-verbatim fidelity. Only `gate.status = PASSED` lets the unit proceed; a rejected
 statement gets a new revision, never an in-place patch. Every later object (check, issue, evidence)
 cites the statement revision it was made against.

@@ -22,18 +22,18 @@ Commands below use the `proofaudit` abbreviation defined there (section 0).
 
 ```text
 mcp__codex__codex:
-  model: gpt-6.2-sol
-  config: {"model_reasoning_effort": "xhigh"}
+  model: gpt-6.3-astra
+  config: {"model_reasoning_effort": "medium"}
   prompt: <the exact contents of audit/state/reviews/<call-id>/prompt.txt>
 ```
 
 - Always pin both fields in the first call of a thread; never rely on `~/.codex/config.toml`.
-- Every proof-pipeline review is `xhigh`. There is no `high`, `medium`, or `ultra` proof review: the
-  content classes (theorem, rate, quantifier, assumption, dependency edge, convergence verdict) are
-  all in the forced-`xhigh` set, and the proof pipeline runs one tier (`reviewer-routing.md` lists
-  `/proof-checker` as `xhigh` for the proof pipeline).
-- **No model fallback.** The pair is `gpt-6.2-sol` at `xhigh`, nothing else (round 2 policy). If the
-  model or `xhigh` is unavailable, or any error names the model as unknown, the call ends with
+- Every proof-pipeline review is `medium`. There is no `high`, `xhigh`, or `ultra` proof review: every
+  Codex call in every skill runs the one pinned tier, so content classes (theorem, rate, quantifier,
+  assumption, dependency edge, convergence verdict) get no separate escalation; the prompt names the
+  failure classes to check (`reviewer-routing.md` lists `/proof-checker` as `medium`).
+- **No model fallback.** The pair is `gpt-6.3-astra` at `medium`, nothing else (round 2 policy). If the
+  model or `medium` is unavailable, or any error names the model as unknown, the call ends with
   `error_code REVIEW_UNAVAILABLE` and the gate stays blocked; the executor does not try another model
   or a lower effort. Timeout, rate limit, quota, transport, server, sandbox, context-length and parse
   errors likewise never trigger a model or effort change and never an automatic retry.
@@ -43,7 +43,7 @@ mcp__codex__codex:
   provider_trace_sha256?}` (required; `--trace ABS` supplies the trace file). A receipt whose model or reasoning
   differs from the pinned pair gives `error_code CONFIG_MISMATCH`; a call without a verifiable receipt
   is provisional (`DECLARED`) and can never support a submission-assurance `AUDIT_PASS`. A call whose
-  recorded reasoning is not `xhigh` cannot be accepted.
+  recorded reasoning is not `medium` cannot be accepted.
 - **Trust model.** There is no broker and no provider signature: the receipt and the trace file are produced
   by the executor. A trace that names the thread id, the tool call id and the prompt and response sha256 of
   the call makes the call `SELF_ATTESTED_TRACE_BOUND`; that is consistency evidence in a cooperative,
@@ -51,9 +51,9 @@ mcp__codex__codex:
   report must not say so (`proof-audit-schema.md` section 1).
 - Replies (`mcp__codex__codex-reply`) inherit the session's pair; pass only `threadId` and `prompt`.
 - Backends: Codex MCP is the default. A manual-review backend is allowed only if it is a non-Claude
-  model at `xhigh`, and the prompt must be byte-identical. There is no other reviewer backend for the
+  model at `medium`, and the prompt must be byte-identical. There is no other reviewer backend for the
   proof pipeline (no oracle tier, no "difficulty" levels).
-- When `xhigh` is unavailable the call ends `ERROR` with `error_code REVIEW_UNAVAILABLE`; that blocks
+- When `medium` is unavailable the call ends `ERROR` with `error_code REVIEW_UNAVAILABLE`; that blocks
   every submission-assurance gate. A manual-review backend also needs a receipt naming backend, model
   and effort.
 
@@ -129,7 +129,7 @@ abort (target about 20 minutes). Never paste a whole proof; pass paths.
 | receipt or trace inconsistent with the call | `ERROR` + `RECEIPT_INVALID` | never accepted |
 | prompt differs from the fixed rendering | `ERROR` + `PROMPT_TAMPERED` | never accepted |
 | input files changed during the review | `ERROR` + `INPUT_CHANGED` | start a fresh review |
-| `xhigh` or model unavailable (no fallback) | `ERROR` + `REVIEW_UNAVAILABLE` | blocks submission gate |
+| `medium` or model unavailable (no fallback) | `ERROR` + `REVIEW_UNAVAILABLE` | blocks submission gate |
 | receipt shows another model or effort | `ERROR` + `CONFIG_MISMATCH` | never accepted |
 | mandatory review explicitly waived (draft only) | `ERROR` + `NOT_RUN` | legal only under `assurance = draft` |
 
@@ -183,7 +183,7 @@ with both positions; neither model wins by default. The discussion is rendered t
 
 ## 7. Specific reviews
 
-- **Repair stress test** (`proof-repair`): fresh `xhigh` thread per independent repair (cluster rule
+- **Repair stress test** (`proof-repair`): fresh `medium` thread per independent repair (cluster rule
   above); anti-anchor opening is part of the template; the reviewer must name a falsification
   attempt and its outcome; verdict `PASS | FIXABLE | FAIL`; FIXABLE/FAIL iterate by reply on the same
   thread. Verdicts, thread ids, and call states are rows in the stress-test table. An S0/S1 repair
@@ -193,7 +193,7 @@ with both positions; neither model wins by default. The discussion is rendered t
   or package, plus the original issue's location path but **not** its description or any critique.
   It covers every semantic change in the diff (statement, assumption, rate, quantifier, probability
   level), not a hand-picked section, and counts against `MAX_REVIEW_ROUNDS`.
-- **Convergence review** (`proofcheck --post-repair`): fresh `xhigh` thread over the diff ledger,
+- **Convergence review** (`proofcheck --post-repair`): fresh `medium` thread over the diff ledger,
   closure matrix, updated statements, and re-audited units; the executor's own conclusion is not an
   input.
 - **Report fact-check**: fresh read-only thread over the candidate report, `REPORT_DATA.json`,

@@ -552,9 +552,9 @@ class ReviewTests(common.WS):
         self.assertNotIn("(x+1)^2", prompt)                    # no inline statement content
         c = self.calls()[r["call_id"]]
         self.assertEqual((c["state"], c["thread_id"], c["model"], c["reasoning"]),
-                         ("PENDING", None, "gpt-6.2-sol", "xhigh"))
+                         ("PENDING", None, "gpt-6.3-astra", "medium"))
         self.assertTrue(c["template_sha256"].startswith("sha256:") and c["prompt_sha256"].startswith("sha256:"))
-        self.assertEqual(r["mcp"]["config"], {"model_reasoning_effort": "xhigh"})
+        self.assertEqual(r["mcp"]["config"], {"model_reasoning_effort": "medium"})
 
     # -- mandatory paths ---------------------------------------------------------
     def test_paths_cannot_replace_mandatory_inputs_or_leave_workspace(self):
@@ -600,8 +600,8 @@ class ReviewTests(common.WS):
         self.ok("review-bind", "--call-id", r["call_id"], "--thread-id", "t1")
         resp = self.response_for(r["call_id"])
         self.fail("review-complete", "--call-id", r["call_id"], "--response", resp, expect=2)
-        self.fail("review-complete", "--call-id", r["call_id"], "--response", resp, "--model", "gpt-6.2-sol",
-                  "--reasoning", "xhigh", expect=2)
+        self.fail("review-complete", "--call-id", r["call_id"], "--response", resp, "--model", "gpt-6.3-astra",
+                  "--reasoning", "medium", expect=2)
 
     def test_complete_requires_bind(self):
         r = self.ok("review-begin", "--role", "statement-gate", "--unit-id", self.lem)

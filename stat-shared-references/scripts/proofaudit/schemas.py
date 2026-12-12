@@ -397,8 +397,13 @@ def validate_review_call(c):
     if c.get("acceptance_status") == "accepted":
         if st != "RETURNED":
             k.err("only a RETURNED call may be accepted")
-        allowed = [ENUMS["review_fixed"]["model"]] + list(ENUMS.get("review_legacy_accepted_models", []))
-        if c.get("reasoning") != ENUMS["review_fixed"]["reasoning"] or c.get("model") not in allowed:
+        fixed = ENUMS["review_fixed"]
+        if c.get("model") == fixed["model"]:
+            ok_pin = c.get("reasoning") == fixed["reasoning"]
+        else:
+            ok_pin = (c.get("model") in ENUMS.get("review_legacy_accepted_models", [])
+                      and c.get("reasoning") in ENUMS.get("review_legacy_accepted_reasoning", []))
+        if not ok_pin:
             k.err("accepted review must be %s/%s" % (ENUMS["review_fixed"]["model"],
                                                      ENUMS["review_fixed"]["reasoning"]))
     return k.errs

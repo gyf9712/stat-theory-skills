@@ -33,7 +33,7 @@ Moved text is verbatim except relative `../` links re-based to `../../` (referen
 | 289 | `#### 4. Canonical Quantified Statements` | references/phase-0-5-obligation-ledger.md |
 | 297 | `#### 5. Micro-Claim Inventory` | references/phase-0-5-obligation-ledger.md |
 | 307 | `#### 6. Limit-Order Map` | references/phase-0-5-obligation-ledger.md |
-| 315 | `### Phase 1: Independent First Review (reviewer backend, `xhigh`)` | references/role-and-commands.md |
+| 315 | `### Phase 1: Independent First Review (reviewer backend, `medium`)` | references/role-and-commands.md |
 | 373 | `#### Phase 1 addendum — `--deep-fix` opt-in` | references/deep-fix-mode.md |
 | 432 | `### Phase 1.5: Counterexample Red Team` | references/red-team.md |
 | 455 | `### Phase 2: Repair Suggestions (no in-place fixes)` | references/red-team.md |

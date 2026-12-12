@@ -137,7 +137,7 @@ Each row's `Cache reference` resolves to a `paper:<bibkey>#<result_id>` entry pe
 The full Hard-Gate Completion Rule (9 conditions) lives in `../../stat-shared-references/proof-closure-machinery.md`. Headline conditions:
 
 - Every issue has a terminal closure row; no S0/S1 repair has a `TIMEOUT`, `PENDING` or `ERROR` stress test (any `error_code`) or (under submission assurance) a `NOT_RUN` one; every Weaken-Claim and Add-Assumption repair has its mandatory Change Log entry; outstanding sketches = 0; every P0/P1 repair passed the per-repair Codex stress-test (per `../../stat-shared-references/codex-protocol.md`); the Consistency Verification checklist is fully checked.
-- **If the original audit contained any S0 or S1 issue**: `/proofcheck --post-repair` has been invoked AND `audit/08_post_repair/CONVERGENCE_VERDICT` (json, view md) reports `CONVERGED` after a fresh `xhigh` convergence review. HARD GATE.
+- **If the original audit contained any S0 or S1 issue**: `/proofcheck --post-repair` has been invoked AND `audit/08_post_repair/CONVERGENCE_VERDICT` (json, view md) reports `CONVERGED` after a fresh `medium` convergence review. HARD GATE.
 - **If the original audit contained only S2 and S3 issues**: `--post-repair` is strongly recommended; the executive summary states `Convergence status: NOT YET RE-AUDITED (S2/S3-only)`.
 
 ---
@@ -237,7 +237,7 @@ Next steps:
      then re-freeze and run the diff/invalidate steps of /proofcheck
   3. Convergence test (REQUIRED if any S0/S1 issue existed, or any patch has a
      non-empty semantic diff): /proofcheck --post-repair <workspace>
-     -> produces audit/08_post_repair/CONVERGENCE_VERDICT (fresh xhigh review)
+     -> produces audit/08_post_repair/CONVERGENCE_VERDICT (fresh medium review)
      -> REPAIR_PLAN.md cannot be marked complete until the verdict is CONVERGED
   4. If re-audit reports NOT CONVERGED — RE-REPAIR REQUIRED:
      /proof-repair --from-reaudit <workspace>

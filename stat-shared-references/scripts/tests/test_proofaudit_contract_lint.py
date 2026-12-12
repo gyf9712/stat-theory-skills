@@ -212,13 +212,13 @@ class ArtifactTest(unittest.TestCase):
 
 class ReviewerConfigAndPythonTest(unittest.TestCase):
     def test_forbidden_reasoning_values(self):
-        for bad in ('config: {"model_reasoning_effort": "high"}', "reasoning: ultra", "--reasoning medium",
+        for bad in ('config: {"model_reasoning_effort": "high"}', "reasoning: ultra", "--reasoning xhigh",
                     "set reasoning `high` for the proof"):
             self.assertIn("forbidden_reviewer_config", rules(run_docs(bad + "\n"), "FAIL"), bad)
 
-    def test_xhigh_and_negations_ok(self):
-        for ok in ('config: {"model_reasoning_effort": "xhigh"}', "reasoning `xhigh`, fixed",
-                   "There is no `high`, `medium`, or `ultra` proof review."):
+    def test_pinned_effort_and_negations_ok(self):
+        for ok in ('config: {"model_reasoning_effort": "medium"}', "reasoning `medium`, fixed",
+                   "There is no `high`, `xhigh`, or `ultra` proof review."):
             self.assertEqual(rules(run_docs(ok + "\n"), "FAIL"), [], ok)
 
     def test_model_fallback_forbidden(self):

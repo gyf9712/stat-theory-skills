@@ -158,7 +158,7 @@ Each skill that touches literature gains a "consult cache first" step at its lit
 |---|---|---|---|
 | `proof-repair` Step 4 (Literature Search) | cache-consult before WebFetch | router + applicability-axes + cache-verification-states (lookup + applicability check) | High-stakes; L4 Add-Assumption requires `independently_checked` |
 | `proof-repair` Step 5C (per-repair fresh thread) | cite cache references in Codex prompt | router + citation-purpose-protocol | Manifest carries cache refs by ID |
-| `proofcheck` Pass 4 (Codex cross-review) | cache-consult for prior literature | router + cache-verification-states | xhigh reasoning per CODEX_PROTOCOL |
+| `proofcheck` Pass 4 (Codex cross-review) | cache-consult for prior literature | router + cache-verification-states | medium reasoning per CODEX_PROTOCOL |
 | `proofcheck` `--post-repair` | verify cited results in patched proof | router + cache-verification-states | Staleness check against lock manifest |
 | `proof-writer` Cited Results Audit | every cited result resolves to cache entry | router + citation-purpose-protocol + applicability-axes + cache-verification-states | Full protocol; this is the heaviest user |
 | `theory-sharpen` Steps 0.5B and 5 (Literature anchoring and benchmarking) | cache-consult; the relaxation pathways become cache-aware | router + applicability-axes | Lineage citations dominate here |

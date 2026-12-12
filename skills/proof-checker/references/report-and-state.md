@@ -27,7 +27,7 @@ standalone, produce the report with the same sequence (full detail in `/proofche
    `REPORT_DATA.json`; generated blocks are not editable.
 3. Write **narrative slots only** (summary, what remains open, suggested repairs), each sentence citing
    unit/issue/input/evidence IDs; submit through `capture` -> `report-record`.
-4. Independent read-only fact-check of the candidate (fresh `xhigh` thread over candidate, data,
+4. Independent read-only fact-check of the candidate (fresh `medium` thread over candidate, data,
    statements, issues, evidence; bound to the candidate's sha256): `factcheck-begin` /
    `factcheck-record`. Any `UNSUPPORTED`/`CONTRADICTED` claim returns you to step 3.
 5. `finalize-audit`, then `export`.

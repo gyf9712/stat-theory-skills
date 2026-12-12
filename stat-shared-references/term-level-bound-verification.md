@@ -273,7 +273,7 @@ required level was not reached.
 
 ## 7. Codex gate
 
-Term-level claims involve rates, constants and quantifiers, so the xhigh review in
+Term-level claims involve rates, constants and quantifiers, so the medium review in
 `CODEX_PROTOCOL.md` applies: the anatomy table, the choice of isolating device, and every
 `CONTRADICTED[term|constant]` go to Codex before the verdict is written. Codex is an
 adversarial reviewer here, not a verifier. Record ACCEPT, PUSH BACK or CLARIFY.

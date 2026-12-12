@@ -20,7 +20,7 @@ self-consistent repair plans with new literature references for every fixable is
 ```
 /proofcheck -> (explicit user request) -> [THIS SKILL] -> /proof-writer (inside step 5B only) -> /proofcheck --post-repair
   Audit + final       Repair design + literature      One proof package per        Delta audit + fresh
-  report + baseline   + proposal only (no patch)      issue, not self-verified     xhigh convergence review
+  report + baseline   + proposal only (no patch)      issue, not self-verified     medium convergence review
   snapshot
 ```
 
