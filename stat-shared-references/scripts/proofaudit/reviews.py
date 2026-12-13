@@ -246,6 +246,11 @@ def resolve_review_paths(ws, role, unit_id, extra_paths, evidence_id=None):
 MAX_CORRECTIONS = 2
 
 
+def _awaits_reaudit(tx, unit_id):
+    """True when an issue of the unit is FIXED_PENDING_REAUDIT (a repair waiting for its closing review)."""
+    return any(i["unit_id"] == unit_id and i["state"] == "FIXED_PENDING_REAUDIT" for i in tx.issues["issues"])
+
+
 def _source_set(ws):
     m = ws.read_json("frozen_manifest")
     return m["source_set_sha256"] if m else None
@@ -344,8 +349,18 @@ def review_begin(ws, role, unit_id=None, template="proof_review.txt", paths=None
                 from_state, to_state = "CHECKED", "REVIEW_PENDING"
             elif res["workflow_state"] == "REVIEW_TIMEOUT" and supersedes:
                 from_state, to_state = "REVIEW_TIMEOUT", "REVIEW_PENDING"
+            elif res["workflow_state"] == "REVIEWED" and _awaits_reaudit(tx, unit_id):
+                # A closing review that no longer matches the sources (an edit after it) is redone here directly:
+                # the unit was not invalidated, so its local check still stands; it is re-validated, not re-done.
+                from . import localcheck
+                probs = localcheck.problems(ws, tx.results, tx.doc("graph"), tx.issues, tx.inputs, unit_id)
+                if probs:
+                    raise GateError("re-audit review of %s needs a valid local check: %s"
+                                    % (unit_id, "; ".join(probs)), unmet=probs)
+                from_state, to_state = "REVIEWED", "REVIEW_PENDING"
             else:
-                raise GateError("unit review needs state CHECKED (or REVIEW_TIMEOUT with --supersedes), not %s"
+                raise GateError("unit review needs state CHECKED (or REVIEW_TIMEOUT with --supersedes, or REVIEWED "
+                                "while an issue of the unit is FIXED_PENDING_REAUDIT), not %s"
                                 % res["workflow_state"])
         elif role == "evidence-review":
             ev_doc = ws.read_json("evidence", evidence_id=evidence_id)
@@ -396,6 +411,8 @@ def review_begin(ws, role, unit_id=None, template="proof_review.txt", paths=None
         tx.touch("review_calls")
         if unit_id and from_state:
             check_transition(res["workflow_state"], to_state)
+            if from_state == "REVIEWED":
+                res["reviewed"], res["verdict"] = False, None      # the earlier review no longer decides the unit
             res["workflow_state"] = to_state
             res["review_call_ids"].append(cid)
         elif unit_id:
@@ -656,8 +673,8 @@ def validate_response(parsed, call, claim_universe=None):
             k.str_list("affected_claim_ids", required=False)
             k.unknown(sorted(FINDING_KEYS))
         errs.extend(k.errs)
-    if verdict == "ACCEPT" and findings:
-        errs.append("verdict ACCEPT must come with an empty findings list")
+    if verdict == "ACCEPT" and any(isinstance(f, dict) and f.get("axis_a") != "COSMETIC" for f in findings):
+        errs.append("verdict ACCEPT may carry only COSMETIC findings (any other axis_a is a REJECT or FINDINGS)")
     if verdict in ("REJECT", "FINDINGS") and not findings and role != "report-factcheck":
         errs.append("verdict %s needs at least one finding" % verdict)
     cov = parsed.get("coverage")
@@ -986,9 +1003,20 @@ def review_complete(ws, call_id, response_path, receipt_path, trace_path=None):
             "note": ("self-attested trace accepted: consistent with the receipt, not proof of provenance "
                      "(honest-executor model)") if bound else
             "DECLARED receipt (no trace file): provisional; cannot support a submission PASS",
-            "next": ("dispose of each finding: record --kind issue with finding_refs %s (or a DISMISSED issue "
-                     "with a disposition)" % ["%s#%d" % (call_id, n + 1) for n in range(c["finding_count"])]
-                     if c["finding_count"] else None)}
+            "next": _next_hint(c)}
+
+
+def _next_hint(c):
+    """What to do with the findings of a RETURNED call. Only unit-review calls and statement-gate replies are in
+    the finalize disposition universe (returned_findings); the other roles' findings are not gated."""
+    if not c["finding_count"]:
+        return None
+    refs = ["%s#%d" % (c["call_id"], n + 1) for n in range(c["finding_count"])]
+    if c["role"] == "unit-review" or (c["role"] == "statement-gate" and c.get("kind") == "reply"):
+        return ("dispose of each finding: record --kind issue with finding_refs %s (or a DISMISSED issue "
+                "with a disposition)" % refs)
+    return ("these findings are not part of the finalize disposition gate: record each real problem with "
+            "record --kind issue (finding_refs %s links the issue to this review; optional)" % refs)
 
 
 # ---------------------------------------------------------------- timeout / fail

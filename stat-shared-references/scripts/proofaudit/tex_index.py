@@ -281,7 +281,7 @@ def extract_file(rel_path, text, extra_envs=None):
         })
     labels = []
     for m in LABEL_RE.finditer(masked):
-        labels.append({"label": m.group(1), "path": rel_path, "line": line_of(text, m.start())})
+        labels.append({"label": m.group(1), "path": rel_path, "line": line_of(text, m.start()), "pos": m.start()})
     refs = [{"label": r["label"], "path": rel_path, "line": line_of(text, r["pos"])} for r in extract_refs(masked)]
     return {"units": units, "proofs": proofs, "labels": labels, "refs": refs, "warnings": warns,
             "ambiguities": ambiguities, "extra_envs": extra}
@@ -433,27 +433,48 @@ def build_graph(units, proofs, all_labels, all_refs, sha_fn, sem_fn=None):
                               "line": p["line_start"]})
             continue
         proofs_by_unit.setdefault(target, []).append(p)
+    # Secondary labels (an equation, item or step labelled inside a unit's statement or inside a proof) resolve to
+    # the unit that owns them. A reference into a statement is an ordinary dependency on that unit; a reference
+    # into a proof is a proof_ref: the citing unit relies on the proof text, so a proof change reaches it.
+    secondary = {}
+    for lab, defs in label_defs.items():
+        if lab in label_to_unit or len(defs) != 1 or defs[0].get("pos") is None:
+            continue
+        d = defs[0]
+        owner = next((u["unit_id"] for u in units if u["source_path"] == d["path"]
+                      and u["char_start"] <= d["pos"] < u["char_end"]), None)
+        if owner is not None:
+            secondary[lab] = (owner, None)
+            continue
+        for uid, ps in proofs_by_unit.items():
+            if any(p["source_path"] == d["path"] and p["char_start"] <= d["pos"] < p["char_end"] for p in ps):
+                secondary[lab] = (uid, "proof_ref")
+                break
     edges, seen = [], set()
 
-    def add(frm, to, where):
+    def add(frm, to, where, et=None):
         if frm == to:
             return
         tkind = by_id[to]["kind"]
-        et = ("definition_dependency" if tkind == "definition" else
-              "assumption_dependency" if tkind in ("assumption", "condition", "hypothesis") else "syntactic_ref")
+        et = et or ("definition_dependency" if tkind == "definition" else
+                    "assumption_dependency" if tkind in ("assumption", "condition", "hypothesis") else "syntactic_ref")
         key = (frm, to, et, where)
         if key not in seen:
             seen.add(key)
             edges.append({"from": frm, "to": to, "type": et, "provenance": "syntactic", "where": where})
 
+    def resolve(frm, lab, where):
+        if lab in label_to_unit:
+            add(frm, label_to_unit[lab], where)
+        elif lab in secondary:
+            add(frm, secondary[lab][0], where, secondary[lab][1])
+
     for u in units:
         for lab in u["refs"]:
-            if lab in label_to_unit:
-                add(u["unit_id"], label_to_unit[lab], "statement")
+            resolve(u["unit_id"], lab, "statement")
         for p in proofs_by_unit.get(u["unit_id"], []):
             for lab in p["refs"]:
-                if lab in label_to_unit:
-                    add(u["unit_id"], label_to_unit[lab], "proof")
+                resolve(u["unit_id"], lab, "proof")
     edges.sort(key=lambda e: (e["from"], e["to"], e["type"], e["where"]))
     deps = {}
     for e in edges:
@@ -488,6 +509,23 @@ def transitive_consumers(graph, semantic_edges, seeds):
     rev = {}
     for e in list(graph.get("edges", [])) + list(semantic_edges.get("edges", [])):
         rev.setdefault(e["to"], set()).add(e["from"])
+    out, frontier = set(), list(seeds)
+    while frontier:
+        x = frontier.pop()
+        for c in rev.get(x, ()):
+            if c not in out and c not in seeds:
+                out.add(c)
+                frontier.append(c)
+    return out
+
+
+def proof_ref_consumers(edges, seeds):
+    """Units whose text cites a label inside the proof of a seed (edge type proof_ref), transitively along
+    proof_ref edges: a proof change of a seed reaches them although its statement is unchanged."""
+    rev = {}
+    for e in edges:
+        if e.get("type") == "proof_ref":
+            rev.setdefault(e["to"], set()).add(e["from"])
     out, frontier = set(), list(seeds)
     while frontier:
         x = frontier.pop()

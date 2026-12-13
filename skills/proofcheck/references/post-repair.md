@@ -64,6 +64,8 @@ For every issue in the original `issues.json` (view `issue_log_md`), look up the
 - `STILL-OPEN`: the patch did not actually close the issue. This is a re-audit failure. The issue carries its original S-level into the re-audit report.
 - `WAIVED`: the user explicitly waived the issue with documented rationale (rare, allowed for S2/S3, almost never for S0/S1).
 
+Before closing anything, the repaired sources must be final for this round: all patches applied and one `freeze --new-revision`, then every closing review and `issue-close` with no source edit in between (see `proof-audit-protocol.md`, closing order). An edit after a closing review voids it for `issue-close`; a unit that stayed `REVIEWED` with an issue `FIXED_PENDING_REAUDIT` then takes a fresh `review-begin --role unit-review` directly.
+
 For each `CLOSED-VERIFIED` row, perform a **targeted re-verification** of the touched unit:
 
 - Re-read the unit's `check.json` from `04_local_checks/<unit-id>/`

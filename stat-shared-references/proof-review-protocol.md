@@ -102,6 +102,14 @@ never an executor "fix summary". A reply call is recorded with `review-reply --p
 disposition universe like any other. A `RETURNED` call is never superseded (`--supersedes` accepts only
 `PENDING`, `TIMEOUT` or `ERROR` calls): its findings stay in force, and a changed mind is a fresh re-review.
 
+Verdict and findings. `ACCEPT` means nothing remains at `INVALID`, `UNJUSTIFIED`, `UNDERSTATED`, `OVERSTATED` or
+`UNCLEAR`; it may carry findings of axis `COSMETIC` only (wording, typesetting, notation taste), and a response that
+lists any other axis under `ACCEPT` is `MALFORMED_RESPONSE`. A cosmetic remark does not block the closing review of a
+repaired issue, but it is still a finding of a unit review and needs its disposition before the unit finalizes. Only
+unit reviews and statement-gate replies are in that disposition universe. The findings of a call tied to no unit
+(`convergence`, `report-factcheck`) are not gated; `record --kind issue` accepts them in `finding_refs` for an issue of
+any unit, while a call tied to a unit can be cited only by an issue of that unit.
+
 Cluster: one complex result per call, or at most 2-3 simple results on one dependency edge. Long
 papers are sharded by result or cluster so one call finishes well inside the 1800-second MCP idle
 abort (target about 20 minutes). Never paste a whole proof; pass paths.

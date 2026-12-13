@@ -401,7 +401,9 @@ def freeze(ws, new_revision=False, allow_ambiguous=False, strict_crosscheck=Fals
                 raise GateError("refusing to overwrite immutable statement revision %s" % rp.name)
             tx.write_json("statement_revision", st, unit_id=uid, revision=st["revision"])
             tx.write_json("statement", st, unit_id=uid)
-        # dependency ids (syntactic + semantic)
+        # dependency ids (syntactic + semantic); the previous ones are kept to detect a changed dependency set
+        old_deps = {raw["unit_id"]: list(results["results"][raw["unit_id"]].get("dependency_ids") or [])
+                    for raw in units_for_graph if not raw.get("_new")}
         for raw in units_for_graph:
             uid = raw["unit_id"]
             results["results"][uid]["dependency_ids"] = tex_index.all_dependencies(graph, sem, uid)
@@ -431,9 +433,19 @@ def freeze(ws, new_revision=False, allow_ambiguous=False, strict_crosscheck=Fals
                 old_manifest.get("fingerprints"), fp, edges, changed_units=changed_stmt_units,
                 added_units=created, removed_units=removed, sources_changed=(old_src != new_src))
             seeds = set(changed_stmt_units) | (impact["statement_units"] - set(created))
-            cons = tex_index.transitive_consumers(graph, sem, seeds) | tex_index.transitive_consumers(
-                graph, sem, set(removed))
-            targets = (cons | seeds | set(proof_changed) | impact["proof_units"]) - set(created)
+            # consumers are traced over the OLD and the NEW edges: a removed unit has no edge left in the new graph,
+            # so its former consumers are reachable only through the old one
+            both = {"edges": list((old_graph or {}).get("edges", [])) + list(graph["edges"])}
+            cons_removed = tex_index.transitive_consumers(both, sem, set(removed))
+            cons = tex_index.transitive_consumers(both, sem, seeds) | cons_removed
+            # a unit whose resolved dependencies changed (a cited unit removed, a dangling \ref now resolved, a
+            # label retargeted) relies on different results although its own text is unchanged
+            dep_changed = {u for u, before in old_deps.items()
+                           if u not in created and sorted(before) != results["results"][u]["dependency_ids"]}
+            # a proof change reaches the units that cite a label inside that proof
+            proof_cons = tex_index.proof_ref_consumers(both["edges"], set(proof_changed) | impact["proof_units"])
+            targets = (cons | seeds | set(proof_changed) | impact["proof_units"] | dep_changed
+                       | proof_cons) - set(created)
             if impact["stale_all"]:
                 targets |= {u for u, r in results["results"].items() if r.get("auditable")} - set(created)
             why = {}
@@ -443,8 +455,16 @@ def freeze(ws, new_revision=False, allow_ambiguous=False, strict_crosscheck=Fals
                 why.setdefault(u, []).append("macro_used_in_proof_changed")
             for u in impact["statement_units"]:
                 why.setdefault(u, []).append("macro_or_definition_used_in_statement_changed")
-            for u in cons - seeds:
+            for u in cons - seeds - cons_removed:
                 why.setdefault(u, []).append("depends_on_a_changed_unit")
+            for u in cons_removed - seeds:
+                why.setdefault(u, []).append("depends_on_a_removed_unit")
+            for u in sorted(dep_changed):
+                gone = sorted(set(old_deps[u]) - set(results["results"][u]["dependency_ids"]))
+                new = sorted(set(results["results"][u]["dependency_ids"]) - set(old_deps[u]))
+                why.setdefault(u, []).append("dependency_set_changed (removed %s, added %s)" % (gone, new))
+            for u in proof_cons:
+                why.setdefault(u, []).append("cites_a_label_inside_a_changed_proof")
             if impact["stale_all"]:
                 for u in targets:
                     why.setdefault(u, []).append("stale_all: " + "; ".join(impact["reasons"]))

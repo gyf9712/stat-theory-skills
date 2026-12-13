@@ -207,7 +207,9 @@ def diff(ws, frm, to="current"):
 
 
 def invalidate(ws, diff_doc):
-    """Mark changed units and all their transitive consumers STALE (proof-only change: the unit only)."""
+    """Mark changed units and all their transitive consumers STALE (proof-only change: the unit and the units that
+    cite a label inside that proof). Consumers are traced over the current edges and, when the diff starts at a
+    snapshot, that snapshot's edges too: a removed unit keeps no edge in the current graph."""
     ws.require_initialized()
     expect = diff_doc.get("diff_sha256")
     body = {k: v for k, v in diff_doc.items() if k != "diff_sha256"}
@@ -219,9 +221,14 @@ def invalidate(ws, diff_doc):
     stale_all = bool(diff_doc.get("stale_all"))
     with ws.tx() as tx:
         graph, sem = tx.doc("graph"), tx.doc("semantic_edges")
-        cons = tex_index.transitive_consumers(graph, sem, full)
+        old_edges = []
+        if diff_doc.get("from") and diff_doc["from"] != "current":
+            old_edges = (ws.read_json("snapshot_manifest", snapshot_id=diff_doc["from"]) or {}).get("edges") or []
+        both = {"edges": list(graph.get("edges", [])) + list(old_edges)}
+        cons = tex_index.transitive_consumers(both, sem, full)
+        proof_cons = tex_index.proof_ref_consumers(graph.get("edges", []), proof_only) - full - cons
         every = ({u for u, r in tx.results["results"].items() if r.get("auditable")} if stale_all else set())
-        targets = sorted((full | cons | proof_only | every) & set(tx.results["results"]))
+        targets = sorted((full | cons | proof_only | proof_cons | every) & set(tx.results["results"]))
         why = {}
         for u in full:
             why.setdefault(u, []).append("statement_changed_or_removed")
@@ -229,6 +236,8 @@ def invalidate(ws, diff_doc):
             why.setdefault(u, []).append("depends_on_a_changed_unit")
         for u in proof_only:
             why.setdefault(u, []).append("proof_changed")
+        for u in proof_cons:
+            why.setdefault(u, []).append("cites_a_label_inside_a_changed_proof")
         if stale_all:
             for u in every:
                 why.setdefault(u, []).append("stale_all: " + "; ".join(diff_doc.get("stale_all_reasons", [])))

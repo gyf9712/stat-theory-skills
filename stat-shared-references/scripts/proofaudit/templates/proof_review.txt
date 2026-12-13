@@ -8,7 +8,10 @@ Task: $objective
 Form your judgment from the files only.
 Return exactly one JSON object with these fields:
   "verdict": one of "ACCEPT", "REJECT", "FINDINGS"
-  "findings": list of objects with "location", "category", "description" and "axis_a" (empty only for ACCEPT)
+      ACCEPT means nothing remains at INVALID, UNJUSTIFIED, UNDERSTATED, OVERSTATED or UNCLEAR. COSMETIC remarks
+      (wording, typesetting, notation taste) may be listed with ACCEPT and do not block it.
+  "findings": list of objects with "location", "category", "description" and "axis_a" (empty for ACCEPT unless
+      every remark is COSMETIC)
       "axis_a" must be exactly one of INVALID (does not hold as written), UNJUSTIFIED (may hold but is not justified
       as written), UNDERSTATED, OVERSTATED, UNCLEAR, COSMETIC; "axis_b" is optional, GLOBAL or LOCAL; "category" is free text.
       Any other value (for example FAIL or FALSE_STATEMENT) makes the whole response malformed.

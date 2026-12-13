@@ -131,7 +131,12 @@ may decline repair: the report then simply stays `Incomplete`.
   A phase marked done but not accepted is redone. Re-entry never trusts a Markdown progress note.
 - Staleness: each unit records the hash of its statement, source span, and dependency closure. A
   source change makes the affected results `STALE` (exit code 3) and `invalidate` computes the
-  transitive consumers; a `STALE` result cannot be finalized or exported as passing.
+  transitive consumers; a `STALE` result cannot be finalized or exported as passing. A statement change reaches
+  every transitive consumer; a proof-only change reaches the unit and every unit that cites a label inside that
+  proof (an equation or step labelled there: edge type `proof_ref`). A unit whose resolved dependencies change
+  goes `STALE` although its own text did not change: a cited unit was removed (its former consumers are found
+  over the old and the new graph), a dangling reference now resolves, or a label points elsewhere. A label inside
+  a unit's statement (an equation in a theorem) resolves to that unit.
 - Parallel sub-agents (Agent tool) only **extract and propose**: each writes one per-unit shard to
   `audit/inbox/` through `capture`; they never append to shared ledgers, never allocate IDs, never
   adjudicate. The main thread merges shards with `record`.
@@ -186,6 +191,13 @@ Labels: a passing result is `AUDIT_PASS (non-formal)`. No document in this pipel
    `freeze --new-revision`, run the blind re-review (a fresh `unit-review` begun after the fix), then
    `diff-record --from SNAP-ID` as the **last source-sensitive** step (no `freeze`/`index`/source change may follow it), then `issue-close --issue-id I --review-call RV --diff-id D-NNNN`.
    The CLI recomputes the diff from the recorded snapshot; a stale or hand-made diff is refused.
+   **Closing order.** The closing review binds the whole source set, so any source change after it (even a
+   comment) makes it unusable for `issue-close`. In a repair round, finish every source edit of the round and
+   `freeze --new-revision` first; then run all closing reviews, `diff-record` and `issue-close`, and touch the
+   sources only after the last issue of the round is closed. If an edit slips in, refreeze and run a fresh
+   closing review: a unit that stayed `REVIEWED` while one of its issues is `FIXED_PENDING_REAUDIT` takes a new
+   `review-begin --role unit-review` directly (no `CHECKING` / local check / `CHECKED` again); a unit the edit made
+   `STALE` goes the normal way.
 6. **Re-audit trigger.** Any source-changing patch records a semantic diff. If the semantic diff
    (statement, assumption, definition, rate, quantifier, probability level, dependency) is non-empty,
    the invalidated set is re-audited by `proofcheck --post-repair`. S2/S3-only patches with an empty

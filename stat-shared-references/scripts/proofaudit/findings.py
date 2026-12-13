@@ -218,12 +218,17 @@ def recompute_impacts(tx, reason):
 
 # ---------------------------------------------------------------- issues
 def _check_finding_refs(tx, sub):
+    """A finding ref must name a RETURNED call and one of its findings. A call tied to a unit (unit-review,
+    statement-gate, evidence-review, input-review and their replies) can only be cited by an issue of that unit.
+    A call tied to no unit (convergence, report-factcheck) examined the whole audit, so any unit's issue may
+    cite it."""
     refs = sub.get("finding_refs", [])
     for ref in refs:
         m = schemas.FINDING_REF_RE.match(ref)
         c = tx.calls["calls"].get(m.group(1))
-        if c is None or c.get("unit_id") != sub["unit_id"] or c["state"] != "RETURNED":
-            raise GateError("finding ref %s does not name a RETURNED review of unit %s" % (ref, sub["unit_id"]))
+        if c is None or c["state"] != "RETURNED" or c.get("unit_id") not in (None, sub["unit_id"]):
+            raise GateError("finding ref %s does not name a RETURNED review of unit %s (or a unit-less review such "
+                            "as convergence or report-factcheck)" % (ref, sub["unit_id"]))
         if not 1 <= int(m.group(2)) <= int(c.get("finding_count", 0)):
             raise GateError("finding ref %s: that call returned %s finding(s)" % (ref, c.get("finding_count", 0)))
     return sorted({schemas.FINDING_REF_RE.match(r).group(1) for r in refs})

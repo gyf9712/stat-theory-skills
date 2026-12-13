@@ -129,7 +129,10 @@ def build_parser():
     s.add_argument("--to", required=True)
 
     s = add("review-begin", "create a PENDING review call (thread_id=null, always a fresh thread) and render "
-                            "the path-only prompt; the role's mandatory files are fixed, --paths only adds")
+                            "the path-only prompt; the role's mandatory files are fixed, --paths only adds. A "
+                            "unit-review needs state CHECKED, or REVIEWED while an issue of the unit is "
+                            "FIXED_PENDING_REAUDIT (a fresh closing review after a later source edit; the local "
+                            "check is re-validated, not redone)")
     s.add_argument("--role", required=True,
                    help="statement-gate | unit-review | report-factcheck | convergence | evidence-review | "
                         "input-review")
@@ -222,7 +225,9 @@ def build_parser():
                            "EXACT_STATEMENT_CHECKED / INDEPENDENTLY_CHECKED)")
     s.add_argument("--input-id", required=True, metavar="IN-ID")
     s.add_argument("--review-call", required=True, metavar="RV-ID")
-    s = add("invalidate", "mark changed units and transitive consumers (syntactic+semantic edges) STALE")
+    s = add("invalidate", "mark changed units and transitive consumers (syntactic+semantic edges, plus the "
+                          "baseline snapshot's edges so that consumers of a removed unit are found) STALE; a "
+                          "proof-only change also reaches the units with a proof_ref edge to it")
     s.add_argument("--diff", required=True, metavar="ABS", help="JSON written by `diff --json-out`")
 
     s = add("report-data", "generate REPORT_DATA.json (all counts/tables/blocks) from RESULTS/issues/inputs")

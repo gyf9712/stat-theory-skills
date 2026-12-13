@@ -39,6 +39,7 @@ proposal headed `NON-AUTHORITATIVE PROPOSAL`.
 - Theory layer: a proposal names the pattern/hypothesis/stage obligation it repairs, redoes downstream stages per the stage DAG, and treats an unmet hypothesis as a use-step repair, not a false theorem. must-read: references\theory-logic.md BEFORE step 3.
 - No Lean or other formalization (project decision: mechanisms only).
 - Closing a repaired S0/S1 issue uses `diff-record --from SNAP-ID` (the last source-sensitive step) and `issue-close --issue-id I --review-call RV --diff-id D-NNNN`, never a hand-made diff.
+- Closing order: finish every source edit of the round and `freeze --new-revision` before the first closing review; then run all closing reviews and `issue-close`, with no source change in between (a later edit, even a comment, voids the closing review for `issue-close`; redo it with a direct `review-begin` on the still-`REVIEWED` unit).
 
 ## Run order
 

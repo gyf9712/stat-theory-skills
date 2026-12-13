@@ -106,7 +106,7 @@
   "approved_template_sha256": {
     "proof_correction.txt": "sha256:95c508ebd21f9ffd53b58ecde084fe2346eb4f68a3f6365da70898767c625cf4",
     "proof_reply.txt": "sha256:aaf99b8c6b465f126a49f495776e9f02677cc31d4f1d7f871875c5d4d7a2426f",
-    "proof_review.txt": "sha256:57fc7e3b08ce711f07e6d790fdc1e2f7c127f69c9ba464f62ae6f579cc466a28"
+    "proof_review.txt": "sha256:30f40c879c87fdca15f36f116329be4d793ab407ba72370220452f26684cc0c3"
   },
   "evidence_kind": [
     "UNMET_HYPOTHESIS", "COUNTEREXAMPLE_EXACT", "FAILED_STEP_CERTIFICATE", "QUANTIFIER_MISMATCH",
@@ -138,7 +138,7 @@
   "env_alias_prefix_remainder": "^(?:[A-Za-z]|\\d+|app|main|supp|bis|prime)?$",
   "dependency_edge_type": [
     "syntactic_ref", "semantic_dependency", "assumption_dependency", "definition_dependency",
-    "restatement_consumer", "hardcoded_reference"
+    "restatement_consumer", "hardcoded_reference", "proof_ref"
   ],
   "assurance": ["draft", "submission"],
   "supplement_mode": ["none", "separate-self-contained", "linked-appendix"],

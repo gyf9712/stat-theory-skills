@@ -1030,6 +1030,141 @@ class IssueLifecycleTests(common.WS):
         self.assertNotEqual(self.calls()[cid]["source_set_sha256"], d["to_source_set_sha256"])
         self.fail("issue-close", "--issue-id", self.iid, "--review-call", cid, "--diff-id", d["diff_id"])
 
+    def test_cosmetic_remarks_do_not_block_the_closing_review(self):
+        """An ACCEPT that lists only COSMETIC remarks is still an ACCEPT: it closes the repaired issue; the remark
+        itself must still be disposed before the unit finalizes."""
+        snap, unit = self.repaired()
+        cid = self.drive(unit, finalize=False, findings=[self.finding("typesetting of the display", "COSMETIC")])
+        self.assertEqual(self.calls()[cid]["reviewer_verdict"], "ACCEPT")
+        self.assertEqual(self.calls()[cid]["finding_count"], 1)
+        d = self.ok("diff-record", "--from", snap)
+        out = self.ok("issue-close", "--issue-id", self.iid, "--review-call", cid, "--diff-id", d["diff_id"])
+        self.assertEqual(out["state"], "CLOSED")
+        self.fail("finalize-result", "--unit-id", unit)                      # the cosmetic remark has no disposition
+        self.assertEqual(self.state(unit), "REVIEWED")
+        self.ok("record", "--kind", "issue", "--input", self.inbox("cos.json", issue_sub(
+            unit, "COSMETIC", category="NOTATION", finding_refs=[cid + "#1"])))
+        self.assertEqual(self.ok("finalize-result", "--unit-id", unit)["verdict"], "AUDIT_PASS")
+
+    def test_edit_after_the_closing_review_needs_only_a_fresh_review(self):
+        """An edit after the closing review breaks its source-set binding. The REVIEWED unit (not invalidated by an
+        unrelated edit) takes a fresh unit-review directly, without CHECKING / local check / CHECKED again."""
+        snap, unit = self.repaired()
+        old = self.drive(unit, finalize=False)
+        self.paper.write_bytes(self.paper.read_bytes().replace(b"\\begin{document}",
+                                                               b"\\begin{document}\n% a note to the author\n"))
+        self.ok("freeze", "--new-revision")
+        self.assertEqual(self.state(unit), "REVIEWED")
+        d = self.ok("diff-record", "--from", snap)
+        self.fail("issue-close", "--issue-id", self.iid, "--review-call", old, "--diff-id", d["diff_id"])
+        new = self.review("unit-review", unit)
+        self.assertEqual(self.state(unit), "REVIEWED")
+        out = self.ok("issue-close", "--issue-id", self.iid, "--review-call", new, "--diff-id", d["diff_id"])
+        self.assertEqual(out["state"], "CLOSED")
+        self.assertEqual(self.ok("finalize-result", "--unit-id", unit)["verdict"], "AUDIT_PASS")
+
+    def test_reviewed_unit_without_a_pending_repair_still_needs_checked(self):
+        """The shortcut exists only while a repair of the unit awaits its closing review."""
+        snap, unit = self.repaired()
+        cid = self.drive(unit, finalize=False)
+        d = self.ok("diff-record", "--from", snap)
+        self.ok("issue-close", "--issue-id", self.iid, "--review-call", cid, "--diff-id", d["diff_id"])
+        out = self.fail("review-begin", "--role", "unit-review", "--unit-id", unit)
+        self.assertIn("FIXED_PENDING_REAUDIT", out["error"])
+
+    def test_fresh_review_resets_the_earlier_review_until_it_returns(self):
+        """While the fresh review is pending the unit is REVIEW_PENDING and the earlier review no longer counts."""
+        _, unit = self.repaired()
+        self.drive(unit, finalize=False)
+        r = self.ok("review-begin", "--role", "unit-review", "--unit-id", unit)
+        self.assertEqual(self.state(unit), "REVIEW_PENDING")
+        self.assertFalse(self.units()[unit]["reviewed"])
+        self.fail("finalize-result", "--unit-id", unit)
+        self.ok("review-timeout", "--call-id", r["call_id"])
+        self.assertEqual(self.state(unit), "REVIEW_TIMEOUT")
+
+
+class ConvergenceFindingTests(common.WS):
+    """Reviews tied to no unit (convergence, report-factcheck) and ACCEPT verdicts that carry COSMETIC remarks."""
+
+    def setUp(self):
+        super().setUp()
+        self.init()
+        self.ok("freeze")
+        self.lem, self.thm = self.uid("lem:id"), self.uid("thm:main")
+
+    def convergence_call(self, findings):
+        r = self.ok("review-begin", "--role", "convergence")
+        self.ok("review-bind", "--call-id", r["call_id"], "--thread-id", "th-" + r["call_id"])
+        out = self.complete(r["call_id"], "th-" + r["call_id"], "FINDINGS", findings)
+        return r["call_id"], out
+
+    def test_unit_less_review_can_be_cited_by_any_unit(self):
+        cid, _ = self.convergence_call([self.finding("lemma weakened, theorem not propagated")])
+        self.assertIsNone(self.calls()[cid]["unit_id"])
+        for unit in (self.lem, self.thm):
+            out = self.ok("record", "--kind", "issue", "--input", self.inbox("c-%s.json" % unit, issue_sub(
+                unit, finding_refs=[cid + "#1"])))
+            issues = json.loads((self.ws / "audit/06_reports/issues.json").read_text())["issues"]
+            rec = next(i for i in issues if i["issue_id"] == out["issue_id"])
+            self.assertEqual(rec["finding_refs"], [cid + "#1"])
+            self.assertIn(cid, rec["review_call_ids"])
+        self.fail("record", "--kind", "issue", "--input", self.inbox("c-bad.json", issue_sub(
+            self.thm, finding_refs=[cid + "#2"])))                         # the call returned one finding only
+
+    def test_unit_bound_review_still_binds_its_unit(self):
+        cid = self.drive(self.lem, "FINDINGS", finalize=False)
+        out = self.fail("record", "--kind", "issue", "--input", self.inbox("x.json", issue_sub(
+            self.thm, finding_refs=[cid + "#1"])))
+        self.assertIn("does not name a RETURNED review", out["error"])
+        self.ok("record", "--kind", "issue", "--input", self.inbox("y.json", issue_sub(
+            self.lem, finding_refs=[cid + "#1"])))
+
+    def test_unit_less_review_hint_says_findings_are_not_gated(self):
+        _, conv = self.convergence_call([self.finding()])
+        self.assertIn("not part of the finalize disposition gate", conv["next"])
+        self.assertIn("finding_refs", conv["next"])
+
+    def test_unit_review_hint_asks_for_dispositions(self):
+        self.ok("record", "--kind", "statement-gate", "--input", self.inbox("g.json", {
+            "unit_id": self.lem, "canonical": common.CANONICAL}))
+        self.review("statement-gate", self.lem)
+        self.ok("advance", "--unit-id", self.lem, "--to", "CHECKING")
+        self.local_check(self.lem)
+        self.ok("advance", "--unit-id", self.lem, "--to", "CHECKED")
+        r = self.ok("review-begin", "--role", "unit-review", "--unit-id", self.lem)
+        self.ok("review-bind", "--call-id", r["call_id"], "--thread-id", "th-ur")
+        out = self.complete(r["call_id"], "th-ur", "FINDINGS", [self.finding()])
+        self.assertIn("dispose of each finding", out["next"])
+
+    def test_accept_may_carry_only_cosmetic_findings(self):
+        cos = self.finding("display spacing", "COSMETIC")
+        cid = self.drive(self.lem, "ACCEPT", finalize=False, findings=[cos])
+        self.assertEqual(self.calls()[cid]["reviewer_verdict"], "ACCEPT")
+        self.assertEqual(self.calls()[cid]["finding_count"], 1)
+        self.assertTrue(self.units()[self.lem]["reviewed"])
+
+    def test_accept_with_a_substantive_finding_is_still_malformed(self):
+        self.ok("record", "--kind", "statement-gate", "--input", self.inbox("g2.json", {
+            "unit_id": self.lem, "canonical": common.CANONICAL}))
+        r = self.ok("review-begin", "--role", "statement-gate", "--unit-id", self.lem)
+        self.ok("review-bind", "--call-id", r["call_id"], "--thread-id", "th-g")
+        mixed = [self.finding("display spacing", "COSMETIC"), self.finding("step 2 is not justified", "UNJUSTIFIED")]
+        resp = self.response_for(r["call_id"], "ACCEPT", mixed)
+        rcp, trace = self.receipt_for(r["call_id"], resp, "th-g")
+        out = self.fail("review-complete", "--call-id", r["call_id"], "--response", resp, "--receipt", rcp,
+                        "--trace", trace)
+        self.assertEqual(out["error_code"], "MALFORMED_RESPONSE", out)
+        self.assertIn("COSMETIC", json.dumps(out))
+
+    def test_cosmetic_accept_still_needs_every_remark_disposed(self):
+        cid = self.drive(self.lem, "ACCEPT", finalize=False, findings=[self.finding("spacing", "COSMETIC")])
+        out = self.fail("finalize-result", "--unit-id", self.lem)
+        self.assertIn("have no disposition", out["error"])
+        self.ok("record", "--kind", "issue", "--input", self.inbox("cs.json", issue_sub(
+            self.lem, "COSMETIC", category="NOTATION", finding_refs=[cid + "#1"])))
+        self.assertEqual(self.ok("finalize-result", "--unit-id", self.lem)["verdict"], "AUDIT_PASS")
+
 
 if __name__ == "__main__":
     unittest.main()

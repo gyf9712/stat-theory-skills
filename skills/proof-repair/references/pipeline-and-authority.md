@@ -46,6 +46,10 @@ below), so this skill never edits the paper.
   Closing a repaired S0/S1 issue later uses `diff-record --from SNAP-ID` (last step) and
   `issue-close --issue-id I --review-call RV --diff-id D-NNNN`, never a hand-made diff.
   Wording note (round 4): "last step" above means the last **source-sensitive** step; the CLI only requires that the source set and diff are still consistent when `issue-close` runs.
+  Closing order: all source edits of a round first, then one `freeze --new-revision`, then every closing review,
+  `diff-record` and `issue-close`. The closing review binds the whole source set, so an edit after it (even a
+  comment) means a fresh closing review; a unit that stayed `REVIEWED` with an issue `FIXED_PENDING_REAUDIT` takes
+  it directly through `review-begin`.
   `assumptions.lock.md` is changed only by the L4 registry step below, never by `/proof-writer`.
 - **Implementation status (fail fast).** `repair-record`, `patch-check`, `patch-apply`,
   `snapshot-restore` and `quote-record` are not yet implemented in the CLI, and there is no runnable

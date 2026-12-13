@@ -428,7 +428,7 @@ help text cannot carry. The only commands that do **not** exist are listed under
 | `capture` | `--kind`*, `--stdin`, `--input-file` | store raw LLM JSON from stdin (or --input-file) into audit/inbox/ (non-authoritative) |
 | `record` | `--kind`*, `--input`* | validate an inbox file and write the authority object (CLI allocates IDs, computes severity) |
 | `advance` | `--unit-id`*, `--to`* | request a legal state transition (CHECKING, CHECKED, UNFINISHED, STATEMENT_FROZEN, STALE) |
-| `review-begin` | `--role`*, `--unit-id`, `--template` (`proof_review.txt`), `--paths`, `--supersedes`, `--evidence-id`, `--input-id` | create a PENDING review call (thread_id=null, always a fresh thread) and render the path-only prompt; the role's mandatory files are fixed, --paths only adds |
+| `review-begin` | `--role`*, `--unit-id`, `--template` (`proof_review.txt`), `--paths`, `--supersedes`, `--evidence-id`, `--input-id` | create a PENDING review call (thread_id=null, always a fresh thread) and render the path-only prompt; the role's mandatory files are fixed, --paths only adds. A unit-review needs state CHECKED, or REVIEWED while an issue of the unit is FIXED_PENDING_REAUDIT (a fresh closing review after a later source edit; the local check is re-validated, not redone) |
 | `review-reply` | `--parent-call`*, `--finding-id`*, `--supersedes` | follow-up question to the reviewer about ITS OWN finding, in the parent's thread |
 | `review-correct-response` | `--call-id`* | atomically replace an ERROR/MALFORMED_RESPONSE call by a same-thread correction call that, once valid, performs the original transition |
 | `review-bind` | `--call-id`*, `--thread-id`* | bind the threadId returned by the first MCP call (do this BEFORE parsing content) |
@@ -444,7 +444,7 @@ help text cannot carry. The only commands that do **not** exist are listed under
 | `diff` | `--from`*, `--to` (`current`), `--json-out` | report changed statements/definitions/assumptions/proofs between snapshots or current |
 | `diff-record` | `--from`* | record a diff AUTHORITY object (D-NNNN) from a recorded snapshot to the current frozen sources: from_snapshot_id, to_source_set_sha256, generated_event_seq |
 | `input-check` | `--input-id`*, `--review-call`* | attach an input-check receipt from a RETURNED input-review call (the only way to EXACT_STATEMENT_CHECKED / INDEPENDENTLY_CHECKED) |
-| `invalidate` | `--diff`* | mark changed units and transitive consumers (syntactic+semantic edges) STALE |
+| `invalidate` | `--diff`* | mark changed units and transitive consumers (syntactic+semantic edges, plus the baseline snapshot's edges so that consumers of a removed unit are found) STALE; a proof-only change also reaches the units with a proof_ref edge to it |
 | `report-data` | - | generate REPORT_DATA.json (all counts/tables/blocks) from RESULTS/issues/inputs |
 | `report-record` | `--input`* | accept the candidate report (from inbox); generated blocks must be unaltered |
 | `factcheck-begin` | `--paths`, `--supersedes` | begin a report-factcheck review call bound to the candidate report hash |
@@ -684,7 +684,7 @@ Unit kinds, graph edge types, snapshot kinds and every other `enums.json` key no
 | `auditable_kinds` | `theorem`, `lemma`, `proposition`, `corollary`, `claim`, `conjecture`, `property`, `fact` |
 | `main_result_kinds` | `theorem` |
 | `inventory_kinds` | `theorem`, `lemma`, `proposition`, `corollary`, `claim`, `definition`, `assumption`, `conjecture`, `hypothesis`, `condition`, `property`, `fact`, `remark`, `example` |
-| `dependency_edge_type` | `syntactic_ref`, `semantic_dependency`, `assumption_dependency`, `definition_dependency`, `restatement_consumer`, `hardcoded_reference` |
+| `dependency_edge_type` | `syntactic_ref`, `semantic_dependency`, `assumption_dependency`, `definition_dependency`, `restatement_consumer`, `hardcoded_reference`, `proof_ref` |
 | `snapshot_kind` | `audit-baseline`, `pre-apply`, `post-apply`, `manual` |
 <!-- END GENERATED:enum_units -->
 
@@ -697,7 +697,7 @@ Unit kinds, graph edge types, snapshot kinds and every other `enums.json` key no
 | `input_check_status` | `VALIDATED`, `NOT_VALIDATED` |
 | `input_check_level` | `EXACT_STATEMENT`, `INDEPENDENT` |
 | `prompt_max_chars` | `6000` |
-| `approved_template_sha256` | `proof_correction.txt` = `sha256:95c508ebd21f9ffd53b58ecde084fe2346eb4f68a3f6365da70898767c625cf4`; `proof_reply.txt` = `sha256:aaf99b8c6b465f126a49f495776e9f02677cc31d4f1d7f871875c5d4d7a2426f`; `proof_review.txt` = `sha256:57fc7e3b08ce711f07e6d790fdc1e2f7c127f69c9ba464f62ae6f579cc466a28` |
+| `approved_template_sha256` | `proof_correction.txt` = `sha256:95c508ebd21f9ffd53b58ecde084fe2346eb4f68a3f6365da70898767c625cf4`; `proof_reply.txt` = `sha256:aaf99b8c6b465f126a49f495776e9f02677cc31d4f1d7f871875c5d4d7a2426f`; `proof_review.txt` = `sha256:30f40c879c87fdca15f36f116329be4d793ab407ba72370220452f26684cc0c3` |
 | `env_alias_prefixes` | `theorem`, `lemma`, `proposition`, `corollary`, `conjecture`, `definition`, `assumption`, `hypothesis`, `remark`, `thm`, `lem` |
 | `env_alias_prefix_remainder` | `^(?:[A-Za-z]\|\d+\|app\|main\|supp\|bis\|prime)?$` |
 | `event_actions` | `init`, `set_run_options`, `set_main_labels`, `freeze`, `advance`, `invalidate`, `snapshot`, `diff_record`, `rebind_local_check`, `rebind_local_check_proof`, `local_check_rebind_failed`, `repair_integrity`, `record_issue`, `record_issue_state`, `record_input`, `record_input_state`, `record_input_check`, `record_statement_canonical`, `record_edge`, `record_mechanical_finding`, `record_local_check`, `record_theory_route`, `record_theory_probes`, `review_begin`, `review_bind`, `review_complete`, `review_complete_error`, `review_correct_response`, `review_reply`, `review_timeout`, `evidence_record`, `evidence_run`, `evidence_validate`, `issue_close`, `issue_waive`, `report_data`, `report_record`, `factcheck_record`, `finalize_result`, `finalize_result_unfinished`, `finalize_audit`, `export`, `set_assurance` |
