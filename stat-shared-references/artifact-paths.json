@@ -67,7 +67,9 @@
     "re_audit": "audit/08_post_repair/re_audit.json",
     "diff_ledger": "audit/08_post_repair/diff_ledger.json",
     "new_issues": "audit/08_post_repair/new_issues.json",
-    "convergence_verdict": "audit/08_post_repair/CONVERGENCE_VERDICT.json"
+    "convergence_verdict": "audit/08_post_repair/CONVERGENCE_VERDICT.json",
+    "convergence_verdict_md": "audit/08_post_repair/CONVERGENCE_VERDICT.md",
+    "closure_matrix": "audit/state/convergence/{call_id}.closure_matrix.json"
   },
   "authority": [
     "results", "events", "frozen_manifest", "review_calls", "run", "inputs", "graph", "semantic_edges",

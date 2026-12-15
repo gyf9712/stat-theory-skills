@@ -5,6 +5,7 @@ evidence (always CANDIDATE until an independent evidence-review receipt validate
 """
 import hashlib
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -24,10 +25,13 @@ from .store import now_iso
 SEMANTIC_EDGE_TYPES = ["semantic_dependency", "assumption_dependency", "definition_dependency",
                        "restatement_consumer", "hardcoded_reference"]
 ISSUE_STATE_MOVES = {
-    "CANDIDATE": {"SUSPECT", "CONFIRMED", "DISMISSED", "WAIVED"},
-    "SUSPECT": {"CONFIRMED", "DISMISSED", "WAIVED"},
+    # CANDIDATE/SUSPECT -> FIXED_PENDING_REAUDIT: the author repaired the text before the issue was confirmed.
+    # Closing still needs issue-close (diff + fresh ACCEPT unit-review); reopening goes back to SUSPECT, or to
+    # CONFIRMED only through the evidence gate (fixed_from records which).
+    "CANDIDATE": {"SUSPECT", "CONFIRMED", "DISMISSED", "WAIVED", "FIXED_PENDING_REAUDIT"},
+    "SUSPECT": {"CONFIRMED", "DISMISSED", "WAIVED", "FIXED_PENDING_REAUDIT"},
     "CONFIRMED": {"FIXED_PENDING_REAUDIT", "WAIVED", "DISMISSED"},
-    "FIXED_PENDING_REAUDIT": {"CONFIRMED", "CLOSED"},
+    "FIXED_PENDING_REAUDIT": {"CONFIRMED", "SUSPECT", "CLOSED"},
     "DISMISSED": set(), "CLOSED": set(), "WAIVED": set(),
 }
 USER_ATTESTATION = "I, the user, personally authorize this action."
@@ -441,7 +445,10 @@ def _rec_issue_state(ws, tx, sub):
         raise GateError("closing needs the repair-close path: issue-close --issue-id %s --review-call RV-... "
                         "--diff-id D-NNNN (diff-record from a pre-repair snapshot; re-audit receipt + non-empty "
                         "statement/proof diff of the current source set)" % issue["issue_id"])
-    if new == "CONFIRMED" and hi and cur != "FIXED_PENDING_REAUDIT":
+    unconfirmed_fix = cur == "FIXED_PENDING_REAUDIT" and issue.get("fixed_from", "CONFIRMED") != "CONFIRMED"
+    if new == "SUSPECT" and cur == "FIXED_PENDING_REAUDIT" and not unconfirmed_fix:
+        raise GateError("%s was CONFIRMED before the repair: reopen it as CONFIRMED, not SUSPECT" % issue["issue_id"])
+    if new == "CONFIRMED" and hi and (cur != "FIXED_PENDING_REAUDIT" or unconfirmed_fix):
         if not evidence_gate(tx, issue):
             raise GateError("%s is %s: CONFIRMED needs VALIDATED exact evidence of an allowed kind (%s) with an "
                             "independent evidence-review receipt (evidence-validate); candidate evidence only "
@@ -472,6 +479,9 @@ def _rec_issue_state(ws, tx, sub):
     issue["history"].append(hist)
     if new == "FIXED_PENDING_REAUDIT":
         issue["fix_event_seq"] = tx.results["event_head"] + 1
+        issue["fixed_from"] = cur
+    elif cur == "FIXED_PENDING_REAUDIT":
+        issue.pop("fixed_from", None)
     issue["state"], issue["disposition"] = new, disp
     issue["review_call_ids"] = sorted(set(issue["review_call_ids"]) | set(sub.get("review_call_ids", [])))
     tx.touch("issues")
@@ -540,14 +550,100 @@ def diff_record(ws, from_snap):
             "event_head": ev["seq"]}
 
 
-def issue_close(ws, issue_id, review_call, diff_id):
+FIX_LOCATION_RE = re.compile(r"^(?P<path>[^:]+):(?P<lo>\d+)(?:-(?P<hi>\d+))?$")
+
+
+def parse_fix_location(spec):
+    """--fix-location PATH:LO-HI (or PATH:LINE): a declared repair site, read in the line numbers of the pre-fix copy
+    given as --baseline. PATH is workspace-relative with forward slashes, as the frozen manifest records it."""
+    m = FIX_LOCATION_RE.match((spec or "").strip())
+    if not m:
+        raise UsageError("--fix-location must be PATH:LO-HI or PATH:LINE (got %r)" % spec)
+    lo = int(m.group("lo"))
+    hi = int(m.group("hi") or lo)
+    if lo < 1 or hi < lo:
+        raise UsageError("--fix-location needs 1 <= LO <= HI (got %d-%d)" % (lo, hi))
+    return {"path": m.group("path").replace("\\", "/"), "line_start": lo, "line_end": hi}
+
+
+def _location_basis(ws, diff, issue, baseline, fix_location=None):
+    """Location-based closure for a repair made outside the unit's own statement and proof (prose next to it, a
+    remark, or the text of another unit). The pre-fix copy of the file comes in as --baseline and counts only when its
+    normalized hash equals the hash the baseline snapshot recorded for that file. The change from it to the frozen
+    current file must touch a line of the issue's recorded location, read in the baseline's line numbers. With
+    --fix-location the repair sat next to the defect, not on it: the change must then touch the declared repair site
+    instead (--baseline is the pre-fix copy of that site's file), and the closure records both the issue's location
+    and the repair site, so the off-location closure stays visible."""
+    import difflib
+    uid, loc = issue["unit_id"], issue.get("location") or {}
+    snap_id = diff["from_snapshot_id"]
+    if not loc.get("path") or not loc.get("line_start"):
+        raise GateError("issue %s has no recorded location, so it cannot close by location" % issue["issue_id"])
+    site = parse_fix_location(fix_location) if fix_location else None
+    path = site["path"] if site else loc.get("path")
+    if baseline is None:
+        raise GateError("the diff does not show a statement/proof change for %s. A repair outside the unit's "
+                        "statement and proof closes by location: pass --baseline ABS, the pre-fix copy of %s, which "
+                        "the CLI checks against the hash snapshot %s recorded" % (uid, path, snap_id))
+    if site and path not in {f["path"] for f in ws.read_json("frozen_manifest")["source_files"]}:
+        raise UsageError("--fix-location names %s, which is not a frozen source file" % path)
+    what = "the declared repair site" if site else "the issue's recorded location"
+    if path not in diff.get("sources_changed", []):
+        raise GateError("the diff does not change %s, the file of %s" % (path, what))
+    bp = Path(baseline)
+    if not bp.is_absolute() or not bp.is_file():
+        raise UsageError("--baseline must be the absolute path of an existing file (got %s)" % baseline)
+    want = ((ws.read_json("snapshot_manifest", snapshot_id=snap_id) or {}).get("sources") or {}).get(path)
+    old_text, old_info = read_source(bp)
+    if want is None or old_info["normalized_sha256"] != want:
+        raise GateError("--baseline is not the pre-fix copy of %s: its normalized hash %s differs from the hash %s "
+                        "that snapshot %s recorded" % (path, old_info["normalized_sha256"][:19], str(want)[:19],
+                                                       snap_id))
+    frozen = {f["path"]: f["normalized_sha256"] for f in ws.read_json("frozen_manifest")["source_files"]}
+    cur_text, cur_info = read_source(ws.abs_of(path))
+    if cur_info["normalized_sha256"] != frozen.get(path):
+        raise GateError("%s differs from the active freeze: run freeze --new-revision and diff-record again" % path)
+    a, b = old_text.split("\n"), cur_text.split("\n")
+    area = site or loc
+    lo = int(area["line_start"])
+    hi = max(lo, int(area.get("line_end") or lo))
+    if site and hi > len(a):
+        raise UsageError("--fix-location %s:%d-%d runs past the end of the pre-fix copy (%d lines)"
+                         % (path, lo, hi, len(a)))
+    hunks = []
+    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if tag == "equal":
+            continue
+        f_lo, f_hi = (i1 + 1, i2) if i2 > i1 else (i1, i1 + 1)    # a pure insertion sits between lines i1, i1+1
+        if f_lo <= hi and f_hi >= lo:
+            hunks.append({"from_lines": [i1 + 1, i2], "to_lines": [j1 + 1, j2],
+                          "removed": "\n".join(a[i1:i2])[:1500], "added": "\n".join(b[j1:j2])[:1500]})
+    if not hunks:
+        raise GateError("no change inside %s:%d-%d, %s read in the line numbers of the snapshot %s copy"
+                        % (path, lo, hi, what, snap_id))
+    issue_loc = {"path": loc["path"], "line_start": int(loc["line_start"]),
+                 "line_end": max(int(loc["line_start"]), int(loc.get("line_end") or loc["line_start"]))}
+    out = {"basis": "repair_site" if site else "location", "location": issue_loc,
+           "baseline_sha256": old_info["normalized_sha256"], "hunks": hunks}
+    if site:
+        out["repair_site"] = {"path": path, "line_start": lo, "line_end": hi}
+    return out
+
+
+def issue_close(ws, issue_id, review_call, diff_id, baseline=None, fix_location=None):
     """repair-close: FIXED_PENDING_REAUDIT -> CLOSED only with (1) a diff AUTHORITY object (--diff-id) the CLI
     recomputes from the recorded snapshot and that targets the CURRENT source set, (2) a non-empty change of the
-    unit of the issue and (3) a fresh self-attested-trace-bound ACCEPT unit-review begun after the fix that bound
-    the same source set."""
+    unit of the issue, or, for a repair outside the unit's statement and proof, a change at the issue's recorded
+    location shown against a hash-checked pre-fix copy (--baseline), or at a declared repair site next to it
+    (--fix-location with --baseline), and (3) a fresh self-attested-trace-bound ACCEPT unit-review of the issue's
+    unit begun after the fix that bound the same source set."""
     from . import diffing
     ws.require_initialized()
     check_fresh(ws)
+    if fix_location and not baseline:
+        raise UsageError("--fix-location needs --baseline ABS, the pre-fix copy of the repair site's file")
+    if fix_location:
+        parse_fix_location(fix_location)          # reject a malformed site before touching any state
     with ws.tx() as tx:
         diff = _authority_diff(ws, diff_id)
         issue = next((i for i in tx.issues["issues"] if i["issue_id"] == issue_id), None)
@@ -571,9 +667,12 @@ def issue_close(ws, issue_id, review_call, diff_id):
         uid = issue["unit_id"]
         changed = {c["unit_id"] for c in diff.get("statements_changed", [])} | set(diff.get("proofs_changed", [])) \
             | set(diff.get("statements_added", []))
-        if diff.get("empty") is not False or uid not in changed:
-            raise GateError("the diff is empty or does not show a statement/proof change for %s; a repair must "
-                            "change the statement or the proof of the affected unit" % uid)
+        if diff.get("empty") is not False:
+            raise GateError("the diff is empty: a repair must change the sources")
+        # an explicit baseline always means a location closure: it is never ignored in favour of an unrelated
+        # statement/proof change of the same unit
+        basis = {"basis": "unit"} if uid in changed and not baseline else _location_basis(ws, diff, issue, baseline,
+                                                                                          fix_location)
         c = tx.calls["calls"].get(review_call)
         if (c is None or c["state"] != "RETURNED" or c.get("trace_status") != "SELF_ATTESTED_TRACE_BOUND"
                 or c["role"] != "unit-review" or c.get("kind") == "reply" or c["unit_id"] != uid
@@ -588,10 +687,12 @@ def issue_close(ws, issue_id, review_call, diff_id):
                                                          diff["to_source_set_sha256"][:19]))
         issue["history"].append({"from": issue["state"], "to": "CLOSED", "event_seq": tx.results["event_head"] + 1,
                                  "note": "repair-close", "review_call": review_call, "diff_id": diff_id,
-                                 "diff_sha256": diff["diff_sha256"]})
+                                 "diff_sha256": diff["diff_sha256"], "basis": basis["basis"],
+                                 **({"repair_site": basis["repair_site"]} if "repair_site" in basis else {})})
         issue["state"], issue["disposition"], issue["repair_status"] = "CLOSED", "REPAIRED", "REAUDITED"
-        issue["closed_by"] = {"review_call": review_call, "diff_id": diff_id, "diff_sha256": diff["diff_sha256"],
-                              "to_source_set_sha256": diff["to_source_set_sha256"]}
+        issue.pop("fixed_from", None)                 # the FIXED_PENDING_REAUDIT history entry keeps the origin
+        issue["closed_by"] = dict({"review_call": review_call, "diff_id": diff_id, "diff_sha256": diff["diff_sha256"],
+                                   "to_source_set_sha256": diff["to_source_set_sha256"]}, **basis)
         tx.touch("issues")
         ev = tx.commit("issue_close", "issue", issue_id, from_state="FIXED_PENDING_REAUDIT", to_state="CLOSED")
     return {"issue_id": issue_id, "state": "CLOSED", "closed_by": issue["closed_by"], "event_head": ev["seq"]}
@@ -880,6 +981,27 @@ def _rec_theory_probes(ws, tx, sub):
 
 
 # ---------------------------------------------------------------- statement gate (canonical object)
+LINE_REF_RE = re.compile(r"[\w./-]+\.(?:tex|sty|bib)\s*:\s*\d+|\blines?\s+\d+(?:\s*[-\u2013]\s*\d+)?\b", re.I)
+
+
+def _canonical_line_refs(canon, path="canonical"):
+    """A canonical object must name inputs by label (eq:..., lem:...), never by file:line: line numbers drift with
+    every edit, and a gate reviewer then rejects the object for a stale locator, not for its meaning."""
+    out = []
+    if isinstance(canon, dict):
+        for kk, vv in canon.items():
+            out += _canonical_line_refs(vv, "%s.%s" % (path, kk))
+    elif isinstance(canon, list):
+        for n, vv in enumerate(canon):
+            out += _canonical_line_refs(vv, "%s[%d]" % (path, n))
+    elif isinstance(canon, str):
+        m = LINE_REF_RE.search(canon)
+        if m:
+            out.append("%s: cites a source line (%r); refer to labels such as eq:... or lem:... instead"
+                       % (path, m.group(0)))
+    return out
+
+
 def _rec_statement_gate(ws, tx, sub):
     k = schemas._Chk(sub, "statement-gate")
     if not k.ok_dict():
@@ -888,6 +1010,8 @@ def _rec_statement_gate(ws, tx, sub):
     canon = sub.get("canonical")
     k.errs.extend(schemas.validate_canonical(canon, "canonical") if canon is not None else ["canonical: missing"])
     k.unknown(["unit_id", "canonical", "statement_id"])
+    if canon is not None:
+        k.errs.extend(_canonical_line_refs(canon))
     schemas.raise_if(k.errs, "statement-gate")
     res = _unit(tx, sub["unit_id"])
     if not res["auditable"]:

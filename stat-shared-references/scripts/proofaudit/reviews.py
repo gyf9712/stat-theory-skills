@@ -14,6 +14,7 @@
   (3) the receipt that binds the prompt hash; at review-complete the prompt is re-rendered from (1)+(2) and must be
   byte-identical (then prompt_independence becomes VERIFIED). The phrase blacklist is only a secondary defence.
 """
+import json
 import os
 import re
 import string
@@ -27,6 +28,7 @@ from .freeze import check_fresh
 from .registry import ENUMS
 from .state import blocking_calls, check_transition
 from .store import now_iso
+from .tex_index import statement_context_sha
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / "templates"
 ALLOWED_TEMPLATE_VARS = {"role", "call_id", "objective", "paths_block", "finding_id"}
@@ -176,13 +178,18 @@ def _forbidden_path(ws, role, abs_path):
     return None
 
 
-def mandatory_paths(ws, role, unit_id=None, evidence_id=None):
+def mandatory_paths(ws, role, unit_id=None, evidence_id=None, conv=None):
     """The fixed input set of a role. --paths can only add to it, never replace it."""
+    if role == "convergence" and conv:
+        out = [ws.p(n) for n in ("graph", "semantic_edges", "inputs") if ws.p(n).exists()]
+        out += [ws.p("diff_record", diff_id=conv["diff_id"]), conv["matrix_path"]]
+        out += [ws.abs_of(f) for f in conv["scope"]]
+        return out
     if role in ("statement-gate", "unit-review", "evidence-review", "input-review"):
         st = ws.read_json("statement", unit_id=unit_id)
         out = [ws.p("statement", unit_id=unit_id), ws.abs_of(st["source"]["path"])]
-        if role != "statement-gate" and ws.p("graph").exists():
-            out.append(ws.p("graph"))
+        if role != "statement-gate":     # the dependency graph: syntactic edges and the recorded semantic edges
+            out += [ws.p(n) for n in ("graph", "semantic_edges") if ws.p(n).exists()]
         if role in ("unit-review", "input-review") and ws.p("inputs").exists():
             out.append(ws.p("inputs"))
         if role == "evidence-review":
@@ -196,7 +203,7 @@ def mandatory_paths(ws, role, unit_id=None, evidence_id=None):
 
 
 def _allowlist(ws, role, unit_id, evidence_id):
-    names = ["graph", "inputs", "proof_index"]
+    names = ["graph", "semantic_edges", "inputs", "proof_index"]
     if role == "report-factcheck":
         names += ["report_candidate", "report_data", "report_claims", "issues"]
     allowed = {str(ws.p(n).resolve()) for n in names}
@@ -210,14 +217,18 @@ def _allowlist(ws, role, unit_id, evidence_id):
     return allowed
 
 
-def resolve_review_paths(ws, role, unit_id, extra_paths, evidence_id=None):
-    """Return (mandatory, extras, all) as resolved Paths; raises GateError on any policy violation."""
-    mandatory = [Path(str(p)) for p in mandatory_paths(ws, role, unit_id, evidence_id)]
+def resolve_review_paths(ws, role, unit_id, extra_paths, evidence_id=None, conv=None):
+    """Return (mandatory, extras, all) as resolved Paths; raises GateError on any policy violation. For role
+    convergence (conv given) an extra file is also allowed when its normalized hash equals a changed source of the
+    baseline snapshot, i.e. it is a verified pre-repair copy."""
+    mandatory = [Path(str(p)) for p in mandatory_paths(ws, role, unit_id, evidence_id, conv)]
     for p in mandatory:
         if not p.is_file():
             raise GateError("mandatory review input missing for role %s: %s" % (role, p))
     extras = []
     allowed = _allowlist(ws, role, unit_id, evidence_id)
+    if conv:
+        allowed.add(str(ws.p("diff_record", diff_id=conv["diff_id"]).resolve()))
     for p in extra_paths or []:
         p = Path(p)
         if not p.is_absolute():
@@ -225,6 +236,13 @@ def resolve_review_paths(ws, role, unit_id, extra_paths, evidence_id=None):
         if not p.is_file():
             raise UsageError("path does not exist: %s" % p)
         safepaths.workspace_file(ws, p, "--paths entry")      # inside the workspace, no link/junction
+        if conv and str(p.resolve()) not in allowed:
+            from .convergence import is_pre_repair_copy
+            orig = is_pre_repair_copy(ws, conv["diff"], p)
+            if orig:
+                conv.setdefault("pre_repair_copies", {})[str(p.resolve())] = orig
+                extras.append(p)
+                continue
         if str(p.resolve()) not in allowed:
             raise GateError("--paths entry is not on the allowlist for role %s (active freeze sources, the "
                             "unit's statement, graph/inputs/proof_index, report artifacts): %s" % (role, p))
@@ -285,11 +303,12 @@ def _call_base(ws, tx, cid, role, unit_id, prompt_bytes, tmpl, template_name, al
 
 COPY_FIELDS = ("statement_id", "statement_sha256", "statement_verbatim_sha256", "candidate_sha256", "claims_sha256",
                "evidence_id", "evidence_sha256", "input_id", "input_statement_sha256", "mandatory_paths",
-               "extra_paths", "finding_ref")
+               "extra_paths", "finding_ref", "diff_id", "scope_files", "context_files", "closure_issue_ids",
+               "closure_matrix_sha256", "pre_repair_copies")
 
 
 def review_begin(ws, role, unit_id=None, template="proof_review.txt", paths=None, supersedes=None,
-                 evidence_id=None, input_id=None):
+                 evidence_id=None, input_id=None, diff_id=None, context_paths=None):
     ws.require_initialized()
     check_fresh(ws)
     if role not in ENUMS["review_role"]:
@@ -303,6 +322,10 @@ def review_begin(ws, role, unit_id=None, template="proof_review.txt", paths=None
         raise UsageError("--evidence-id is required for (and only for) role evidence-review")
     if (role == "input-review") != bool(input_id):
         raise UsageError("--input-id is required for (and only for) role input-review")
+    if (role == "convergence") != bool(diff_id):
+        raise UsageError("--diff-id is required for (and only for) role convergence (create it with diff-record)")
+    if context_paths and role != "convergence":
+        raise UsageError("--context-paths is for role convergence only (other roles add files with --paths)")
     tmpl = load_template(template)
     if template not in TEMPLATES_BY_KIND["review"]:
         raise GateError("template %s is not a fixed review template (%s): independence rests on a fixed template "
@@ -316,6 +339,15 @@ def review_begin(ws, role, unit_id=None, template="proof_review.txt", paths=None
                 raise GateError("unit %s is not an auditable result" % unit_id)
         calls = tx.calls["calls"]
         live = blocking_calls(tx.calls, unit_id, [role]) if unit_roles else blocking_calls(tx.calls, None, [role])
+        conv = None
+        if role == "convergence":
+            from . import convergence
+            diff, man = convergence.current_diff(ws, diff_id)
+            scope = convergence.scope_files(ws, diff, man, paths)
+            context = convergence.context_files(ws, man, context_paths, scope)
+            conv = {"diff_id": diff_id, "diff": diff, "scope": scope, "context": context}
+            # several convergence reviews may run side by side, one per scope (file cluster) of the same diff
+            live = [c for c in live if c.get("diff_id") == diff_id and c.get("scope_files") == scope]
         if supersedes:
             old = calls.get(supersedes)
             if (old is None or old["role"] != role or old.get("unit_id") != unit_id
@@ -381,8 +413,21 @@ def review_begin(ws, role, unit_id=None, template="proof_review.txt", paths=None
             cl = ws.read_json("report_claims")
             if cl["candidate_sha256"] != sha256_bytes(ws.p("report_candidate").read_bytes()):
                 raise GateError("REPORT_CLAIMS.json is for a different candidate; rerun report-record")
-        mandatory, extras, allp = resolve_review_paths(ws, role, unit_id, paths, evidence_id)
-        cid = tx.alloc("RV")
+        if conv:
+            from . import convergence
+            from .store import atomic_write_bytes
+            cid = tx.alloc("RV")
+            matrix = convergence.closure_matrix(ws, tx, conv["diff"], conv["scope"], conv["context"])
+            mp = ws.p("closure_matrix", call_id=cid)
+            mp.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write_bytes(mp, to_bytes(json.dumps(matrix, indent=1, ensure_ascii=False, sort_keys=True)
+                                            + "\n"))
+            conv["matrix_path"], conv["matrix"] = mp, matrix
+            extra = list(paths or []) + [str(ws.abs_of(f)) for f in conv["context"]]
+            mandatory, extras, allp = resolve_review_paths(ws, role, unit_id, extra, evidence_id, conv)
+        else:
+            mandatory, extras, allp = resolve_review_paths(ws, role, unit_id, paths, evidence_id)
+            cid = tx.alloc("RV")
         prompt = render_prompt(tmpl, role, cid, allp)
         viol = lint_prompt_text(prompt)
         if viol:
@@ -404,6 +449,11 @@ def review_begin(ws, role, unit_id=None, template="proof_review.txt", paths=None
         if role == "input-review":
             call["input_id"] = input_id
             call["input_statement_sha256"] = sha256_text(inp["statement"])
+        if conv:
+            call["diff_id"], call["scope_files"], call["context_files"] = diff_id, conv["scope"], conv["context"]
+            call["closure_issue_ids"] = [e["issue_id"] for e in conv["matrix"]["entries"]]
+            call["closure_matrix_sha256"] = conv["matrix"]["matrix_sha256"]
+            call["pre_repair_copies"] = conv.get("pre_repair_copies", {})
         schemas.raise_if(schemas.validate_review_call(call), "review_call")
         calls[cid] = call
         if supersedes:
@@ -646,6 +696,8 @@ def validate_response(parsed, call, claim_universe=None):
         allowed.add("evidence_check")
     if role == "input-review":
         allowed.add("input_check")
+    if role == "convergence":
+        allowed.add("convergence_check")
     is_reply = call.get("kind") == "reply"
     if is_reply:
         allowed.add("resolution_of_finding")
@@ -707,8 +759,9 @@ def validate_response(parsed, call, claim_universe=None):
                     ck.field("status", (str,), enum=ENUMS["claim_status"])
                     refs = ck.str_list("refs")
                     for r in refs or []:
-                        if not schemas.TYPED_ID_RE.match(r):
-                            ck.err("ref %r is not a typed id (U-/I-/IN-/E-/RV- followed by digits)" % r)
+                        if not schemas.FACTCHECK_REF_RE.match(r):
+                            ck.err("ref %r is not an id of the data files (U-/I-/IN-/E-/RV-/FRZ-/SNAP-/D- "
+                                   "followed by digits)" % r)
                     if c.get("status") == "SUPPORTED" and not refs:
                         ck.err("a SUPPORTED claim needs at least one ref")
                     ck.unknown(["claim_id", "status", "refs"])
@@ -756,7 +809,19 @@ def validate_response(parsed, call, claim_universe=None):
             ck.field("failing_step_location", (str,), nonempty=True)
             ck.field("statement_sha256", (str,), pattern=schemas.SHA_RE)
             ck.unknown(["evidence_id", "witness_satisfies_hypotheses", "failing_step_location", "statement_sha256"])
+            w = ck.obj.get("witness_satisfies_hypotheses")
+            if verdict == "FINDINGS":
+                ck.err("an evidence-review verdict judges the witness: ACCEPT (valid witness, empty findings) or "
+                       "REJECT (invalid witness, with findings); FINDINGS is not allowed for this role")
+            elif verdict == "ACCEPT" and w is not True:
+                ck.err("verdict ACCEPT says the witness is valid, so witness_satisfies_hypotheses must be true")
+            elif verdict == "REJECT" and w is True:
+                ck.err("verdict REJECT with witness_satisfies_hypotheses true is contradictory: a valid witness is "
+                       "ACCEPT")
         errs.extend(ck.errs)
+    if role == "convergence" and not is_reply:
+        from .convergence import validate_convergence_check
+        errs.extend(validate_convergence_check(parsed.get("convergence_check"), call, verdict))
     return errs
 
 
@@ -967,6 +1032,8 @@ def review_complete(ws, call_id, response_path, receipt_path, trace_path=None):
             c["evidence_check"] = parsed["evidence_check"]
         if c["role"] == "input-review":
             c["input_check"] = parsed["input_check"]
+        if c["role"] == "convergence" and not is_reply_call(c):
+            c["convergence_check"] = parsed["convergence_check"]
         if is_reply_call(c):
             c["resolution_of_finding"] = parsed["resolution_of_finding"]
         from_s = to_s = None
@@ -977,7 +1044,11 @@ def review_complete(ws, call_id, response_path, receipt_path, trace_path=None):
             st["gate"] = {"status": "PASSED" if passed else "REJECTED", "review_call_id": call_id,
                           "reviewed_statement_sha256": c["statement_sha256"],
                           # the fidelity review read this exact text; a formatting-only revision keeps the gate
-                          "reviewed_verbatim_sha256": c.get("statement_verbatim_sha256")}
+                          "reviewed_verbatim_sha256": c.get("statement_verbatim_sha256"),
+                          # carry-over (core.advance) needs the surroundings the reviewer judged against
+                          "context_sha256": statement_context_sha(
+                              (ws.read_json("frozen_manifest") or {}).get("fingerprints"), tx.doc("graph"),
+                              tx.doc("semantic_edges"), c["unit_id"])}
             tx.write_json("statement", st, unit_id=c["unit_id"])
             from_s, to_s = res["workflow_state"], "GATE_PASSED" if passed else "GATE_REJECTED"
             check_transition(from_s, to_s)
@@ -1072,6 +1143,13 @@ def returned_findings(calls_doc, unit_id):
         if c["role"] == "unit-review" or (c["role"] == "statement-gate" and c.get("kind") == "reply"):
             out += ["%s#%d" % (cid, n + 1) for n in range(int(c.get("finding_count", 0)))]
     return out
+
+
+def returned_findings_of_call(c):
+    """Finding refs RV-NNNN#n of one RETURNED call."""
+    if c.get("state") != "RETURNED":
+        return []
+    return ["%s#%d" % (c["call_id"], n + 1) for n in range(int(c.get("finding_count", 0)))]
 
 
 def undisposed_findings(calls_doc, issues_doc, unit_id):

@@ -73,9 +73,9 @@
     "STATEMENT_FIDELITY": "Independently decide whether the canonical object faithfully captures the verbatim LaTeX statement: binders and their order, domains, hypotheses, conclusion, constants and what they may depend on, probability mode, asymptotic regime, uniformity scope. Return REJECT with findings if any element is unfaithful.",
     "UNIT_PROOF_REVIEW": "Independently review this result for mathematical correctness, statement fidelity, missing hypotheses, quantifier, rate and probability errors, and evidence sufficiency. Check every load-bearing external input.",
     "REPORT_FACTCHECK": "Independently check every factual sentence and table row of the candidate report against the listed data files. Mark each claim SUPPORTED, UNSUPPORTED or CONTRADICTED.",
-    "EVIDENCE_VALIDATION": "Independently decide whether the failure witness in the listed evidence file satisfies every hypothesis of the verbatim statement, really falsifies the stated conclusion or the identified proof step, and name the failing step location. Echo the evidence id and, as statement_sha256, the value of the field verbatim_sha256 (not canonical_sha256) of the statement file in evidence_check.",
+    "EVIDENCE_VALIDATION": "Independently decide whether the failure witness in the listed evidence file satisfies every hypothesis of the verbatim statement and really falsifies the stated conclusion or the identified proof step. The verdict judges the witness, not the paper: return ACCEPT with an empty findings list when the witness is valid (it meets every hypothesis and the failure is real), and REJECT with findings that say why when it is not. FINDINGS is not a valid verdict for this role. Name the failing step location, and echo the evidence id and, as statement_sha256, the value of the field verbatim_sha256 (not canonical_sha256) of the statement file in evidence_check.",
     "INPUT_VALIDATION": "Independently decide whether the load-bearing input listed in the inputs file is stated exactly as in its cited source and is the form the consuming result needs. Echo the input id and the sha256 of the input statement, name the exact source locator you checked, and say whether the check is an exact-statement comparison or a fully independent derivation.",
-    "CONVERGENCE": "Independently re-audit the changed results and their transitive consumers after repair; report any remaining or newly introduced issue."
+    "CONVERGENCE": "Independently re-audit the results changed since the pre-repair snapshot and their consumers. The diff record names the changed units and files, the closure matrix lists the entries to check with their pre-repair locations, and pre-repair copies of the changed files may be listed. For every closure-matrix entry decide CLOSED (the defect it describes is absent from the current text and the change is correct), NO_DEFECT (the description does not hold for the current text and did not hold before), STILL_OPEN or UNCLEAR, treating each description as a claim to check. Return every problem the changes introduced, and every entry STILL_OPEN or UNCLEAR, as a finding; ACCEPT means there is none of either."
   },
   "role_objective": {
     "statement-gate": "STATEMENT_FIDELITY",
@@ -104,9 +104,9 @@
   "prompt_max_chars": 6000,
   "_approved_template_doc": "R4 #6: sha256 (over the LF-normalized text, as reviews.load_template reads it) of every template that may back an independence claim. review-begin/-reply/-correct-response and review-complete refuse any other bytes. This is the release-approved template manifest. Refresh it only as a release step after reading the templates: `proofaudit_cli.py templates` (prints the bundle hash) then `templates --update-manifest --expect-bundle-sha256 HASH` (refused while PROOFAUDIT_AUDIT_ACTIVE=1; nothing sets that variable by itself, so this is a cooperative guard, not human-only enforcement).",
   "approved_template_sha256": {
-    "proof_correction.txt": "sha256:95c508ebd21f9ffd53b58ecde084fe2346eb4f68a3f6365da70898767c625cf4",
+    "proof_correction.txt": "sha256:70d40824276efa43f2ee74a1c55698d090dc98fec30e72b59fffcc07f3ac8342",
     "proof_reply.txt": "sha256:aaf99b8c6b465f126a49f495776e9f02677cc31d4f1d7f871875c5d4d7a2426f",
-    "proof_review.txt": "sha256:30f40c879c87fdca15f36f116329be4d793ab407ba72370220452f26684cc0c3"
+    "proof_review.txt": "sha256:788492de7576f66feacd69791b09e97511598cd5b9aee5ed33d33636bd404400"
   },
   "evidence_kind": [
     "UNMET_HYPOTHESIS", "COUNTEREXAMPLE_EXACT", "FAILED_STEP_CERTIFICATE", "QUANTIFIER_MISMATCH",
@@ -157,7 +157,7 @@
   "waiver_receipt_kind": "USER_WAIVER",
   "claim_status": ["SUPPORTED", "UNSUPPORTED", "CONTRADICTED"],
   "event_actions": [
-    "init", "set_run_options", "set_main_labels", "freeze", "advance", "invalidate", "snapshot", "diff_record",
+    "init", "set_run_options", "set_main_labels", "freeze", "advance", "invalidate", "snapshot", "diff_record", "convergence_verdict",
     "rebind_local_check", "rebind_local_check_proof", "local_check_rebind_failed", "repair_integrity",
     "record_issue", "record_issue_state", "record_input", "record_input_state", "record_input_check",
     "record_statement_canonical", "record_edge", "record_mechanical_finding", "record_local_check", "record_theory_route", "record_theory_probes",

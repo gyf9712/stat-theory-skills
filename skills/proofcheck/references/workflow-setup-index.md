@@ -142,7 +142,10 @@ waiver, never silently omitted:
   re-reviewed. Re-entry after a crash starts there, not from a prose note.
 - **Staleness.** Each result carries hashes of its statement, source span, and dependency closure.
   `validate` and `resume` detect a changed source (exit code 3, result `STALE`); stale results are
-  re-frozen at a new statement revision and re-checked, never carried forward.
+  re-frozen (`freeze --new-revision`) and re-checked, never carried forward. Only the statement gate may
+  carry over: a `STALE` unit whose statement text and canonical object are unchanged, and whose stale cause
+  is its proof or a dependency, returns to `GATE_PASSED` with `advance --to GATE_PASSED` and is then
+  re-checked from `CHECKING`.
 - **Parallel shards.** Sub-agents write only per-unit shards to `audit/inbox/`; the main thread merges
   them through the CLI. No two writers touch a shared ledger.
 - **One run, one dated report.** A new run writes new dated artifacts; the previous run's artifacts are

@@ -52,7 +52,9 @@ uniformity scope) with `capture`/`record`. The CLI stores the verbatim LaTeX and
 independent `medium` reviewer (proof-review-protocol template for the statement gate, path-only) judges
 canonical-versus-verbatim fidelity. Only `gate.status = PASSED` lets the unit proceed; a rejected
 statement gets a new revision, never an in-place patch. Every later object (check, issue, evidence)
-cites the statement revision it was made against.
+cites the statement revision it was made against. The canonical object refers to hypotheses, displays and
+results by label (`eq:...`, `lem:...`), never by file and line: line numbers move with every edit, and
+`record` rejects a canonical field that cites `file.tex:N` or `line N`.
 
 #### External-input provenance (inputs table)
 

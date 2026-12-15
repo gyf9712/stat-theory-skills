@@ -9,6 +9,7 @@ from .errors import GateError, StaleError, UsageError, WaitError
 from .freeze import SCRIPTS_DIR, check_fresh
 from .registry import ENUMS
 from .store import UNANCHORED_NOTE
+from .tex_index import statement_context_sha
 from .state import (ADVANCE_TARGETS, blocking_calls, check_transition, derive_result_verdict, input_receipt_ok,
                     is_open, main_ids)
 
@@ -203,6 +204,46 @@ def refreeze_pending(ws):
     return last_sem if last_sem and not frozen else 0
 
 
+STATEMENT_STALE_CAUSES = ("macro_or_definition_used_in_statement_changed", "stale_all")
+
+
+def _check_gate_carry_over(ws, tx, unit_id, res):
+    """STALE -> GATE_PASSED keeps the statement gate of a unit whose statement did not change (it went stale for its
+    proof or its dependencies). Allowed only when the gate PASSED on exactly the current verbatim text and canonical
+    object, through a returned trace-bound review, and no stale cause touches the statement's meaning."""
+    if res["workflow_state"] != "STALE":
+        raise GateError("GATE_PASSED is reachable through advance only from STALE (gate carry-over); otherwise "
+                        "run the statement-gate review")
+    st = ws.read_json("statement", unit_id=unit_id)
+    g = (st or {}).get("gate") or {}
+    c = tx.calls["calls"].get(g.get("review_call_id") or "")
+    why = res.get("stale_reason") or ""
+    probs = []
+    if g.get("status") != "PASSED":
+        probs.append("the statement gate is %s, not PASSED" % g.get("status"))
+    if g.get("reviewed_verbatim_sha256") != st.get("verbatim_sha256"):
+        probs.append("the gate reviewed a different statement text")
+    if not st.get("canonical_sha256") or g.get("reviewed_statement_sha256") != st.get("canonical_sha256"):
+        probs.append("the gate reviewed a different canonical object")
+    if (c is None or c.get("role") != "statement-gate" or c.get("state") != "RETURNED"
+            or c.get("reviewer_verdict") != "ACCEPT" or c.get("trace_status") != "SELF_ATTESTED_TRACE_BOUND"
+            or c.get("superseded_by")):
+        probs.append("the gate call is not a returned, trace-bound ACCEPT")
+    now = statement_context_sha((ws.read_json("frozen_manifest") or {}).get("fingerprints"), tx.doc("graph"),
+                                tx.doc("semantic_edges"), unit_id)
+    if not g.get("context_sha256") or now is None:
+        probs.append("the gate did not record the statement context (reviewed before this check existed)")
+    elif g["context_sha256"] != now:
+        probs.append("an assumption, definition, referenced result, macro or preamble the statement rests on "
+                     "changed since the gate review")
+    hit = [w for w in STATEMENT_STALE_CAUSES if w in why]
+    if hit:
+        probs.append("the unit went stale for a statement-level cause (%s)" % ", ".join(hit))
+    if probs:
+        raise GateError("gate carry-over refused for %s: %s; advance to STATEMENT_FROZEN and re-run the gate"
+                        % (unit_id, "; ".join(probs)), unmet=probs)
+
+
 def advance(ws, unit_id, to):
     ws.require_initialized()
     if to not in ENUMS["workflow_state"]:
@@ -220,7 +261,7 @@ def advance(ws, unit_id, to):
             raise GateError("state %s is reachable only through its dedicated command (review-begin/-complete/"
                             "-timeout, finalize-result, freeze)" % to, from_state=frm, to_state=to)
         check_transition(frm, to)
-        if frm == "STALE" and to in ("STATEMENT_FROZEN", "CHECKING"):
+        if frm == "STALE" and to in ("STATEMENT_FROZEN", "CHECKING", "GATE_PASSED"):
             pend = refreeze_pending(ws)
             if pend:
                 raise GateError("repair_integrity event %d re-baselined a semantic authority file: run freeze "
@@ -236,6 +277,10 @@ def advance(ws, unit_id, to):
             res["local_check_status"] = ws.read_json("local_check", unit_id=unit_id)["verification_status"]
         if to == "STATEMENT_FROZEN" and frm == "GATE_REJECTED":
             raise GateError("record a corrected canonical object instead (record --kind statement-gate)")
+        if to == "GATE_PASSED":
+            _check_gate_carry_over(ws, tx, unit_id, res)
+            res["stale"] = False
+            res["local_check_status"] = None
         if frm == "STALE" and to == "STATEMENT_FROZEN":
             res["stale"] = False
             res["gate_trace_bound"], res["local_check_status"] = False, None

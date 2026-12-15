@@ -543,6 +543,41 @@ def all_dependencies(graph, semantic_edges, unit_id):
     return sorted(deps.get(unit_id, ()))
 
 
+def statement_context_sha(fingerprints, graph, semantic_edges, unit_id):
+    """Hash of everything outside a statement's own text that fixes its meaning: every assumption and definition
+    of the paper, the units its statement points to (transitively), the macros all of these use, and the preamble.
+    A gate review records it; a gate may be carried over only while it is unchanged. None without fingerprints."""
+    from .codec import canonical_sha256
+    if not fingerprints:
+        return None
+    units, macros = fingerprints.get("units") or {}, fingerprints.get("macros") or {}
+    follow = {}
+    for e in (graph or {}).get("edges", []):
+        if e.get("where") == "statement" or e.get("type") in ("assumption_dependency", "definition_dependency"):
+            follow.setdefault(e["from"], set()).add(e["to"])
+    for e in (semantic_edges or {}).get("edges", []):
+        follow.setdefault(e["from"], set()).add(e["to"])
+    context = {u for u, v in units.items() if v.get("kind") in ("definition", "assumption", "condition", "hypothesis")}
+    frontier = [unit_id] + sorted(context)
+    while frontier:
+        for t in follow.get(frontier.pop(), ()):
+            if t not in context:
+                context.add(t)
+                frontier.append(t)
+    context.discard(unit_id)
+    used, todo = set(), []
+    for u in context | {unit_id}:
+        todo += (units.get(u) or {}).get("cs_stmt", [])
+    while todo:
+        name = todo.pop()
+        if name in macros and name not in used:
+            used.add(name)
+            todo += macros[name].get("cs", [])
+    return canonical_sha256({"units": {u: (units.get(u) or {}).get("sem_sha") for u in sorted(context)},
+                             "macros": {n: macros[n].get("sha") for n in sorted(used)},
+                             "preamble": (fingerprints.get("residue") or {}).get("sha")})
+
+
 # ---------------------------------------------------------------- macros / fingerprints (finding #12)
 _CS_RE = re.compile(r"\\([A-Za-z@]+)")
 _BEGIN_RE = re.compile(r"\\begin\s*\{([^{}]+)\}")

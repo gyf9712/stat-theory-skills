@@ -191,6 +191,11 @@ Labels: a passing result is `AUDIT_PASS (non-formal)`. No document in this pipel
    `freeze --new-revision`, run the blind re-review (a fresh `unit-review` begun after the fix), then
    `diff-record --from SNAP-ID` as the **last source-sensitive** step (no `freeze`/`index`/source change may follow it), then `issue-close --issue-id I --review-call RV --diff-id D-NNNN`.
    The CLI recomputes the diff from the recorded snapshot; a stale or hand-made diff is refused.
+   A repair outside the unit's statement and proof adds `--baseline ABS`, the pre-fix copy of the file of the
+   issue's recorded location (hash-checked against the snapshot); the change must touch that location. An
+   explicit `--baseline` is never bypassed by an unrelated statement or proof change of the same unit. A repair
+   placed next to the defect, not on it, adds `--fix-location PATH:LO-HI` (pre-fix line numbers of PATH, whose
+   pre-fix copy is then the `--baseline`); the change must touch that site, and the closure records both places.
    **Closing order.** The closing review binds the whole source set, so any source change after it (even a
    comment) makes it unusable for `issue-close`. In a repair round, finish every source edit of the round and
    `freeze --new-revision` first; then run all closing reviews, `diff-record` and `issue-close`, and touch the

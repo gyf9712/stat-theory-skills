@@ -158,9 +158,13 @@ Rules that do not fit a table:
   `MECHANICAL_*` namespace and never reuse a reviewer category.
 - `issue_state` values in `open_issue_states` block a pass verdict; the others do not.
 - `WAIVED` needs a user-authored rationale and is never allowed for a `CONFIRMED` S0.
-- Closing a `CONFIRMED` S0/S1 is a repair-side operation, not an ordinary state edit: `issue-close`
+- Closing an S0/S1 is a repair-side operation, not an ordinary state edit: `issue-close`
   takes `FIXED_PENDING_REAUDIT` to `CLOSED` only with a blind re-audit receipt and a non-empty diff
   (section 11). A waiver of an S0/S1 goes only through `issue-waive` with a user-signed receipt.
+- An S0/S1 repaired before its failure certificate existed may move `CANDIDATE`/`SUSPECT` ->
+  `FIXED_PENDING_REAUDIT` without the evidence gate; the issue records `fixed_from`. From there it closes
+  through `issue-close`, drops back to `SUSPECT`, or reaches `CONFIRMED` only through the evidence gate. A
+  fixed issue that was `CONFIRMED` cannot drop to `SUSPECT`.
 - Display action for `DOMAIN_AMBIGUITY`: ask the author for a domain clarification.
 
 ## 4. Verification statuses, sketch class, verdicts
@@ -292,6 +296,19 @@ computed by the CLI. **Gate**: a fresh independent reviewer judges canonical-ver
 fidelity; `gate.status = PASSED` bound to the reviewed hash. No deep check starts before `PASSED`; a
 `GATE_REJECTED` statement is re-canonicalized (new revision), never patched silently. A source change
 to the statement makes the object `STALE` and forces a new revision.
+
+The canonical object names hypotheses, displays and results by label (`eq:...`, `lem:...`), never by
+source line: `record --kind statement-gate` rejects a canonical field that cites `file.tex:N` or `line N`,
+because line numbers move with every edit. `freeze --new-revision` refreshes the source locator (path,
+lines, offsets, file hash) of every unchanged statement and lists those units under `relocated`; the
+immutable revision file keeps the original locator. A unit that went `STALE` while its statement text and
+canonical object stayed the same keeps its gate through `advance --to GATE_PASSED` (gate carry-over): the
+gate must be `PASSED` on exactly the current verbatim and canonical hashes through a returned, trace-bound,
+unsuperseded ACCEPT; the statement context the gate recorded (`context_sha256`: all assumptions and
+definitions, the units the statement points to, the macros these use, the preamble) must be unchanged, so a
+gate reviewed before this field existed is never carried over; and the stale cause must not be statement-level
+(`macro_or_definition_used_in_statement_changed`, `stale_all`). Otherwise the unit goes back to
+`STATEMENT_FROZEN` and re-runs the gate.
 
 ## 8. Unit check record (`04_local_checks/<unit-id>/check.json`)
 
@@ -427,8 +444,8 @@ help text cannot carry. The only commands that do **not** exist are listed under
 | `freeze` | `--new-revision`, `--allow-ambiguous`, `--strict-crosscheck`, `--no-strict-crosscheck`, `--main-label` | freeze source manifest and verbatim statements (hash over UTF-8 after CRLF->LF) |
 | `capture` | `--kind`*, `--stdin`, `--input-file` | store raw LLM JSON from stdin (or --input-file) into audit/inbox/ (non-authoritative) |
 | `record` | `--kind`*, `--input`* | validate an inbox file and write the authority object (CLI allocates IDs, computes severity) |
-| `advance` | `--unit-id`*, `--to`* | request a legal state transition (CHECKING, CHECKED, UNFINISHED, STATEMENT_FROZEN, STALE) |
-| `review-begin` | `--role`*, `--unit-id`, `--template` (`proof_review.txt`), `--paths`, `--supersedes`, `--evidence-id`, `--input-id` | create a PENDING review call (thread_id=null, always a fresh thread) and render the path-only prompt; the role's mandatory files are fixed, --paths only adds. A unit-review needs state CHECKED, or REVIEWED while an issue of the unit is FIXED_PENDING_REAUDIT (a fresh closing review after a later source edit; the local check is re-validated, not redone) |
+| `advance` | `--unit-id`*, `--to`* | request a legal state transition (CHECKING, CHECKED, UNFINISHED, STATEMENT_FROZEN, STALE; GATE_PASSED only from STALE as a gate carry-over) |
+| `review-begin` | `--role`*, `--unit-id`, `--template` (`proof_review.txt`), `--paths`, `--supersedes`, `--evidence-id`, `--input-id`, `--diff-id`, `--context-paths` | create a PENDING review call (thread_id=null, always a fresh thread) and render the path-only prompt; the role's mandatory files are fixed, --paths only adds. A unit-review needs state CHECKED, or REVIEWED while an issue of the unit is FIXED_PENDING_REAUDIT (a fresh closing review after a later source edit; the local check is re-validated, not redone). `--diff-id` and `--context-paths` are for role convergence only |
 | `review-reply` | `--parent-call`*, `--finding-id`*, `--supersedes` | follow-up question to the reviewer about ITS OWN finding, in the parent's thread |
 | `review-correct-response` | `--call-id`* | atomically replace an ERROR/MALFORMED_RESPONSE call by a same-thread correction call that, once valid, performs the original transition |
 | `review-bind` | `--call-id`*, `--thread-id`* | bind the threadId returned by the first MCP call (do this BEFORE parsing content) |
@@ -437,7 +454,8 @@ help text cannot carry. The only commands that do **not** exist are listed under
 | `review-fail` | `--call-id`*, `--error-code`*, `--reason` | mark a PENDING call ERROR with a typed error_code (blocks finalize) |
 | `evidence-record` | `--issue-id`*, `--input`* | record a failure certificate for an issue (always CANDIDATE) |
 | `evidence-validate` | `--evidence-id`*, `--review-call`* | VALIDATE exact evidence with an independent evidence-review receipt |
-| `issue-close` | `--issue-id`*, `--review-call`*, `--diff-id`* | repair-close: FIXED_PENDING_REAUDIT -> CLOSED with a blind re-audit receipt and a non-empty statement/proof diff |
+| `issue-close` | `--issue-id`*, `--review-call`*, `--diff-id`*, `--baseline`, `--fix-location` | repair-close: FIXED_PENDING_REAUDIT -> CLOSED with a blind re-audit receipt and a non-empty statement/proof diff, or a change at the issue's recorded location (`--baseline`), or at a declared repair site next to it (`--fix-location` with `--baseline`) |
+| `convergence-verdict` | `--diff-id`*, `--lock-lint`, `--no-lock-manifest` | post-repair P6: derive CONVERGED / NOT CONVERGED from the returned convergence reviews of a diff and the issue states; writes CONVERGENCE_VERDICT.json/.md |
 | `issue-waive` | `--issue-id`*, `--user-receipt`*, `--disposition` (`ACCEPTED_BY_AUTHOR`) | waive an open issue; the ONLY path for S0/S1; needs a user-signed receipt file |
 | `evidence-run` | `--issue-id`*, `--script`*, `--timeout-seconds` (`60`), `--numeric-mode` (`FLOAT`), `--kind` (`COUNTEREXAMPLE_EXACT`), `--claim` (`counterexample script`), `--approved-script-sha256` | execute a counterexample script in an isolated temp dir (hash-compared, no OS sandbox) with timeout and write a hashed receipt |
 | `snapshot` | `--kind` (`manual`) | hash sources + statements + authority files into a frozen manifest |
@@ -483,10 +501,14 @@ Rules that go beyond `--help`:
 | `review-begin --supersedes RV` | explicit retry of a `PENDING`/`TIMEOUT`/`ERROR` call (`supersedable_call_states`); a `RETURNED` call is never superseded (its findings stay in force), start a fresh re-review instead. |
 | `review-correct-response --call-id RV` | malformed-response recovery: atomically supersedes an `ERROR` + `MALFORMED_RESPONSE` call with a same-thread correction call (`kind = correction`, template `proof_correction.txt`) that, once valid, performs the original transition. At most 2 corrections per chain, then a fresh-thread retry with `review-begin --supersedes`. |
 | `review-complete --receipt ABS [--trace ABS]` | provider receipt (model, reasoning, trace hashes) instead of executor-declared values; without a trace the call is `DECLARED`; with a trace that names the thread, tool call and prompt/response hashes it is `SELF_ATTESTED_TRACE_BOUND`. |
-| `evidence-validate --evidence-id E --review-call RV` | independent `evidence-review` validates a witness; only then may evidence support S0/S1 `CONFIRMED`. |
+| `evidence-validate --evidence-id E --review-call RV` | independent `evidence-review` validates a witness; only then may evidence support S0/S1 `CONFIRMED`. The evidence-review verdict judges the witness, not the paper: `ACCEPT` with empty findings and `witness_satisfies_hypotheses: true` for a valid witness, `REJECT` with findings for an invalid one; `FINDINGS` is a malformed response for this role. |
+| `advance --unit-id U --to GATE_PASSED` | gate carry-over from `STALE` only (section 7); refused unless the passed gate still binds the current statement and the stale cause is not statement-level. |
+| `review-begin --role convergence --diff-id D-NNNN [--paths ABS ...]` | `--diff-id` is required for, and only for, the convergence role; the diff must target the active freeze. The call gets the diff record, a CLI-rendered closure matrix (`audit/state/convergence/<call-id>.closure_matrix.json`: issues open now or closed since the baseline snapshot, without state, disposition or review), the graph, the inputs and the scope files (frozen sources named in `--paths`, else every changed source). An extra path that is not on the allowlist is accepted only as a verified pre-repair copy (its normalized hash equals a changed source of the baseline). Calls with different scopes of the same diff may be live together. The response carries `convergence_check` `{diff_id, entries: [{issue_id, verdict, location}]}` covering exactly the matrix (`CLOSED`, `NO_DEFECT`, `STILL_OPEN`, `UNCLEAR`); `ACCEPT` with a `STILL_OPEN`/`UNCLEAR` entry is malformed. |
+| `convergence-verdict --diff-id D-NNNN (--lock-lint ABS \| --no-lock-manifest)` | post-repair P6. `CONVERGED` needs: every changed source in the scope of a RETURNED, trace-bound, unsuperseded convergence review of that diff on the current source set; no convergence review on that source set left `PENDING`/`TIMEOUT`/`ERROR` (supersede it); no open S0/S1; no `STILL_OPEN`/`UNCLEAR` entry for an S0/S1; every convergence finding cited by some issue's `finding_refs`; and the lock-lint JSON (`cache_queue_lint.py --json-out`) with `summary.FAIL = 0`. S2/S3 `STILL_OPEN` entries are notes. Writes `CONVERGENCE_VERDICT.json` and `.md` and always exits 0 (the verdict is in the output). |
+| `factcheck-record` refs | a claim's `refs` are ids of the data files: `U-`, `I-`, `IN-`, `E-`, `RV-`, `FRZ-`, `SNAP-` or `D-` followed by at least four digits. |
 | `evidence-run --approved-script-sha256 HASH` | under `assurance = submission` the script hash must be one a human approved (the script runs without an OS sandbox; the hash is an approval attestation, not isolation). |
 | `diff-record --from SNAP-ID` | records the diff **authority object** `D-NNNN` (`from_snapshot_id`, `to_source_set_sha256`, `generated_event_seq`) from a snapshot taken BEFORE the repair to the current frozen sources. **diff-record is the last source-sensitive step before issue-close** (only non-source commands such as `issue-close` itself may follow): record it only after the repair is frozen and the blind re-review has bound the repaired source set, because any later source change (or a re-freeze) makes the diff stale and `issue-close` refuses it. |
-| `issue-close --issue-id I --review-call RV --diff-id D-NNNN` | the only way to close a `CONFIRMED` S0/S1 (`FIXED_PENDING_REAUDIT` -> `CLOSED`): a fresh `SELF_ATTESTED_TRACE_BOUND` ACCEPT unit-review begun after the fix and bound to the same `to_source_set_sha256` as the diff, plus a non-empty diff that the CLI recomputes from the recorded snapshot. A hand-made diff file is not accepted (the old `--diff ABS` option is gone). |
+| `issue-close --issue-id I --review-call RV --diff-id D-NNNN` | the only way to close an S0/S1, confirmed or repaired before confirmation (`FIXED_PENDING_REAUDIT` -> `CLOSED`): a fresh `SELF_ATTESTED_TRACE_BOUND` ACCEPT unit-review begun after the fix and bound to the same `to_source_set_sha256` as the diff, plus a non-empty diff that the CLI recomputes from the recorded snapshot. A hand-made diff file is not accepted (the old `--diff ABS` option is gone). A repair made outside the unit's statement and proof (prose next to it, a remark, the text of another unit) closes by location with `--baseline ABS`: the pre-fix copy of the file of the issue's recorded location, accepted only when its normalized hash equals the hash the baseline snapshot recorded; the change from it to the frozen current file must touch the recorded location, read in the baseline's line numbers. An explicit `--baseline` always closes by location, even when the unit's statement or proof also changed. A repair placed next to the defect rather than on it, for example a convention stated before the theorem, declares its site with `--fix-location PATH:LO-HI` (or `PATH:LINE`) together with `--baseline`, which is then the pre-fix copy of PATH; LO-HI is read in that copy's line numbers, PATH must be a frozen source, and the change must touch the declared site. The issue's recorded location is never moved: the closure records it next to the repair site. `closed_by.basis` is `unit`, `location` or `repair_site`; a location or repair-site closure keeps the overlapping hunks, and a repair-site closure also keeps `closed_by.repair_site` and the issue location in `closed_by.location`. |
 | `issue-waive --issue-id I --user-receipt ABS` | the only path for waiving an open S0/S1; needs a user-signed receipt. |
 | `export` | needs a current successful `finalize-audit`: `PROOF_AUDIT.json` is only a `PASS` when `FINAL_MANIFEST.json` exists, is `FINALIZED` at the run's assurance and still matches issues, inputs, results, review calls, candidate report, fact-check and event head (only `export` events may follow it). Export before `finalize-audit` yields `WARN` / `not_finalized`; a submission run refuses. |
 | `recover` | finish or roll back an interrupted commit (journal); prints `recovered`, `pending`, `quarantined` and the chain/artifact errors, and exits 1 while any remain. |
@@ -647,6 +669,8 @@ nowhere else (it is not a logical key).
 | `diff_ledger` | `audit/08_post_repair/diff_ledger.json` |  |  |
 | `new_issues` | `audit/08_post_repair/new_issues.json` |  |  |
 | `convergence_verdict` | `audit/08_post_repair/CONVERGENCE_VERDICT.json` |  |  |
+| `convergence_verdict_md` | `audit/08_post_repair/CONVERGENCE_VERDICT.md` |  |  |
+| `closure_matrix` | `audit/state/convergence/{call_id}.closure_matrix.json` |  |  |
 <!-- END GENERATED:artifact_paths -->
 
 <!-- BEGIN GENERATED:artifact_authority -->
@@ -697,10 +721,10 @@ Unit kinds, graph edge types, snapshot kinds and every other `enums.json` key no
 | `input_check_status` | `VALIDATED`, `NOT_VALIDATED` |
 | `input_check_level` | `EXACT_STATEMENT`, `INDEPENDENT` |
 | `prompt_max_chars` | `6000` |
-| `approved_template_sha256` | `proof_correction.txt` = `sha256:95c508ebd21f9ffd53b58ecde084fe2346eb4f68a3f6365da70898767c625cf4`; `proof_reply.txt` = `sha256:aaf99b8c6b465f126a49f495776e9f02677cc31d4f1d7f871875c5d4d7a2426f`; `proof_review.txt` = `sha256:30f40c879c87fdca15f36f116329be4d793ab407ba72370220452f26684cc0c3` |
+| `approved_template_sha256` | `proof_correction.txt` = `sha256:70d40824276efa43f2ee74a1c55698d090dc98fec30e72b59fffcc07f3ac8342`; `proof_reply.txt` = `sha256:aaf99b8c6b465f126a49f495776e9f02677cc31d4f1d7f871875c5d4d7a2426f`; `proof_review.txt` = `sha256:788492de7576f66feacd69791b09e97511598cd5b9aee5ed33d33636bd404400` |
 | `env_alias_prefixes` | `theorem`, `lemma`, `proposition`, `corollary`, `conjecture`, `definition`, `assumption`, `hypothesis`, `remark`, `thm`, `lem` |
 | `env_alias_prefix_remainder` | `^(?:[A-Za-z]\|\d+\|app\|main\|supp\|bis\|prime)?$` |
-| `event_actions` | `init`, `set_run_options`, `set_main_labels`, `freeze`, `advance`, `invalidate`, `snapshot`, `diff_record`, `rebind_local_check`, `rebind_local_check_proof`, `local_check_rebind_failed`, `repair_integrity`, `record_issue`, `record_issue_state`, `record_input`, `record_input_state`, `record_input_check`, `record_statement_canonical`, `record_edge`, `record_mechanical_finding`, `record_local_check`, `record_theory_route`, `record_theory_probes`, `review_begin`, `review_bind`, `review_complete`, `review_complete_error`, `review_correct_response`, `review_reply`, `review_timeout`, `evidence_record`, `evidence_run`, `evidence_validate`, `issue_close`, `issue_waive`, `report_data`, `report_record`, `factcheck_record`, `finalize_result`, `finalize_result_unfinished`, `finalize_audit`, `export`, `set_assurance` |
+| `event_actions` | `init`, `set_run_options`, `set_main_labels`, `freeze`, `advance`, `invalidate`, `snapshot`, `diff_record`, `convergence_verdict`, `rebind_local_check`, `rebind_local_check_proof`, `local_check_rebind_failed`, `repair_integrity`, `record_issue`, `record_issue_state`, `record_input`, `record_input_state`, `record_input_check`, `record_statement_canonical`, `record_edge`, `record_mechanical_finding`, `record_local_check`, `record_theory_route`, `record_theory_probes`, `review_begin`, `review_bind`, `review_complete`, `review_complete_error`, `review_correct_response`, `review_reply`, `review_timeout`, `evidence_record`, `evidence_run`, `evidence_validate`, `issue_close`, `issue_waive`, `report_data`, `report_record`, `factcheck_record`, `finalize_result`, `finalize_result_unfinished`, `finalize_audit`, `export`, `set_assurance` |
 | `theory_pattern_activation` | `REQUIRED`, `POSSIBLE`, `NOT_APPLICABLE` |
 | `theory_stage_status` | `PASS`, `FAIL`, `CONDITIONAL`, `BLOCKED`, `UNRESOLVED`, `NOT_APPLICABLE` |
 | `theory_precondition_status` | `ESTABLISHED`, `VIOLATED`, `UNSTATED`, `UNRESOLVED`, `NOT_APPLICABLE` |
