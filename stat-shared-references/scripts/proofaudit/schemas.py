@@ -18,6 +18,8 @@ SHA_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 EVIDENCE_REF_RE = re.compile(r"^(review|evidence|quote):((?:RV|E|Q)-\d{4,})$")
 FINDING_REF_RE = re.compile(r"^(RV-\d{4,})#(\d+)$")
 TYPED_ID_RE = re.compile(r"^(?:U|I|IN|E|RV)-\d{4,}$")
+# a fact-check ref may also name the freeze, snapshot or diff ids that REPORT_DATA.json itself carries
+FACTCHECK_REF_RE = re.compile(r"^(?:U|I|IN|E|RV|FRZ|SNAP|D)-\d{4,}$")
 CLAIM_ID_RE = re.compile(r"^CL-[0-9a-f]{12}(?:-\d+)?$")
 
 QUANTIFIERS = ["forall", "exists", "exists_unique", "for_each", "given", "fixed"]
@@ -160,6 +162,7 @@ def validate_statement(st):
         gk.field("review_call_id", (str, type(None)), required=False)
         gk.field("reviewed_statement_sha256", (str, type(None)), required=False)
         gk.field("reviewed_verbatim_sha256", (str, type(None)), required=False)
+        gk.field("context_sha256", (str, type(None)), required=False)
         if gate.get("status") in ("PASSED", "REJECTED") and not isinstance(gate.get("reviewed_verbatim_sha256"), str):
             gk.err("a reviewed gate must record reviewed_verbatim_sha256 (the exact text the reviewer read)")
         k.errs.extend(gk.errs)
@@ -299,7 +302,8 @@ def validate_issue_record(rec):
             k.err("stored severity disagrees with computed severity")
     body = {kk: vv for kk, vv in rec.items() if kk not in ("issue_id", "created_event_seq", "repair_status",
                                                          "history", "mechanical_origin", "generated_by",
-                                                         "fix_event_seq", "closed_by", "waived_by", "axis_b_basis",
+                                                         "fix_event_seq", "fixed_from", "closed_by", "waived_by",
+                                                         "axis_b_basis",
                                                          "impact_basis_sha256")}
     if "impact_basis_sha256" in rec and not (isinstance(rec["impact_basis_sha256"], str)
                                              and SHA_RE.match(rec["impact_basis_sha256"])):

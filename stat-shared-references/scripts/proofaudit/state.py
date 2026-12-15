@@ -18,7 +18,8 @@ TRANSITIONS = {
     "REVIEWED": {"FINALIZED", "CHECKING", "UNFINISHED"},
     "FINALIZED": {"SUPERSEDED"},
     "UNFINISHED": {"CHECKING", "STATEMENT_FROZEN"},
-    "STALE": {"STATEMENT_FROZEN"},
+    # STALE -> GATE_PASSED only through `advance` when the statement and its passed gate are unchanged (core.advance)
+    "STALE": {"STATEMENT_FROZEN", "GATE_PASSED"},
     "SUPERSEDED": set(),
 }
 # any non-superseded state may move to STALE
@@ -28,7 +29,7 @@ for _s in list(TRANSITIONS):
 TRANSITIONS["STALE"] = TRANSITIONS["STALE"] - {"STALE"}
 
 # States a caller may request with `advance`; all others are reached only by the dedicated commands.
-ADVANCE_TARGETS = {"CHECKING", "CHECKED", "UNFINISHED", "STATEMENT_FROZEN", "STALE"}
+ADVANCE_TARGETS = {"CHECKING", "CHECKED", "UNFINISHED", "STATEMENT_FROZEN", "STALE", "GATE_PASSED"}
 
 _ws = set(ENUMS["workflow_state"])
 assert set(TRANSITIONS) == _ws, "state table out of sync with enums.json"

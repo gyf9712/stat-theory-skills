@@ -14,9 +14,13 @@ Return exactly one JSON object with these fields:
       Any other value (for example FAIL or FALSE_STATEMENT) makes the whole response malformed.
   "coverage": {"files_read": [every absolute path listed above], "steps_reviewed": "which steps you read"}
 If your role is report-factcheck also return "claims": one object {"claim_id", "status", "refs"} for every claim
-id in the claim inventory file (status SUPPORTED, UNSUPPORTED or CONTRADICTED; refs are ids found in the data files).
+id in the claim inventory file (status SUPPORTED, UNSUPPORTED or CONTRADICTED; refs are ids found in the data files,
+written as U-, I-, IN-, E-, RV-, FRZ-, SNAP- or D- followed by digits).
 If your role is evidence-review also return "evidence_check": {"evidence_id", "witness_satisfies_hypotheses",
 "failing_step_location", "statement_sha256"}.
 If your role is input-review also return "input_check": {"input_id", "statement_sha256", "source_locator",
 "check_level", "status"} (check_level EXACT_STATEMENT or INDEPENDENT, status VALIDATED or NOT_VALIDATED).
+If your role is convergence also return "convergence_check": {"diff_id", "entries"} where "entries" has one object
+{"issue_id", "verdict", "location"} for every entry of the closure matrix file (verdict CLOSED, NO_DEFECT,
+STILL_OPEN or UNCLEAR; location is the current file and line that decides it).
 Do not include a severity field; severity is computed downstream.

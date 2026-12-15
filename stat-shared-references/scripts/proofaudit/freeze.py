@@ -332,7 +332,7 @@ def freeze(ws, new_revision=False, allow_ambiguous=False, strict_crosscheck=Fals
         old_proof_sem = {n["unit_id"]: n.get("proof_semantic_sha256") for n in (old_graph or {}).get("nodes", [])}
         freeze_id = tx.alloc("FRZ")
         revision = (old_manifest["revision"] + 1) if old_manifest else 1
-        changed_stmt_units, reformatted = [], []
+        changed_stmt_units, reformatted, locator_refresh = [], [], []
         for raw in units_for_graph:
             uid = raw["unit_id"]
             sha = sha256_text(raw["verbatim_latex"])
@@ -346,6 +346,7 @@ def freeze(ws, new_revision=False, allow_ambiguous=False, strict_crosscheck=Fals
                     unchanged.append(uid)
                     rev = old["revision"]
                     st = None
+                    locator_refresh.append(raw)
                 else:
                     rev = old["revision"] + 1
                     oldst = old["statement"] or {}
@@ -401,6 +402,20 @@ def freeze(ws, new_revision=False, allow_ambiguous=False, strict_crosscheck=Fals
                 raise GateError("refusing to overwrite immutable statement revision %s" % rp.name)
             tx.write_json("statement_revision", st, unit_id=uid, revision=st["revision"])
             tx.write_json("statement", st, unit_id=uid)
+        # an unchanged statement keeps its revision, canonical form and gate, but its source locator (path, lines,
+        # offsets, file hash) must follow the new freeze: reviewers are pointed at the current lines. The immutable
+        # revision file keeps the original locator as provenance.
+        relocated = []
+        for raw in locator_refresh:
+            uid = raw["unit_id"]
+            cur = ws.read_json("statement", unit_id=uid)
+            if cur is None:
+                continue
+            src = statement_object(uid, cur["revision"], raw, file_sha[raw["source_path"]])["source"]
+            if cur.get("source") != src:
+                cur["source"] = src
+                tx.write_json("statement", cur, unit_id=uid)
+                relocated.append(uid)
         # dependency ids (syntactic + semantic)
         for raw in units_for_graph:
             uid = raw["unit_id"]
@@ -504,11 +519,13 @@ def freeze(ws, new_revision=False, allow_ambiguous=False, strict_crosscheck=Fals
         impact_changes = recompute_impacts(tx, "freeze %s" % freeze_id)
         ev = tx.commit("freeze", detail={"freeze_id": freeze_id, "revision": revision, "created": created,
                                          "revised": revised, "reformatted": reformatted, "removed": removed,
+                                         "relocated": relocated,
                                          "stale": stale_units, "impact_changes": impact_changes,
                                          "stale_all_reasons": (impact or {}).get("reasons", [])})
     rebound, local_stale = _rebind_local_checks(ws, rebind_items)
     return {"freeze_id": freeze_id, "revision": revision, "units": len(units_for_graph), "created": created,
             "revised": revised, "reformatted": reformatted, "proof_reformatted": proof_reformatted,
+            "relocated": relocated,
             "macros_changed": (impact or {}).get("macros_changed", []),
             "stale_all_reasons": (impact or {}).get("reasons", []), "unchanged": len(unchanged), "removed": removed, "stale": stale_units,
             "cycles": graph["cycles"], "undefined_refs": graph["undefined_refs"],

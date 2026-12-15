@@ -41,6 +41,7 @@ DEFAULT_HELP = {
 MUTATING = {"repair-integrity", "set-assurance", "freeze", "record", "advance", "review-begin", "review-reply", "review-correct-response", "review-bind",
             "review-complete", "review-timeout", "review-fail", "evidence-record", "evidence-validate",
             "evidence-run", "issue-close", "issue-waive", "input-check", "snapshot", "diff-record", "invalidate",
+            "convergence-verdict",
             "report-data", "report-record", "factcheck-begin", "factcheck-record", "finalize-result",
             "finalize-audit", "export"}
 
@@ -124,7 +125,7 @@ def build_parser():
                         "mechanical-finding | local-check | theory-route | theory-probes")
     s.add_argument("--input", required=True, metavar="ABS", help="absolute path of a file under audit/inbox/")
 
-    s = add("advance", "request a legal state transition (CHECKING, CHECKED, UNFINISHED, STATEMENT_FROZEN, STALE)")
+    s = add("advance", "request a legal state transition (CHECKING, CHECKED, UNFINISHED, STATEMENT_FROZEN, STALE; GATE_PASSED only from STALE as a gate carry-over)")
     s.add_argument("--unit-id", required=True)
     s.add_argument("--to", required=True)
 
@@ -143,6 +144,13 @@ def build_parser():
                         "findings stay in force) - start a fresh re-review instead")
     s.add_argument("--evidence-id", metavar="E-ID", help="evidence under review (role evidence-review only)")
     s.add_argument("--input-id", metavar="IN-ID", help="input under review (role input-review only)")
+    s.add_argument("--diff-id", metavar="D-ID",
+                   help="role convergence only: the diff authority object (diff-record) the review checks; frozen "
+                        "sources in --paths set the scope (default: every changed source), and --paths may add "
+                        "pre-repair copies whose hash matches the baseline snapshot")
+    s.add_argument("--context-paths", nargs="*", metavar="ABS",
+                   help="role convergence only: frozen sources the reviewer reads as context (the statements the "
+                        "scope cites); they are not scope, add no closure-matrix entry and do not count as covered")
     s = add("review-reply", "follow-up question to the reviewer about ITS OWN finding, in the parent's thread")
     s.add_argument("--parent-call", required=True, metavar="RV-ID")
     s.add_argument("--finding-id", required=True, metavar="RV-ID#N", help="finding of the parent call, e.g. RV-0003#2")
@@ -183,7 +191,7 @@ def build_parser():
     s.add_argument("--evidence-id", required=True)
     s.add_argument("--review-call", required=True, metavar="RV-ID")
     s = add("issue-close", "repair-close: FIXED_PENDING_REAUDIT -> CLOSED with a blind re-audit receipt and a "
-                           "non-empty statement/proof diff")
+                           "non-empty statement/proof diff, or a change at the issue's recorded location (--baseline)")
     s.add_argument("--issue-id", required=True)
     s.add_argument("--review-call", required=True, metavar="RV-ID",
                    help="fresh self-attested-trace-bound ACCEPT unit-review begun after the fix on the repaired "
@@ -191,6 +199,19 @@ def build_parser():
     s.add_argument("--diff-id", required=True, metavar="D-ID",
                    help="diff authority object created by `diff-record --from SNAP-ID` (the CLI recomputes it "
                         "from the recorded snapshot; a hand-made diff file is not accepted)")
+    s.add_argument("--baseline", metavar="ABS",
+                   help="for a repair outside the unit's statement and proof: the pre-fix copy of the file of the "
+                        "issue's recorded location. It must have the normalized hash the baseline snapshot recorded, "
+                        "and the change from it must touch that location")
+    s.add_argument("--fix-location", metavar="PATH:LO-HI",
+                   help="with --baseline: the declared repair site when the repair sits next to the defect rather "
+                        "than on the recorded location; LO-HI in the line numbers of the pre-fix copy, which is then "
+                        "the copy of PATH. The closure records both the issue location and the repair site")
+    s = add("convergence-verdict", "post-repair P6: derive CONVERGED / NOT CONVERGED from the returned convergence "
+                                   "reviews of a diff and the issue states; writes CONVERGENCE_VERDICT.json/.md")
+    s.add_argument("--diff-id", required=True, metavar="D-ID")
+    s.add_argument("--lock-lint", metavar="ABS", help="JSON output of cache_queue_lint.py --json-out (FAIL must be 0)")
+    s.add_argument("--no-lock-manifest", action="store_true", help="the paper has no cited-results lock manifest")
     s = add("issue-waive", "waive an open issue; the ONLY path for S0/S1; needs a user-signed receipt file")
     s.add_argument("--issue-id", required=True)
     s.add_argument("--user-receipt", required=True, metavar="ABS")
@@ -446,7 +467,11 @@ def run(args):
         return core.advance(ws, args.unit_id, args.to), 0
     if c == "review-begin":
         return reviews.review_begin(ws, args.role, args.unit_id, args.template, args.paths, args.supersedes,
-                                    args.evidence_id, args.input_id), 0
+                                    args.evidence_id, args.input_id, args.diff_id, args.context_paths), 0
+    if c == "convergence-verdict":
+        from . import convergence
+        out = convergence.convergence_verdict(ws, args.diff_id, args.lock_lint, args.no_lock_manifest)
+        return out, 0
     if c == "review-reply":
         return reviews.review_reply(ws, args.parent_call, args.finding_id, args.supersedes), 0
     if c == "review-correct-response":
@@ -462,7 +487,8 @@ def run(args):
     if c == "evidence-validate":
         return findings.evidence_validate(ws, args.evidence_id, args.review_call), 0
     if c == "issue-close":
-        return findings.issue_close(ws, args.issue_id, args.review_call, args.diff_id), 0
+        return findings.issue_close(ws, args.issue_id, args.review_call, args.diff_id, args.baseline,
+                                    args.fix_location), 0
     if c == "input-check":
         return findings.input_check(ws, args.input_id, args.review_call), 0
     if c == "diff-record":
