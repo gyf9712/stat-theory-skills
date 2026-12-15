@@ -1,5 +1,57 @@
 # Changelog
 
+## v1.17.0 — A shorter supplement that keeps every obligation
+
+**Trigger:** an external plan for shrinking a long supplement (cite classical tools, keep their
+adaptation to the paper, verify every proof edit independently). Design converged with Codex in two
+rounds and the implementation in two corrective rounds (threadId
+`01a276d7-e820-7733-8f76-74a6920b7cfd`); a new register disposition, a parsed plan file, merge and
+move metrics, and similarity detectors were considered and dropped.
+
+**`theory_polish_check.py` 1.3.0** (rules 1.3.0, 123 tests). The checker tightens the structure of a
+replacement; whether the mathematics survives stays with the preservation review.
+- **Replacements.**
+  - A main-text unit is never replaced, as it was never cut; registered main results stay protected.
+  - `by: label`: if the old unit was proved, the target must be proved too (a sketch does not
+    count, nor does an empty or inactive proof; a proof at a validated relocation target does;
+    uncertain attribution is REVIEW `proof_coverage_uncertain`).
+  - `by: schema` must name a graduate-core schema in `SCHEMA_WHITELIST` (exact names and aliases;
+    "Bernstein inequality for beta-mixing sequences" is not "Bernstein"); a consumer must invoke it
+    as that tool ("Hoeffding decomposition" does not count), else REVIEW. A test keeps the list in
+    step with `proof-strategy.md`.
+  - `by: schema` and `by: citation` need `package_obligation` `<path>#O<k>`, resolved against the
+    map's directory, in a package with one active Obligation Ledger and a non-empty Proof section,
+    defined once and `CLOSED-LOCAL` (FAIL `replacement_evidence_invalid`). HTML comments and fenced
+    blocks, in packages and in the lock, are not evidence; a proof sketch or obligation list is not
+    a Proof section.
+  - `by: citation` needs `--lock` (FAIL `replacement_lock_unchecked`) and an admissible row with a
+    usable Reference at that exact site (FAIL `replacement_lock_invalid`). The consumer's full proof
+    must cite the bibkey with a recognised citation command (`\nocite`, author-only and unknown
+    macros do not count), else REVIEW; several references, or one reference with several
+    purposes, at one site are REVIEW.
+  - A consumer that is itself gone must be cut, renamed, or replaced along an accepted chain
+    (FAIL `replacement_chain_untraced`); a rejected downstream replacement rejects the chain,
+    independent of map order. Cuts are validated first.
+  - A source with two map actions (cut and replacement, rename and removal, split and removal) is
+    FAIL `map_malformed` under each.
+- **`ref_type_mismatch`** (FAIL, both modes): a result word right before `\ref` names another kind
+  than the target. Only unambiguous cases: one label in its namespace, a one-word printed heading;
+  `\cref`, `\autoref`, `\eqref`, verbatim, the dead branch of `\iffalse`/`\iftrue` and macro
+  definitions (including `\NewDocumentCommand`) are masked; results and proofs inside masked text
+  are not indexed, and the line reported is the source line. A plural word whose
+  first listed target is another kind stays flagged.
+- **`counted_scope_changed`** (REVIEW): a main section entered or left the counted theory region, a
+  section was added or removed, or uncounted main text grew. Repeated titles stay distinct.
+
+**Compatibility.** Existing maps are checked more strictly: a schema or citation replacement now
+needs a package obligation, a citation replacement needs `--lock`, and a conflicting action fails.
+
+**Docs.** `IMPORT` removes only the re-derivation: the check that the paper's setting meets the
+cited hypotheses, and the step to the consequence used, stay (register, `proof-strategy.md`
+pointer). `stat-theory-polish` is a read-only user of the citation lock. The writing side
+(`stat-theory-polish`, `stat-theory-writing.md`, `stat-paper-write`, in stat-writing-skills) adds
+the baseline and consequence trace, the preservation review of proof edits, and final acceptance.
+
 ## v1.16.0 — One theory style for drafting, repair and polish
 
 **Trigger:** the author: the concise, single-main-line principles are not only for polishing;

@@ -10,7 +10,7 @@ dependency changes are REVIEW; style signals are CANDIDATE.
 Bump RULES_VERSION on any change.
 """
 
-RULES_VERSION = "1.2.0"
+RULES_VERSION = "1.3.0"
 
 SUPPLEMENT_MODES = ["linked-appendix", "separate-self-contained"]
 
@@ -54,6 +54,55 @@ REPLACEABLE_KINDS = {"lemma", "proposition", "corollary", "claim", "fact", "prop
 REPLACEMENT_BY = ["label", "citation", "schema"]
 # Lock purposes that may stand in for a removed re-proof.
 REPLACEMENT_LOCK_PURPOSES = {"standard_tool", "load_bearing"}
+# --- Replacement evidence (rules 1.3.0; Codex threadId 01a276d7-e820-7733-8f76-74a6920b7cfd) ---
+# A "schema" replacement names one of the graduate-core citation-exempt schemas of
+# proof-strategy.md ("Graduate-core citation-exempt schemas"); that file owns their scope and
+# applicability limits, this constant only the accepted names. Matching is exact after
+# normalization (case, accents, dashes, apostrophes, spaces): no substring or fuzzy match, so
+# "Bernstein inequality for beta-mixing sequences" is not "Bernstein". "anchor" is the text the
+# proof-strategy.md bullet contains (a test keeps the two in sync).
+SCHEMA_WHITELIST = {
+    "Borel-Cantelli": {"anchor": "Borel-Cantelli",
+                       "aliases": ["Borel-Cantelli", "Borel-Cantelli lemma", "Borel-Cantelli lemmas"]},
+    "Weak law of large numbers": {"anchor": "Weak law of large numbers",
+                                  "aliases": ["weak law of large numbers", "WLLN"]},
+    "Classical CLT": {"anchor": "classical CLT",
+                      "aliases": ["classical CLT", "classical central limit theorem",
+                                  "Lindeberg-Levy CLT", "Lindeberg-Levy central limit theorem"]},
+    "Continuous mapping theorem": {"anchor": "Continuous mapping theorem",
+                                   "aliases": ["continuous mapping theorem", "continuous mapping"]},
+    "Slutsky": {"anchor": "Slutsky",
+                "aliases": ["Slutsky", "Slutsky's theorem", "Slutsky's lemma"]},
+    "Portmanteau": {"anchor": "Portmanteau",
+                    "aliases": ["Portmanteau", "Portmanteau theorem", "Portmanteau lemma"]},
+    "Delta method": {"anchor": "delta method",
+                     "aliases": ["delta method", "finite-dimensional delta method"]},
+    "Glivenko-Cantelli": {"anchor": "Glivenko-Cantelli",
+                          "aliases": ["Glivenko-Cantelli theorem"]},
+    "Hoeffding": {"anchor": "Hoeffding",
+                  "aliases": ["Hoeffding", "Hoeffding's inequality", "Hoeffding inequality"]},
+    "Bernstein": {"anchor": "Bernstein",
+                  "aliases": ["Bernstein", "Bernstein's inequality", "Bernstein inequality"]},
+    "Doob": {"anchor": "Doob's $L^p$ inequality",
+             "aliases": ["Doob's inequality", "Doob's Lp inequality", "Doob's L^p inequality"]},
+}
+# The proof-package obligation behind a schema or citation replacement must keep the local
+# derivation (stat-theory-polish: "the proof package keeps the derivation").
+REPLACEMENT_RETAINED_STATE = "CLOSED-LOCAL"
+# Citation commands that count as citing a lock row's bibkey in a consumer's proof. An explicit
+# list: \nocite cites nothing in the argument, author- or year-only commands do not identify the
+# result, and an unknown macro is left for a person to confirm (REVIEW).
+CITE_COMMANDS = ["cite", "Cite", "citet", "Citet", "citep", "Citep", "citealt", "Citealt", "citealp",
+                 "Citealp", "parencite", "Parencite", "textcite", "Textcite", "autocite", "Autocite",
+                 "footcite", "smartcite", "Smartcite"]
+CITE_CMD_RE = (r"\\(?:" + "|".join(CITE_COMMANDS) + r")\*?(?![A-Za-z])"
+               r"(?:\s*\[[^\]]*\]){0,2}\s*\{([^}]*)\}")
+# A schema name counts as invoked in a consumer only when what follows does not make it a different
+# object ("Hoeffding decomposition" is not Hoeffding's inequality): the name must be followed by
+# punctuation, the end of the text, or one of these words.
+SCHEMA_FOLLOW_WORDS = ["inequality", "inequalities", "bound", "bounds", "theorem", "lemma", "lemmas",
+                       "method", "and", "with", "to", "for", "gives", "yields", "implies", "applied",
+                       "applies", "shows", "we", "the", "it", "on", "in"]
 # A relocation must point at a restatement of the same claim.
 RELOCATION_MIN_SIMILARITY = 0.85
 

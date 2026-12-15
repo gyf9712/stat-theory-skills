@@ -38,7 +38,7 @@ loops do not fix it. It has to be decided at plan time and checked before drafti
 
 | Kind | Disposition | Meaning | Needs |
 |---|---|---|---|
-| known-result | `IMPORT` | The citation replaces the local proof | Lock site with purpose `standard_tool` (a whitelisted tool in canonical form, `proof-strategy.md`) or `load_bearing` (full applicability gate) |
+| known-result | `IMPORT` | The citation replaces the local re-derivation only. Every verification that its hypotheses hold in the paper's setting, and every step from its conclusion to the consequence used, stays at the use point or by reference | Lock site with purpose `standard_tool` (a whitelisted tool in canonical form, `proof-strategy.md`) or `load_bearing` (full applicability gate) |
 | known-result | `REPROVE_ATTRIBUTED` | Keep the local proof and credit the owner at the first use ("a version of X; proof included for completeness"), so the proof still opens with its first move | Lock site with purpose `attribution` |
 | known-result | `NOT_SAME` | On inspection, not the recalled result | Reason |
 | shared-intermediate | `EXTRACT` | Becomes a named lemma that every consumer cites | Location |
@@ -81,7 +81,8 @@ Which results count as main is never inferred from the TeX; list them explicitly
   packages prove the same step. A row found late lists its Sources; the packages need no rewrite.
 - **Deciding.** Prefer the shorter paper.
   - Cite (`IMPORT`) when a checked source exists and its hypotheses fit. A standard tool in its
-    canonical form is always cited, never re-proved.
+    canonical form is always cited, never re-proved. Citing removes the tool's proof, not the
+    check that the paper's setting meets its hypotheses.
   - Re-prove with attribution only when the paper needs a variant the source cannot supply.
   - Extract a step when it saves repetition or isolates the new idea. A one-line shared fact stays
     `INLINE`.

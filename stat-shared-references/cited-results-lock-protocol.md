@@ -49,6 +49,7 @@ The file begins with the standard artifact manifest header per `proof-audit-sche
 | Mock review | `stat-mock-review` Step 3 (positioning audit) | Read-only; verifies that every fatal-or-major concern's cited theorem appears in the lock manifest at `independently_checked` or higher. |
 | Proof repair | `proof-repair` Step 4 (literature search) and Step 5C (per-repair Codex stress-test) | When a repair file cites a new paper or upgrades a citation's purpose, add or update the row. |
 | Proof writing | `proof-writer` applicability blocks | `proof-writer` only **claims** a source status per `CLOSED-CITED` obligation (`claimed_source_status`, crosswalk in `proof-audit-schema.md` section 6); the calling skill (`proof-repair`/`proofcheck`) writes or upgrades the lock row, and only a quote receipt (verbatim span + locator + source hash) upgrades a level. |
+| Theory polish | `stat-theory-polish` (read-only) | Uses only an existing admissible row for the same citation site and purpose (a row for the same paper at another site does not count) when a citation replaces a derivation. Creates and upgrades no row: with no admissible row it keeps the derivation and reports the candidate to the owner skills above. |
 | Re-audit | `/proofcheck --post-repair` Step P3.7 (NEW) | Read-only; verifies the lock manifest is consistent with the cache state and the patched paper's citations. |
 | Final sign-off | author (manual) | Reviews every load-bearing row; promotes to `human_signed` where required by `citation-purpose-protocol.md`'s verification gate; signs the file. |
 

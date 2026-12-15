@@ -56,7 +56,8 @@ Combining Lemma~\ref{lem:dev} with a union bound gives the claim.
 
 
 class Case:
-    def __init__(self, before, after, before_supp=None, after_supp=None, mode=None, pmap=None, register=None):
+    def __init__(self, before, after, before_supp=None, after_supp=None, mode=None, pmap=None, register=None,
+                 files=None, lock=None):
         self._d = tempfile.TemporaryDirectory()
         r = Path(self._d.name)
         (r / "b").mkdir()
@@ -78,10 +79,17 @@ class Case:
             self.reg = r / "PROOF_ARCHITECTURE.md"
             self.reg.write_text(register, encoding="utf-8")
         self.mode = mode
+        for name, text in (files or {}).items():      # proof packages etc., beside the map
+            (r / name).parent.mkdir(parents=True, exist_ok=True)
+            (r / name).write_text(text, encoding="utf-8")
+        self.lock = None
+        if lock is not None:
+            self.lock = r / "cited_results.lock.md"
+            self.lock.write_text(lock, encoding="utf-8")
 
     def run(self):
         try:
-            f, _ = tpc.run_check(self.bm, self.am, self.bs, self.as_, self.mode, self.map, self.reg)
+            f, _ = tpc.run_check(self.bm, self.am, self.bs, self.as_, self.mode, self.map, self.reg, self.lock)
             return f
         finally:
             self._d.cleanup()
@@ -334,31 +342,552 @@ class LengthBudgetTest(unittest.TestCase):
         self.assertIn("hedge_added", ids(Case(before, after).run(), "CANDIDATE"))
 
 
+PKG = """# Proof package
+## Status
+PROVABLE AS STATED
+
+## Obligation Ledger
+{ledger}
+
+## Proof
+Combining the displays gives the claim.
+"""
+PKG_OK = PKG.format(ledger="- O3 [deviation bound] — CLOSED-LOCAL. Closed at: step 2.")
+APP_HEAD = "\n" + r"\appendix" + "\n" + r"\section{Proofs}\label{app:proofs}" + "\n"
+# The lemma sits in the appendix (an auxiliary unit); the theorem in the main text uses it.
+ABASE = PRE + r"All proofs are in the Appendix." + "\n" + THM + APP_HEAD + LEM + END
+LOCK_HEAD = ("| Citation site | Reference | Citation purpose | Verification level at decision |\n"
+             "|---|---|---|---|\n")
+
+
+def schema_map(target="Hoeffding", ob="PROOF_PACKAGE_thm.md#O3", old="lem:dev"):
+    spec = {"by": "schema", "target": target}
+    if ob is not None:
+        spec["package_obligation"] = ob
+    return {"replacements": {old: spec}}
+
+
 class ReplacementTest(unittest.TestCase):
-    AFTER = PRE + THM.replace(r"Combining Lemma~\ref{lem:dev} with a union bound",
-                              r"Hoeffding's inequality and a union bound") + END
+    TOOL = r"Hoeffding's inequality and a union bound"
+    # The appendix held only the replaced lemma, so it goes too: a complete, clean polish.
+    AFTER = PRE + THM.replace(r"Combining Lemma~\ref{lem:dev} with a union bound", TOOL) + END
+    MAIN_AFTER = PRE + THM.replace(r"Combining Lemma~\ref{lem:dev} with a union bound", TOOL) + END
+
+    def run_case(self, after=None, pmap=None, files=None, lock=None, before=None):
+        files = {"PROOF_PACKAGE_thm.md": PKG_OK} if files is None else files
+        return Case(before or ABASE, after or self.AFTER, pmap=pmap or schema_map(), files=files, lock=lock).run()
 
     def test_schema_replacement_accepted(self):
-        pmap = {"replacements": {"lem:dev": {"by": "schema", "target": "Hoeffding",
-                                             "package_obligation": "PROOF_PACKAGE_thm.md#O3"}}}
-        f = Case(BASE, self.AFTER, pmap=pmap).run()
+        self.assertEqual(actionable(self.run_case()), [])
+
+    def test_main_text_lemma_is_not_replaceable(self):
+        f = self.run_case(before=BASE, after=self.MAIN_AFTER)
+        self.assertIn("replacement_invalid", ids(f, "FAIL"))
+        self.assertTrue(any("main-text" in x.message for x in f if x.id == "replacement_invalid"))
+        self.assertIn("result_missing", ids(f, "FAIL"))
+
+    def test_main_result_is_not_replaceable(self):
+        f = self.run_case(after=PRE + APP_HEAD + LEM + END, pmap=schema_map(old="thm:main"))
+        self.assertIn("replacement_invalid", ids(f, "FAIL"))
+
+    def test_stale_reference_is_rejected(self):
+        stale = self.AFTER.replace("and a union bound", r"and a union bound (cf.~Lemma~\ref{lem:dev})")
+        f = self.run_case(after=stale)
+        self.assertTrue(any("reference to the removed" in x.message for x in f if x.id == "replacement_invalid"))
+        self.assertIn("result_missing", ids(f, "FAIL"))
+
+    def test_schema_names_match_exactly(self):
+        for name in ("Hoeffding", "Bernstein", "Bernstein's inequality", "Slutsky's theorem"):
+            self.assertIsNotNone(tpc.schema_canonical(name), name)
+        bern = self.AFTER.replace("Hoeffding's inequality", "Bernstein's inequality")
+        self.assertEqual(core_fails(self.run_case(after=bern, pmap=schema_map("Bernstein"))), [])
+        for bad in ("Bernstein inequality for beta-mixing sequences", "Talagrand", "Hoeffding decomposition",
+                    "Donsker"):
+            self.assertIsNone(tpc.schema_canonical(bad), bad)
+            f = self.run_case(pmap=schema_map(bad))
+            self.assertIn("replacement_invalid", ids(f, "FAIL"), bad)
+            self.assertIn("result_missing", ids(f, "FAIL"), bad)
+
+    def test_unnamed_schema_in_consumer_is_review(self):
+        plain = self.AFTER.replace("Hoeffding's inequality", "a standard bound")
+        f = self.run_case(after=plain)
         self.assertEqual(core_fails(f), [])
+        self.assertIn("replacement_use_unverified", ids(f, "REVIEW"))
+
+    def test_package_evidence_must_resolve_to_one_local_closure(self):
+        bad = {
+            "missing": (schema_map(ob=None), None),
+            "no file": (schema_map(ob="PROOF_PACKAGE_other.md#O3"), None),
+            "malformed": (schema_map(ob="PROOF_PACKAGE_thm.md O3"), None),
+            "absent id": (schema_map(ob="PROOF_PACKAGE_thm.md#O9"), None),
+            "duplicate": (None, PKG.format(ledger="- O3 [a] — CLOSED-LOCAL.\n- O3 [b] — CLOSED-LOCAL.")),
+            "blocked": (None, PKG.format(ledger="- O3 [a] — BLOCKED.")),
+            "ambiguous": (None, PKG.format(ledger="- O3 [a] — CLOSED-LOCAL / BLOCKED.")),
+            "cited only": (None, PKG.format(ledger="- O3 [a] — CLOSED-CITED.")),
+            "commented out": (None, PKG.format(ledger="<!--\n- O3 [a] — CLOSED-LOCAL.\n-->")),
+            "two ledgers": (None, PKG.format(ledger="- O3 [a] — BLOCKED.") + "\n## Obligation Ledger\n"
+                            "- O3 [a] — CLOSED-LOCAL.\n"),
+            "no proof": (None, PKG_OK.replace("## Proof\nCombining the displays gives the claim.\n", "")),
+            "indented fence": (None, PKG.format(ledger="  ```\n  - O3 [a] — CLOSED-LOCAL.\n  ```")),
+            "proof sketch": (None, PKG_OK.replace("## Proof\n", "## Proof sketch\n")),
+            "proof obligations": (None, PKG_OK.replace("## Proof\n", "## Proof obligations\n")),
+        }
+        for why, (pmap, pkg) in bad.items():
+            f = self.run_case(pmap=pmap, files={"PROOF_PACKAGE_thm.md": pkg or PKG_OK})
+            self.assertIn("replacement_evidence_invalid", ids(f, "FAIL"), why)
+            self.assertIn("result_missing", ids(f, "FAIL"), why)
+        nested = self.run_case(pmap=schema_map(ob="pkgs/PROOF_PACKAGE_thm.md#O3"),
+                               files={"pkgs/PROOF_PACKAGE_thm.md": PKG_OK})
+        self.assertEqual(core_fails(nested), [])
+
+    CITED = PRE + THM.replace(r"Combining Lemma~\ref{lem:dev} with a union bound",
+                              r"Theorem~2 of \citet{hoeffding1963} and a union bound") + END
+    OK_LOCK = LOCK_HEAD + "| thm1:hoeffding | paper:hoeffding1963#thm2 | load_bearing | independently_checked |\n"
+
+    def cite_case(self, lock, after=None):
+        pmap = {"replacements": {"lem:dev": {"by": "citation", "target": "thm1:hoeffding",
+                                             "package_obligation": "PROOF_PACKAGE_thm.md#O3"}}}
+        return self.run_case(after=after or self.CITED, pmap=pmap, lock=lock)
+
+    def test_citation_needs_a_lock(self):
+        f = self.cite_case(None)
+        self.assertIn("replacement_lock_unchecked", ids(f, "FAIL"))
+        self.assertIn("result_missing", ids(f, "FAIL"))
+
+    def test_citation_lock_rows(self):
+        ok = self.OK_LOCK
+        self.assertEqual(actionable(self.cite_case(ok)), [])
+        history = (LOCK_HEAD + "| thm1:hoeffding | paper:hoeffding1963#thm2 | attribution | source_checked |\n"
+                   + ok.split("\n", 2)[2])
+        self.assertEqual(core_fails(self.cite_case(history)), [])
+        for why, lock in {
+            "site absent": LOCK_HEAD + "| thm9:other | paper:hoeffding1963#thm2 | load_bearing | x |\n",
+            "same paper, other site": LOCK_HEAD + "| supp:hoeff | paper:hoeffding1963#thm2 | load_bearing | x |\n",
+            "inadmissible purpose": LOCK_HEAD + "| thm1:hoeffding | paper:hoeffding1963#thm2 | attribution | x |\n",
+        }.items():
+            f = self.cite_case(lock)
+            self.assertIn("replacement_lock_invalid", ids(f, "FAIL"), why)
+        uncited = self.CITED.replace(r"\citet{hoeffding1963}", "Hoeffding (1963)")
+        f = self.cite_case(ok, after=uncited)
+        self.assertEqual(core_fails(f), [])
+        self.assertIn("replacement_use_unverified", ids(f, "REVIEW"))
+        macro = self.CITED.replace(r"\citet{hoeffding1963}", r"\mycite{hoeffding1963}")
+        self.assertIn("replacement_use_unverified", ids(self.cite_case(ok, after=macro), "REVIEW"))
+        for extra in ("| thm1:hoeffding | paper:bennett1962#thm1 | standard_tool | source_checked |\n",
+                      "| thm1:hoeffding | paper:hoeffding1963#thm9 | standard_tool | source_checked |\n"):
+            f = self.cite_case(ok + extra)
+            self.assertEqual(core_fails(f), [])
+            self.assertTrue(any("several references" in x.message for x in f if x.id == "replacement_use_unverified"))
+
+    def test_lock_row_needs_a_usable_reference(self):
+        blank = LOCK_HEAD + "| thm1:hoeffding | | load_bearing | independently_checked |\n"
+        nocol = ("| Citation site | Citation purpose | Verification level at decision |\n|---|---|---|\n"
+                 "| thm1:hoeffding | load_bearing | independently_checked |\n")
+        for lock in (blank, nocol):
+            uncited = self.CITED.replace(r"\citet{hoeffding1963}", "the classical bound")
+            self.assertIn("replacement_lock_invalid", ids(self.cite_case(lock, after=uncited), "FAIL"))
+
+    def test_only_real_citations_in_the_full_proof_count(self):
+        for cmd in (r"\nocite{hoeffding1963}", r"\citejunk{hoeffding1963}", r"\verb|\cite{hoeffding1963}|",
+                    r"\citeauthor{hoeffding1963}"):
+            f = self.cite_case(self.OK_LOCK, after=self.CITED.replace(r"\citet{hoeffding1963}", cmd))
+            self.assertEqual(core_fails(f), [], cmd)
+            self.assertIn("replacement_use_unverified", ids(f, "REVIEW"), cmd)
+        sketch = self.CITED.replace(r"Theorem~2 of \citet{hoeffding1963}", "the classical bound").replace(
+            r"\begin{proof}[Proof of Theorem~\ref{thm:main}]",
+            r"\begin{proof}[Proof sketch of Theorem~\ref{thm:main}]By \citet{hoeffding1963}.\end{proof}" "\n"
+            r"\begin{proof}[Proof of Theorem~\ref{thm:main}]")
+        self.assertIn("replacement_use_unverified", ids(self.cite_case(self.OK_LOCK, after=sketch), "REVIEW"))
+
+    def test_schema_name_must_be_the_tool(self):
+        for other in ("the Hoeffding decomposition", "Hoeffding's decomposition", "Hoeffding~decomposition"):
+            dec = self.AFTER.replace("Hoeffding's inequality", other)
+            self.assertIn("replacement_use_unverified", ids(self.run_case(after=dec), "REVIEW"), other)
+
+    def test_lock_and_citation_must_be_active(self):
+        for wrap in ("<!--\n{}-->\n", "```\n{}```\n", "   ~~~md\n{}   ~~~\n"):
+            f = self.cite_case(wrap.format(self.OK_LOCK))
+            self.assertIn("replacement_lock_invalid", ids(f, "FAIL"), wrap)
+        dead = self.CITED.replace(r"Theorem~2 of \citet{hoeffding1963}",
+                                  r"\iftrue the classical bound\else \citet{hoeffding1963}\fi")
+        self.assertIn("replacement_use_unverified", ids(self.cite_case(self.OK_LOCK, after=dead), "REVIEW"))
+        live = self.CITED.replace(r"Theorem~2 of \citet{hoeffding1963}",
+                                  r"\iffalse the classical bound\else \citet{hoeffding1963}\fi")
+        self.assertEqual(actionable(self.cite_case(self.OK_LOCK, after=live)), [])
+
+    def test_one_reference_with_two_purposes(self):
+        two = self.OK_LOCK + "| thm1:hoeffding | paper:hoeffding1963#thm2 | standard_tool | source_checked |\n"
+        f = self.cite_case(two)
+        self.assertEqual(core_fails(f), [])
+        self.assertTrue(any("more than one purpose" in x.message for x in f if x.id == "replacement_use_unverified"))
+
+    LEM_A = r"""
+\begin{lemma}\label{lem:a}For every $t>0$, $a_t \le 1$.\end{lemma}
+\begin{proof}[Proof of Lemma~\ref{lem:a}]Direct.\end{proof}
+"""
+    LEM_B = r"""
+\begin{lemma}\label{lem:b}For every $t>0$, $b_t \le 2$.\end{lemma}
+\begin{proof}[Proof of Lemma~\ref{lem:b}]By Lemma~\ref{lem:a}, $b_t \le a_t + 1$.\end{proof}
+"""
+    CHAIN = PRE + r"All proofs are in the Appendix." + "\n" + THM.replace(
+        r"Combining Lemma~\ref{lem:dev}", r"Combining Lemma~\ref{lem:b}") + APP_HEAD + LEM_A + LEM_B + END
+
+    def test_replacement_chain_must_be_traced(self):
+        lem_n = r"""
+\begin{lemma}\label{lem:n}For every $t>0$, $b_t \le 2$.\end{lemma}
+\begin{proof}[Proof of Lemma~\ref{lem:n}]By Hoeffding's inequality, $b_t \le 2$.\end{proof}
+"""
+        after = PRE + r"All proofs are in the Appendix." + "\n" + THM.replace(
+            r"Combining Lemma~\ref{lem:dev}", r"Combining Lemma~\ref{lem:n}") + APP_HEAD + lem_n + END
+        pmap = {"replacements": {"lem:b": {"by": "label", "target": "lem:n"},
+                                 "lem:a": {"by": "schema", "target": "Hoeffding",
+                                           "package_obligation": "PROOF_PACKAGE_thm.md#O3"}}}
+        f = self.run_case(before=self.CHAIN, after=after, pmap=pmap)
+        self.assertIn("replacement_chain_untraced", ids(f, "FAIL"))
+        lem_c = r"""
+\begin{lemma}\label{lem:c}For every $t>0$, $a_t \le 1$.\end{lemma}
+\begin{proof}[Proof of Lemma~\ref{lem:c}]Direct.\end{proof}
+"""
+        traced = after.replace(lem_n, lem_c + lem_n.replace("By Hoeffding's inequality", r"By Lemma~\ref{lem:c}"))
+        pmap = {"replacements": {"lem:b": {"by": "label", "target": "lem:n"},
+                                 "lem:a": {"by": "label", "target": "lem:c"}}}
+        f = self.run_case(before=self.CHAIN, after=traced, pmap=pmap)
+        self.assertEqual(core_fails(f), [])
+
+
+class ReplacementProofTest(unittest.TestCase):
+    """A replacement must not discard a proof, and conflicting or rejected actions cannot vouch."""
+    NEW = r"""
+\begin{lemma}\label{lem:new}
+Under Assumption~\ref{ass:tail}, for every $t>0$,
+\[ P(|\bar X - \mu| > t) \le 2e^{-nt^2/2}. \]
+\end{lemma}
+"""
+    NEW_PROOF = "\\begin{proof}[Proof of Lemma~\\ref{lem:new}]By the Chernoff bound.\\end{proof}\n"
+
+    def after(self, unit):
+        return PRE + r"All proofs are in the Appendix." + "\n" + THM.replace("lem:dev", "lem:new") + APP_HEAD + unit + END
+
+    def run_map(self, pmap, after=None, before=ABASE):
+        return Case(before, after or self.after(self.NEW), pmap=pmap,
+                    files={"PROOF_PACKAGE_thm.md": PKG_OK}).run()
+
+    def test_label_replacement_keeps_the_proof(self):
+        pmap = {"replacements": {"lem:dev": {"by": "label", "target": "lem:new"}}}
+        f = self.run_map(pmap)
+        self.assertTrue(any("has no proof" in x.message for x in f if x.id == "replacement_invalid"))
+        self.assertIn("result_missing", ids(f, "FAIL"))
+        self.assertEqual(core_fails(self.run_map(pmap, after=self.after(self.NEW + self.NEW_PROOF))), [])
+
+    def test_inactive_or_empty_proof_does_not_count(self):
+        pmap = {"replacements": {"lem:dev": {"by": "label", "target": "lem:new"}}}
+        for proof in ("\\iffalse\n" + self.NEW_PROOF + "\\fi\n",
+                      "\\begin{comment}\n" + self.NEW_PROOF + "\\end{comment}\n",
+                      "\\begin{proof}[Proof of Lemma~\\ref{lem:new}]\n\\end{proof}\n",
+                      "\\begin{proof}[Proof of Lemma~\\ref{lem:new}]\\iffalse argument\\fi\\end{proof}\n",
+                      "\\begin{proof}[Proof of Lemma~\\ref{lem:new}]\\iftrue \\else argument\\fi\\end{proof}\n",
+                      "\\begin{proof}[Proof of Lemma~\\ref{lem:new}]\\begin{comment}argument\\end{comment}"
+                      "\\end{proof}\n"):
+            f = self.run_map(pmap, after=self.after(self.NEW + proof))
+            self.assertTrue(any("has no proof" in x.message for x in f if x.id == "replacement_invalid"), proof)
+
+    def test_proof_held_at_a_relocation_target_counts(self):
+        main_j = r"\begin{lemma}\label{lem:j}Under Assumption~\ref{ass:tail}, $P(|\bar X-\mu|>t)\le 2e^{-nt^2/2}$." \
+            r"\end{lemma}" + "\n"
+        rest = r"\begin{lemma}\label{lem:jS}Under Assumption~\ref{ass:tail}, $P(|\bar X-\mu|>t)\le 2e^{-nt^2/2}$." \
+            r"\end{lemma}" + "\n"
+        full = r"\begin{proof}[Proof of Lemma~\ref{lem:jS}]By the Chernoff bound.\end{proof}" + "\n"
+        sketch = r"\begin{proof}[Proof sketch of Lemma~\ref{lem:jS}]By the Chernoff bound.\end{proof}" + "\n"
+        pmap = {"replacements": {"lem:dev": {"by": "label", "target": "lem:j"}}, "relocations": {"lem:j": "lem:jS"}}
+
+        def after(held):
+            return PRE + main_j + THM.replace("lem:dev", "lem:j") + APP_HEAD + rest + held + END
+        ok = self.run_map(pmap, after=after(full))
+        self.assertNotIn("replacement_invalid", ids(ok, "FAIL"))
+        self.assertNotIn("result_missing", ids(ok, "FAIL"))
+        self.assertNotIn("map_malformed", ids(ok, "FAIL"))
+        bad = self.run_map(pmap, after=after(sketch))
+        self.assertTrue(any("has no proof" in x.message for x in bad if x.id == "replacement_invalid"))
+
+    def test_inactive_use_is_no_use(self):
+        pmap = {"replacements": {"lem:dev": {"by": "label", "target": "lem:new"}}}
+        after = self.after(self.NEW + self.NEW_PROOF).replace(
+            r"Combining Lemma~\ref{lem:new} with", r"\iffalse Lemma~\ref{lem:new}\fi Combining a bound with")
+        f = self.run_map(pmap, after=after)
+        self.assertTrue(any("does not use" in x.message for x in f if x.id == "replacement_invalid"))
+        # an active sketch citing the successor does not revive the inactive reference in the full proof
+        both = after.replace(r"\begin{proof}[Proof of Theorem~\ref{thm:main}]",
+                             r"\begin{proof}[Proof sketch of Theorem~\ref{thm:main}]By Lemma~\ref{lem:new}.\end{proof}"
+                             "\n" r"\begin{proof}[Proof of Theorem~\ref{thm:main}]")
+        self.assertNotEqual(both, after)
+        f = self.run_map(pmap, after=both)
+        self.assertTrue(any("does not use" in x.message for x in f if x.id == "replacement_invalid"))
+
+    def test_statement_reference_is_no_proof_dependency(self):
+        after = self.after(self.NEW + self.NEW_PROOF).replace(
+            r"Combining Lemma~\ref{lem:new} with", r"\iffalse Lemma~\ref{lem:new}\fi Combining a bound with").replace(
+            r"\end{theorem}", r"See also Lemma~\ref{lem:new}.\end{theorem}", 1)
+        d = tempfile.TemporaryDirectory()
+        try:
+            path = Path(d.name) / "main.tex"
+            path.write_text(after, encoding="utf-8")
+            u = tpc.index_side(path, None, "none").units["thm:main"]
+        finally:
+            d.cleanup()
+        self.assertIn("lem:new", u.refs)
+        self.assertNotIn("lem:new", u.depends_on)
+        self.assertNotIn("lem:new", " ".join(u.full_proofs).replace("\u00b7", ""))
+
+    def test_relocated_consumer_uses_the_replacement(self):
+        pmap = {"replacements": {"lem:dev": {"by": "label", "target": "lem:new"}}, "relocations": {"thm:main": "thm:s"}}
+        stmt = r"""
+\begin{theorem}\label{thm:main}
+Under Assumption~\ref{ass:tail}, with probability at least $1-\delta$,
+\[ \|\hat\theta - \theta\| \le C\sqrt{\log(1/\delta)/n}. \]
+\end{theorem}
+"""
+        held = stmt.replace("thm:main", "thm:s").replace(r"\begin{theorem}", r"\begin{theorem}", 1) + \
+            r"\begin{proof}[Proof of Theorem~\ref{thm:s}]Combining Lemma~\ref{lem:new} with a union bound gives " \
+            r"the claim.\end{proof}" + "\n"
+        after = PRE + stmt + APP_HEAD + self.NEW + self.NEW_PROOF + held + END
+        f = self.run_map(pmap, after=after)
+        self.assertNotIn("replacement_invalid", ids(f, "FAIL"))
         self.assertNotIn("result_missing", ids(f, "FAIL"))
 
-    def test_stale_reference_and_main_result_rejected(self):
-        stale = self.AFTER.replace("and a union bound", r"and a union bound (cf.~Lemma~\ref{lem:dev})")
-        pmap = {"replacements": {"lem:dev": {"by": "schema", "target": "Hoeffding", "package_obligation": "x#O1"}}}
-        f = Case(BASE, stale, pmap=pmap).run()
+    def test_a_replacement_cannot_hide_a_rename(self):
+        pmap = {"replacements": {"lem:dev": {"by": "label", "target": "lem:new"}}, "renames": {"lem:dev": "lem:new"}}
+        f = self.run_map(pmap, after=self.after(self.NEW + self.NEW_PROOF))
+        self.assertIn("map_malformed", ids(f, "FAIL"))
         self.assertIn("replacement_invalid", ids(f, "FAIL"))
-        self.assertIn("result_missing", ids(f, "FAIL"))
-        pmap = {"replacements": {"thm:main": {"by": "schema", "target": "x", "package_obligation": "x#O1"}}}
-        self.assertIn("replacement_invalid", ids(Case(BASE, PRE + LEM + END, pmap=pmap).run(), "FAIL"))
 
-    def test_citation_needs_lock_and_evidence(self):
-        pmap = {"replacements": {"lem:dev": {"by": "citation", "target": "Hoeffding"}}}
-        f = Case(BASE, self.AFTER, pmap=pmap).run()
-        for r in ("replacement_lock_unchecked", "replacement_evidence_missing"):
-            self.assertIn(r, ids(f, "REVIEW"))
+    def test_cut_and_replacement_conflict(self):
+        unused = ABASE.replace(END, r"\begin{lemma}\label{lem:side}A side fact, $e \le f$.\end{lemma}"
+                               r"\begin{proof}[Proof of Lemma~\ref{lem:side}]Direct.\end{proof}" + END)
+        pmap = {"cuts": {"lem:side": "unused"}, "replacements": {"lem:side": {
+            "by": "schema", "target": "Hoeffding", "package_obligation": "PROOF_PACKAGE_thm.md#O3"}}}
+        f = self.run_map(pmap, before=unused, after=ABASE)
+        self.assertIn("map_malformed", ids(f, "FAIL"))
+        self.assertIn("result_missing", ids(f, "FAIL"))
+
+    def test_merge_into_an_unproved_result_fails(self):
+        chain = ReplacementTest.CHAIN
+        merged = PRE + r"All proofs are in the Appendix." + "\n" + THM.replace("lem:dev", "lem:m") + APP_HEAD + \
+            r"\begin{lemma}\label{lem:m}For every $t>0$, $b_t \le 2$.\end{lemma}" + END
+        pmap = {"replacements": {"lem:a": {"by": "label", "target": "lem:m"},
+                                 "lem:b": {"by": "label", "target": "lem:m"}}}
+        f = self.run_map(pmap, before=chain, after=merged)
+        bad = {x.evidence["result"] for x in f if x.id == "replacement_invalid" and "has no proof" in x.message}
+        self.assertEqual(bad, {"lem:a", "lem:b"})
+
+    def test_rejected_downstream_replacement_rejects_its_chain(self):
+        lem_c = r"""
+\begin{lemma}\label{lem:c}For every $t>0$, $a_t \le 1$.\end{lemma}
+\begin{proof}[Proof of Lemma~\ref{lem:c}]Direct.\end{proof}
+"""
+        lem_n = r"\begin{lemma}\label{lem:n}By Lemma~\ref{lem:c}, $b_t \le 2$.\end{lemma}" + "\n"   # no proof
+        after = PRE + r"All proofs are in the Appendix." + "\n" + THM.replace("lem:dev", "lem:n") + APP_HEAD + \
+            lem_c + lem_n + END
+        for order in ((("lem:a", "lem:c"), ("lem:b", "lem:n")), (("lem:b", "lem:n"), ("lem:a", "lem:c"))):
+            pmap = {"replacements": {o: {"by": "label", "target": t} for o, t in order}}
+            f = self.run_map(pmap, before=ReplacementTest.CHAIN, after=after)
+            chained = {x.evidence["result"] for x in f if x.id == "replacement_chain_untraced"}
+            self.assertEqual(chained, {"lem:a"}, order)
+            self.assertTrue(any(x.evidence.get("result") == "lem:b" and "has no proof" in x.message
+                                for x in f if x.id == "replacement_invalid"))
+
+
+class SchemaWhitelistSyncTest(unittest.TestCase):
+    """rules.SCHEMA_WHITELIST must match proof-strategy.md's closed list, bullet for bullet."""
+
+    def test_every_bullet_and_name_agree(self):
+        import theory_polish_check_rules as rules
+        text = (HERE.parent.parent / "proof-strategy.md").read_text(encoding="utf-8")
+        sec = text.split("### Graduate-core citation-exempt schemas", 1)[1].split("Everything outside this list", 1)
+        bullets = [ln for ln in sec[0].splitlines() if ln.startswith("- ")]
+        excluded = [ln for ln in sec[1].split("\n\n", 2)[1].splitlines() if ln.startswith("- ")]
+        self.assertEqual((len(bullets), len(excluded)), (9, 10))
+        self.assertEqual(set(rules.SCHEMA_WHITELIST), {
+            "Borel-Cantelli", "Weak law of large numbers", "Classical CLT", "Continuous mapping theorem",
+            "Slutsky", "Portmanteau", "Delta method", "Glivenko-Cantelli", "Hoeffding", "Bernstein", "Doob"})
+        owner = {}
+        for canon, spec in rules.SCHEMA_WHITELIST.items():
+            for a in spec["aliases"] + [canon]:
+                self.assertIn(owner.setdefault(tpc._schema_norm(a), canon), (canon,), a)
+        for name in ("Skorohod representation", "Talagrand", "Donsker", "chaining", "Fano", "Le Cam", "Assouad",
+                     "Bernstein-von Mises", "Lindeberg-Feller CLT", "triangular array CLT", "CLT",
+                     "functional delta method", "Glivenko-Cantelli class", "bracketing"):
+            self.assertIsNone(tpc.schema_canonical(name), name)
+        anchors = [v["anchor"] for v in rules.SCHEMA_WHITELIST.values()]
+        for a in anchors:
+            self.assertTrue(any(a in b for b in bullets), a)
+        for b in bullets:
+            self.assertTrue(any(a in b for a in anchors), b)
+        for b in excluded:
+            self.assertIsNone(tpc.schema_canonical(b[2:].strip()), b)
+
+
+class RefKindTest(unittest.TestCase):
+    def fails(self, text, draft=False, supp=None, mode=None):
+        d = tempfile.TemporaryDirectory()
+        try:
+            r = Path(d.name)
+            (r / "main.tex").write_text(text, encoding="utf-8")
+            sp = None
+            if supp is not None:
+                sp = r / "supp.tex"
+                sp.write_text(supp, encoding="utf-8")
+            if draft:
+                f, _ = tpc.run_check(None, r / "main.tex", None, sp, mode)
+            else:
+                (r / "b.tex").write_text(text, encoding="utf-8")
+                f, _ = tpc.run_check(r / "b.tex", r / "main.tex", None, None, mode)
+            return [x for x in f if x.id == "ref_type_mismatch"]
+        finally:
+            d.cleanup()
+
+    def with_text(self, sentence):
+        return BASE.replace(r"\begin{lemma}\label{lem:dev}", sentence + "\n" + r"\begin{lemma}\label{lem:dev}")
+
+    def test_wrong_kind_fails_in_both_modes(self):
+        for draft in (False, True):
+            self.assertEqual(len(self.fails(self.with_text(r"See Theorem~\ref{lem:dev}."), draft)), 1)
+        self.assertEqual(len(self.fails(self.with_text(r"See Lemmas~\ref{thm:main}."))), 1)
+        self.assertEqual(len(self.fails(self.with_text(r"See Theorem~\ref*{lem:dev}."))), 1)
+        self.assertEqual(self.fails(BASE), [])
+
+    def test_right_kind_and_skipped_forms(self):
+        for ok in (r"See Lemmas~\ref{lem:dev}.", r"Theorem 1 and Lemma~\ref{lem:dev}.",
+                   r"See Theorem~\cref{lem:dev}.", r"See Theorem~\autoref{lem:dev}.",
+                   r"See Theorem~\eqref{lem:dev}.", r"See \verb|Theorem~\ref{lem:dev}|.",
+                   r"Theorems~\ref{thm:main} and~\ref{lem:dev}.", r"Theorem \verb|x| \ref{lem:dev}."):
+            self.assertEqual(self.fails(self.with_text(ok)), [], ok)
+
+    def test_inactive_text_is_not_read(self):
+        for inactive in (r"\newcommand{\badref}{Theorem~\ref{lem:dev}}",
+                         r"\NewDocumentCommand{\badref}{}{Theorem~\ref{lem:dev}}",
+                         r"\def\badref{Theorem~\ref{lem:dev}}",
+                         "\\iffalse\nTheorem~\\ref{lem:dev}\n\\fi"):
+            self.assertEqual(self.fails(self.with_text(inactive)), [], inactive)
+        self.assertEqual(len(self.fails(self.with_text(r"\newcommand{\x}{y} See Theorem~\ref{lem:dev}."))), 1)
+        # a \label inside verbatim does not make the target ambiguous
+        hidden = self.with_text(r"See Theorem~\ref{lem:dev}. \verb|\label{lem:dev}|")
+        self.assertEqual(len(self.fails(hidden)), 1)
+        # a theorem declaration inside a comment environment does not change the printed kind
+        decl = BASE.replace(r"\begin{document}", r"\begin{document}\begin{comment}\newtheorem{lemma}{Theorem}"
+                            r"\end{comment}")
+        self.assertEqual(self.fails(decl), [])
+        # A heading declared only inside inactive text is no printed heading: no hard FAIL from it.
+        only = BASE.replace(r"\newtheorem{lemma}{Lemma}", "").replace(
+            r"\begin{document}", r"\begin{document}\begin{comment}\newtheorem{lemma}{Theorem}\end{comment}")
+        self.assertEqual(self.fails(only), [])
+
+    def test_inactive_units_and_live_branches(self):
+        twin = BASE.replace(END, r"\begin{comment}\begin{theorem}\label{lem:dev}X\end{theorem}\end{comment}" + END)
+        self.assertEqual(self.fails(twin, draft=True), [])
+        self.assertEqual(self.fails(twin), [])
+        self.assertEqual(len(self.fails(self.with_text("\\iffalse Unused \\else Theorem~\\ref{lem:dev}\\fi"))), 1)
+        self.assertEqual(self.fails(self.with_text("\\iftrue Lemma~\\ref{lem:dev}\\else Theorem~\\ref{lem:dev}\\fi")), [])
+        self.assertEqual(self.fails(self.with_text("\\iftrue \\iffalse Theorem~\\ref{lem:dev}\\fi \\fi"), draft=True), [])
+        self.assertEqual(len(self.fails(self.with_text("\\iftrue \\iftrue Theorem~\\ref{lem:dev}\\fi \\fi"))), 1)
+        self.assertEqual(len(self.fails(self.with_text("\\newcommand{\\hi}{ok}\n{Theorem~\\ref{lem:dev}}"))), 1)
+        self.assertEqual(len(self.fails(self.with_text("\\NewDocumentCommand{\\hi}{m}{#1}\n{Theorem~\\ref{lem:dev}}"))), 1)
+
+    def test_reported_line_is_the_source_line(self):
+        f = self.fails(self.with_text(r"See Theorem~\ref{lem:dev}."))
+        line = self.with_text(r"See Theorem~\ref{lem:dev}.").split("\n").index(r"See Theorem~\ref{lem:dev}.") + 1
+        self.assertEqual(f[0].evidence["line"], line)
+
+    def test_ambiguous_targets_are_skipped(self):
+        dup = self.with_text(r"See Theorem~\ref{lem:dev}.").replace(
+            END, r"\begin{remark}\label{lem:dev}A note.\end{remark}" + END)
+        self.assertEqual(self.fails(dup), [])
+        custom = (PRE.replace(r"\newtheorem{lemma}{Lemma}", r"\newtheorem{keylem}{Key Lemma}")
+                  + LEM.replace("{lemma}", "{keylem}") + THM + END)
+        self.assertEqual(self.fails(custom.replace("Combining Lemma", "Combining Theorem")), [])
+
+    def test_separate_documents_have_separate_namespaces(self):
+        supp = PRE + r"\begin{theorem}\label{lem:dev}A restated result, $x \le y$.\end{theorem}" + END
+        text = self.with_text(r"See Lemma~\ref{lem:dev}.")
+        self.assertEqual(self.fails(text, draft=True, supp=supp, mode="separate-self-contained"), [])
+        bad = supp.replace(END, r"By Lemma~\ref{lem:dev}." + END)
+        f = self.fails(text, draft=True, supp=bad, mode="separate-self-contained")
+        self.assertEqual([x.evidence["role"] for x in f], ["supplement"])
+
+
+class SeparateIndexingTest(unittest.TestCase):
+    """Why stat-theory-polish runs proof_index.py per document for a separate supplement: a label
+    reused in the other document can hide a cycle. Indexed alone, the main document shows it."""
+
+    def test_cycle_found_when_the_main_document_is_indexed_alone(self):
+        import proof_index as pi
+        cyc = PRE + r"""
+\begin{lemma}\label{lem:x}$a \le b$.\end{lemma}
+\begin{proof}[Proof of Lemma~\ref{lem:x}]By Lemma~\ref{lem:y}.\end{proof}
+\begin{lemma}\label{lem:y}$b \le c$.\end{lemma}
+\begin{proof}[Proof of Lemma~\ref{lem:y}]By Lemma~\ref{lem:x}.\end{proof}
+""" + END
+        d = tempfile.TemporaryDirectory()
+        try:
+            r = Path(d.name)
+            (r / "main.tex").write_text(cyc, encoding="utf-8")
+            out = r / "idx.json"
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                pi.main(["--main", str(r / "main.tex"), "--json-out", str(out)])
+            found = [f["id"] for f in json.loads(out.read_text(encoding="utf-8"))["findings"]]
+            self.assertIn("dependency_cycle", found)
+        finally:
+            d.cleanup()
+
+
+class CountedScopeTest(unittest.TestCase):
+    SETUP = "\n" + r"\section{Setup}\label{s:setup}" + "\nWe observe $n$ draws.\n"
+    RES = "\n" + r"\section{Results}\label{s:res}" + "\n"
+
+    def review(self, before, after):
+        return [x for x in Case(before, after).run() if x.id == "counted_scope_changed"]
+
+    def test_section_leaving_the_counted_region(self):
+        before = PRE + self.SETUP + LEM + self.RES + THM + END
+        after = PRE + self.SETUP + self.RES + LEM + THM + END
+        f = self.review(before, after)
+        self.assertEqual(len(f), 1)
+        self.assertIn("s:setup", f[0].evidence["sections"])
+
+    def test_prose_moved_into_an_uncounted_section(self):
+        extra = " The deviation bound below is the key input to the rate, and we use it twice." * 3
+        before = PRE + self.SETUP + self.RES + LEM.replace("which gives the claim.", "which gives the claim." + extra) \
+            + THM + END
+        after = PRE + self.SETUP.replace("draws.", "draws." + extra) + self.RES + LEM + THM + END
+        f = self.review(before, after)
+        self.assertEqual(len(f), 1)
+        self.assertEqual(f[0].evidence["sections"], [])
+
+    def test_repeated_titles_stay_distinct(self):
+        a = "\n" + r"\section{A}" + "\n"
+        before = PRE + a + LEM + a + THM + END
+        after = PRE + a + "Extra prose. " * 40 + a + LEM + THM + END
+        f = self.review(before, after)
+        self.assertEqual(len(f), 1)
+        self.assertIn("title:a#1", f[0].evidence["sections"])
+
+    def test_membership_change_without_uncounted_growth(self):
+        intro = "\n" + r"\section{Introduction}\label{s:intro}" + "\n" + "Context and motivation here. " * 6
+        before = PRE + intro + self.SETUP + LEM + self.RES + THM + END
+        after = PRE + intro.replace("Context and motivation here. " * 6, "Context.") + self.SETUP + self.RES + LEM \
+            + THM + END
+        f = self.review(before, after)
+        self.assertEqual(len(f), 1)
+        self.assertEqual(f[0].evidence["sections"], ["s:setup"])
+        self.assertLess(f[0].evidence["uncounted_after"], f[0].evidence["uncounted_before"])
+
+    def test_added_section_is_reported(self):
+        base = PRE + self.SETUP + self.RES + LEM + THM + END
+        f = self.review(base, base.replace(self.RES, self.RES.replace("s:res", "s:res2")))
+        self.assertEqual(f[0].evidence["added"], ["s:res2"])
+
+    def test_unchanged_scope_is_silent(self):
+        base = PRE + self.SETUP + self.RES + LEM + THM + END
+        self.assertEqual(self.review(base, base.replace("which gives the claim.", "which gives it.")), [])
 
 
 class MainLineTest(unittest.TestCase):

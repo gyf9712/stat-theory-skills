@@ -215,7 +215,7 @@ Everything outside this list requires statement-level audit if imported:
 - Bernstein-von Mises
 - Any author / title / theorem-number citation
 
-The whitelist is intentionally narrow. If a result feels routine but is not on this list, it still needs the audit.
+The whitelist is intentionally narrow. If a result feels routine but is not on this list, it still needs the audit. The names a `schema` replacement may use (`theory_polish_check.py`) are `SCHEMA_WHITELIST` in `scripts/theory_polish_check_rules.py`; a test keeps that list and this one in step.
 
 ### Access states for cited sources
 

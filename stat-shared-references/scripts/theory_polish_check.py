@@ -11,7 +11,11 @@ attribution, \\ref edges), so every run agrees on what a unit and a proof are.
 Finding tiers
 -------------
   FAIL       mechanical; exit code 1.
-             result_missing, proof_lost, cut_invalid, replacement_*   (polish mode)
+             result_missing, proof_lost, cut_invalid               (polish mode)
+             replacement_invalid, replacement_evidence_invalid, replacement_lock_unchecked,
+             replacement_lock_invalid, replacement_chain_untraced   (polish mode; see below)
+             ref_type_mismatch     a result word before \\ref names another kind than the
+                                   target ("Lemma~\\ref{thm:x}"); unambiguous cases only
              theory_length_grew    the theory text grew (polish mode; no tolerance)
              supplement_orphan_unit     an appendix/supplement unit no main-text result
                                    uses, outside any section the main text names
@@ -26,6 +30,8 @@ Finding tiers
              statement_changed, hypothesis_reference_changed, dependency_closure_lost,
              proof_coverage_uncertain, section_pointer_unverified, reachability_uncertain,
              relocation_unverified, cross_role_use_unverified, announced_extension,
+             replacement_use_unverified, counted_scope_changed (a main section entered or left
+             the counted theory region, or uncounted main text grew),
              relocation_suspected (an unlinked result reads like a restatement of a main
              result: a missing relocation or a variant), cut_use_unverified,
              proof_pointer_unresolved (a pointer names a section that does not exist or
@@ -67,6 +73,16 @@ POLISH_MAP.json: {"renames": {"old": "new"}, "relocations": {"main-key": "supple
                   "cuts": {"lem:side": "reason"}, "splits": {"thm:x": ["cor:a", "cor:b"]}}
 A cut is valid only for an appendix/supplement unit that nothing used (a side branch);
 a main-text result is never cut by a polish (FAIL cut_invalid).
+A replacement removes an appendix/supplement auxiliary unit, never a main-text unit or a
+register main result. "label": the target exists, each surviving consumer uses it, and if the
+old unit was proved the target is proved too. "schema" names a whitelisted schema (rules
+SCHEMA_WHITELIST); "citation" names a lock site with an admissible purpose and a usable
+Reference, and needs --lock. Both need a package_obligation "<path>#O<k>", resolved against the
+map's directory, in a package with one active Obligation Ledger and a Proof section, defined once
+and CLOSED-LOCAL (the package keeps the derivation). A consumer that is itself gone must be cut,
+renamed, or replaced along an accepted chain to a label that reaches the first target. A source
+may take only one action (cut, replacement, rename, split). Passing these checks is structural
+only; the mathematics is the preservation review's job.
 A relocation says the proof of a main result now lives at a supplement unit (the
 statement stays in main). A rename across roles ("lem:x" -> "supplement:lem:y")
 moves the result itself. Both count as declared links for the dependency-closure
@@ -95,7 +111,7 @@ import proof_gap_scan_rules as gap_rules  # noqa: E402
 import theory_polish_check_rules as rules  # noqa: E402
 import theory_polish_scope as scope  # noqa: E402
 
-SCRIPT_VERSION = "1.2.0"
+SCRIPT_VERSION = "1.3.0"
 
 _HYP_LABEL_RE = re.compile(rules.HYPOTHESIS_LABEL_RE)
 _LEAD_RE = re.compile(rules.HYPOTHESIS_LEAD_RE)
@@ -129,6 +145,7 @@ class Unit:
     proved: bool = False
     depends_on: set = field(default_factory=set)
     proof_bodies: list = field(default_factory=list)
+    full_proofs: list = field(default_factory=list)   # proof_bodies minus sketches
 
 
 @dataclass
@@ -146,6 +163,8 @@ class Side:
     unit_loc: dict = field(default_factory=dict)          # key -> (doc index, position)
     proof_locs: list = field(default_factory=list)        # (doc index, position, [owner keys])
     sketched: set = field(default_factory=set)            # keys with a proof titled as a sketch
+    label_count: dict = field(default_factory=dict)       # key -> \label occurrences in its namespace
+    sure_kind: set = field(default_factory=set)           # keys whose printed heading names their kind
 
 
 def _result_word_rx(kind: str) -> str:
@@ -196,29 +215,52 @@ def index_side(main: Path, supplement: Optional[Path], mode: str) -> Side:
             return "appendix" if app_of[di] is not None and pos >= app_of[di] else "main"
 
         base = len(side.docs)
+        actives = [active_text(d.text) for d in docs]
+
+        def inactive(di, pos):          # an environment that starts in masked text never compiles
+            return actives[di][pos:pos + 1] == _MASK and docs[di].text[pos:pos + 1] != _MASK
+        titles = _printed_titles(actives)
+        counts: dict = {}
+        for t in actives:
+            for m in pi._LABEL_RE.finditer(t):
+                lab = m.group(1).strip()
+                counts[lab] = counts.get(lab, 0) + 1
+        for d in docs:
+            for lab in pi.all_labels(d.text):
+                side.label_count[_key(d.role, lab, separate)] = counts.get(lab, 0)
         for di, d in enumerate(docs):
             side.labels |= {_key(d.role, lab, separate) for lab in pi.all_labels(d.text)}
-            side.docs.append({"role": d.role, "text": d.text, "env_starts":
+            side.docs.append({"role": d.role, "text": d.text, "origin": d.origin, "env_starts":
                               [r.span.start for r in recs if r.doc_idx == di]
                               + [p.span.start for p in proofs if p.doc_idx == di]})
-        rec_key = {}
+        rec_key, active_refs = {}, {}
         for i, r in enumerate(recs):
             u = r.unit
+            if inactive(r.doc_idx, r.span.start):
+                continue
             if not u.label:
                 side.unlabeled += 1
                 side.unlabeled_zones.append(zone_at(r.doc_idx, r.span.start))
                 continue
             k = _key(u.source, u.label, separate)
             rec_key[i] = k
-            refs = [t for _, t in pi.iter_refs(r.body)]
+            active_stmt = actives[r.doc_idx][r.span.start:max(r.span.end, r.span.body_end)]
+            refs = [t for _, t in pi.iter_refs(active_stmt)]
+            active_refs[i] = set()          # proof dependencies come from full proofs only
             side.units[k] = Unit(k, u.label, u.env_type, u.source, u.file, u.line,
                                  _strip_comments(r.body), refs)
             side.kinds[k] = u.env_type
+            if _title_kind(titles.get(u.env_name.rstrip("*"))) == u.env_type:
+                side.sure_kind.add(k)
             side.zone[k] = zone_at(r.doc_idx, r.span.start)
             side.unit_loc[k] = (base + r.doc_idx, r.span.start)
         for pr in proofs:
             doc = docs[pr.doc_idx]
+            if inactive(pr.doc_idx, pr.span.start):
+                continue
             body = _strip_comments(doc.text[pr.title_end:pr.span.body_end])
+            empty = not re.sub(r"[\s{}~." + _MASK + r"]|\\(?:qedhere|qed|par|noindent)\b", "",
+                               actives[pr.doc_idx][pr.title_end:pr.span.body_end])
             if pr.how == "ambiguous":
                 side.uncertain |= {rec_key[i] for i in pr.candidates if i in rec_key}
                 side.zone_uncertain.add(zone_at(pr.doc_idx, pr.span.start))
@@ -233,19 +275,188 @@ def index_side(main: Path, supplement: Optional[Path], mode: str) -> Side:
             if not sketch:
                 side.proof_locs.append((base + pr.doc_idx, pr.span.start,
                                         [rec_key[i] for i in pr.owners if i in rec_key]))
+            proof_refs = {t for _, t in pi.iter_refs(actives[pr.doc_idx][pr.title_end:pr.span.body_end])}
             for i in pr.owners:
                 if i in rec_key:
+                    if not sketch and not empty:    # a sketch never supplies a proof dependency
+                        active_refs[i] |= proof_refs
                     un = side.units[rec_key[i]]
                     if sketch:
                         side.sketched.add(rec_key[i])
-                    else:
+                    elif not empty:
                         un.proved = un.proved or pr.how in rules.RELIABLE_HOWS
+                        un.full_proofs.append(active_text(body))
                     un.proof_bodies.append(body)
         for i, r in enumerate(recs):
-            if i in rec_key:
-                side.units[rec_key[i]].depends_on = {
-                    _key(role_of[r.doc_idx], lab, separate) for lab in r.unit.depends_on}
+            if i in rec_key and side.units.get(rec_key[i]) is not None:
+                side.units[rec_key[i]].depends_on = {   # only \refs in compiled text
+                    _key(role_of[r.doc_idx], lab, separate) for lab in r.unit.depends_on
+                    if lab in active_refs.get(i, set())}
     return side
+
+
+def _printed_titles(texts: list) -> dict:
+    """Environment name -> printed heading, from \\newtheorem and \\declaretheorem[name=...] in
+    active text. A name declared twice with different headings has no reliable heading (None)."""
+    out: dict = {}
+
+    def put(name, title):
+        out[name] = title if out.get(name, title) == title else None
+    for t in texts:
+        for m in pi._NEWTHM_RE.finditer(t):
+            put(m.group(2).strip(), m.group(3))
+        for m in pi._DECLTHM_RE.finditer(t):
+            nm = re.search(r"\bname\s*=\s*(\{[^{}]*\}|[^,\]]+)", m.group(1) or "")
+            for name in (n.strip() for n in m.group(2).split(",") if n.strip()):
+                if nm:
+                    put(name, nm.group(1).strip("{} "))
+    return out
+
+
+def _title_kind(title: Optional[str]) -> Optional[str]:
+    """The kind a printed heading names when it is one recognised word ("Lemma"), else None."""
+    if not title or not re.fullmatch(r"\s*[A-Za-z]+\s*", title):
+        return None
+    for kind, rx in rules.RESULT_KIND_WORDS.items():
+        if re.fullmatch(rx, title.strip()):
+            return kind
+    return None
+
+
+_DEF_CMD_RE = re.compile(r"\\(?:newcommand|renewcommand|providecommand|DeclareRobustCommand|"
+                         r"(?:New|Renew|Provide|Declare)DocumentCommand|(?:g|e|x)?def)\*?(?![A-Za-z])")
+_VERBATIM_RE = re.compile(r"\\begin\{(verbatim|Verbatim|lstlisting|minted|comment)\*?\}.*?\\end\{\1\*?\}"
+                          r"|\\(?:verb|lstinline)\*?([^A-Za-z\s{])(?:(?!\2).)*\2", re.S)
+_IF_RE = re.compile(r"\\(?:if[A-Za-z@]*|fi|else)(?![A-Za-z@])")
+_MASK = "\u00b7"     # not a space, so masked text never makes two words adjacent
+
+
+def _mask(s: str) -> str:
+    return "".join(ch if ch == "\n" else _MASK for ch in s)
+
+
+def _skip_group(text: str, i: int, open_: str, close: str) -> int:
+    depth = 0
+    while i < len(text):
+        c = text[i]
+        if c == "\\":
+            i += 2
+            continue
+        if c == open_:
+            depth += 1
+        elif c == close:
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return i
+
+
+def _mask_literal_ifs(text: str) -> str:
+    """Mask the dead branch of \\iffalse ... [\\else ...] \\fi and \\iftrue ... \\else ... \\fi,
+    keeping the live one; other conditionals are left as they are."""
+    out, i = [], 0
+    for m in re.finditer(r"\\if(false|true)(?![A-Za-z@])", text):
+        if m.start() < i:
+            continue
+        depth, els, end = 0, None, None
+        for t in _IF_RE.finditer(text, m.start()):
+            tok = t.group(0)
+            if tok == "\\else":
+                if depth == 1 and els is None:
+                    els = t
+                continue
+            depth += -1 if tok == "\\fi" else 1
+            if depth == 0:
+                end = t
+                break
+        if end is None:                 # unbalanced: leave it, nothing can be said safely
+            continue
+        if m.group(1) == "false":
+            dead = (m.start(), els.end() if els else end.end())
+            tail = (end.start(), end.end()) if els else None
+        else:
+            dead = (m.start(), m.end())
+            tail = (els.start() if els else end.start(), end.end())
+        out.append(text[i:dead[0]] + _mask(text[dead[0]:dead[1]]))
+        i = dead[1]
+        if tail:                        # the live branch may hold further literal conditionals
+            out.append(_mask_literal_ifs(text[i:tail[0]]) + _mask(text[tail[0]:tail[1]]))
+            i = tail[1]
+    out.append(text[i:])
+    return "".join(out)
+
+
+def active_text(text: str) -> str:
+    """Text with verbatim material, \\iffalse blocks and macro-definition bodies masked (same
+    length, newlines kept), so an example of a reference, label or theorem declaration inside
+    them is not read as one. Not a TeX interpreter: what it cannot resolve stays visible."""
+    text = _VERBATIM_RE.sub(lambda m: _mask(m.group(0)), text)
+    text = _mask_literal_ifs(text)
+    out, last = [], 0
+    for m in _DEF_CMD_RE.finditer(text):
+        if m.start() < last:
+            continue
+        cmd = m.group(0)
+        i = m.end()
+        while i < len(text) and text[i].isspace():
+            i += 1
+        if i < len(text) and text[i] == "{":
+            i = _skip_group(text, i, "{", "}")
+        elif i < len(text) and text[i] == "\\":
+            i += 1
+            while i < len(text) and (text[i].isalpha() or text[i] == "@"):
+                i += 1
+        if "DocumentCommand" in cmd:            # argument specification, then the body
+            groups, opts = 2, 0
+        elif cmd.rstrip("*").endswith("def"):  # parameter text, then the body
+            while i < len(text) and text[i] not in "{\n":
+                i += 1
+            groups, opts = 1, 0
+        else:                                   # [n][default]{body}
+            groups, opts = 1, 2
+        for _ in range(groups + opts):
+            j = i
+            while j < len(text) and text[j].isspace():
+                j += 1
+            if opts and j < len(text) and text[j] == "[":
+                i, opts = _skip_group(text, j, "[", "]"), opts - 1
+            elif groups and j < len(text) and text[j] == "{":
+                i, groups = _skip_group(text, j, "{", "}"), groups - 1
+            else:
+                break
+            if not groups:
+                break
+        out.append(text[last:m.start()] + _mask(text[m.start():i]))
+        last = i
+    out.append(text[last:])
+    return "".join(out)
+
+
+_KIND_WORD_ALT = "|".join(rules.RESULT_KIND_WORDS.values())
+_REF_KIND_RE = re.compile(r"(?<![A-Za-z\\])(" + _KIND_WORD_ALT + r")(?:~|\s|\\,|\\ )*\\ref\*?\s*\{([^}]*)\}")
+
+
+def check_ref_kinds(A: Side, separate: bool, add) -> None:
+    """A result word written right before \\ref must name the target's kind ("Lemma~\\ref{thm:x}" is
+    wrong). Only an unambiguous case fails: a single label, defined once in its namespace, on a
+    result whose printed heading is one recognised word. \\cref, \\autoref and \\eqref carry no
+    written word and are skipped."""
+    for d in A.docs:
+        text = active_text(d["text"])
+        for m in _REF_KIND_RE.finditer(text):
+            word, target = m.group(1), m.group(2).strip()
+            if not target or "," in target:
+                continue
+            k = _key(d["role"], target, separate)
+            if k not in A.units or A.label_count.get(k) != 1 or k not in A.sure_kind:
+                continue
+            said = next((kind for kind, rx in rules.RESULT_KIND_WORDS.items() if re.fullmatch(rx, word)), None)
+            if said and said != A.units[k].kind:
+                f_, line = d["origin"](m.start()) if d.get("origin") else (d["role"], text.count("\n", 0, m.start()) + 1)
+                add("ref_type_mismatch", "FAIL",
+                    f"{f_}:{line}: '{m.group(0).strip()}' calls {target!r} a {said}, but it is a "
+                    f"{A.units[k].kind}.", result=k, role=d["role"], file=str(f_), line=line)
 
 
 def _norm_map_key(k: str, separate: bool) -> str:
@@ -379,67 +590,294 @@ def _uses(side: Side, u: Unit, separate: bool) -> set:
     return set(u.depends_on) | {_key(u.source, t, separate) for t in u.refs}
 
 
+def _schema_norm(s: str) -> str:
+    import unicodedata
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(ch for ch in s if not unicodedata.combining(ch))
+    s = s.replace("\u2013", "-").replace("\u2014", "-").replace("\u2019", "'").replace("$", "")
+    return re.sub(r"\s+", " ", s).strip().lower()
+
+
+def schema_canonical(name: str) -> Optional[str]:
+    """The whitelisted schema a replacement target names (exact alias match), or None."""
+    n = _schema_norm(name)
+    for canon, spec in rules.SCHEMA_WHITELIST.items():
+        if n in {_schema_norm(a) for a in spec["aliases"] + [canon]}:
+            return canon
+    return None
+
+
+def _active_markdown(text: str) -> str:
+    """Markdown with HTML comments and fenced blocks (fences indented up to three spaces) removed:
+    an example inside them is not evidence."""
+    text = text.replace("\r\n", "\n")
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    return re.sub(r"(?ms)^ {0,3}(`{3,}|~{3,})[^\n]*\n.*?^ {0,3}\1[`~]*[ \t]*$", "", text)
+
+
+_NOT_PROOF_HEADING = re.compile(r"sketch|outline|obligation|strateg|plan|idea|overview|roadmap")
+
+
+def _retained_proof(text: str) -> str:
+    """Content of the package's proof sections, excluding sketches, outlines and obligation lists."""
+    import proof_gap_scan as pgs
+    heads = list(pgs._HEADER_RE.finditer(text))
+    out = []
+    for i, h in enumerate(heads):
+        name = pgs._heading_name(h.group(1))
+        if name.startswith("proof") and not _NOT_PROOF_HEADING.search(name):
+            out.append(text[h.end():heads[i + 1].start() if i + 1 < len(heads) else len(text)])
+    return "\n".join(out)
+
+
+def check_package_obligation(ref: Optional[str], base: Optional[Path]) -> Optional[str]:
+    """Why a replacement's proof-package obligation fails as retained-derivation evidence, or None.
+    It must be <path>#O<k> resolved against the map's directory, in a package with one active
+    Obligation Ledger (HTML comments and fenced blocks ignored) and a non-empty Proof section,
+    naming that obligation exactly once, closed locally (the package keeps the derivation the paper
+    cites away). Whether that proof really covers the removed derivation is the preservation
+    review's question."""
+    import proof_gap_scan as pgs
+    if not ref or not isinstance(ref, str):
+        return "name the proof-package obligation that keeps the verified derivation (<path>#O<k>)"
+    m = re.fullmatch(r"\s*([^#\s][^#]*?)#(O\d+)\s*", ref)
+    if not m:
+        return f"package obligation {ref!r} is not of the form <path>#O<k>"
+    path = (base or Path(".")) / m.group(1)
+    if not path.is_file():
+        return f"proof package {m.group(1)!r} not found (paths resolve against the map's directory)"
+    text = _active_markdown(path.read_text(encoding="utf-8-sig", errors="replace"))
+    ledgers = [h for h in pgs._HEADER_RE.finditer(text)
+               if "obligation" in pgs._heading_name(h.group(1)) and "ledger" in pgs._heading_name(h.group(1))]
+    if len(ledgers) != 1:
+        return f"{m.group(1)} has {len(ledgers)} Obligation Ledger sections; it must have exactly one"
+    sections = pgs.split_sections(text)
+    if not _retained_proof(text).strip():
+        return (f"{m.group(1)} has no Proof section with content (a sketch or obligation list does not "
+                "count), so it keeps no derivation")
+    obs = [o for o in pgs.parse_obligations(sections)[0] if o.oid == m.group(2)]
+    if len(obs) != 1:
+        return (f"{m.group(1)} defines obligation {m.group(2)} {len(obs)} times; it must define it exactly once")
+    ob = obs[0]
+    if ob.state is None:
+        return (f"{ref}: obligation state is "
+                + ("ambiguous (" + " / ".join(ob.state_candidates) + ")" if ob.state_candidates else "missing"))
+    if ob.state != rules.REPLACEMENT_RETAINED_STATE:
+        return (f"{ref} is {ob.state}; only a {rules.REPLACEMENT_RETAINED_STATE} obligation keeps the derivation "
+                "that the replacement removes from the paper")
+    return None
+
+
+def parse_lock_rows(path: Path) -> tuple:
+    """(rows, has_reference_column) of cited_results.lock.md; rows are {site, reference, purpose}.
+    proof_architecture_check.parse_lock() keeps only site -> purposes and stays unchanged."""
+    import proof_architecture_check as pac
+    text = _active_markdown(path.read_text(encoding="utf-8-sig", errors="replace"))
+    rows, _, _ = pac.parse_table(text, ["citation site", "citation purpose"])
+    has_ref = any("reference" in r.cells for r in rows or [])
+    return ([{"site": pac._cell(r.cells.get("citation site", "")),
+              "reference": pac._cell(r.cells.get("reference", "")),
+              "purpose": pac._cell(r.cells.get("citation purpose", ""))} for r in rows or []], has_ref)
+
+
+def _bibkey(reference: str) -> str:
+    """'paper:<bibkey>#<result_id>' (or a bare bibkey) -> bibkey."""
+    ref = reference.strip()
+    if ref.startswith("paper:"):
+        ref = ref[len("paper:"):]
+    return ref.split("#", 1)[0].strip()
+
+
+def _cite_keys(text: str) -> set:
+    return {k.strip() for m in re.finditer(rules.CITE_CMD_RE, active_text(text)) for k in m.group(1).split(",")}
+
+
+def _names_schema(text: str, canon: str) -> bool:
+    """Does text invoke the whitelisted schema by one of its names, as that tool (not, say, the
+    'Hoeffding decomposition')? Word boundaries on both sides, and an allowed continuation."""
+    follow = "|".join(rules.SCHEMA_FOLLOW_WORDS)
+    t = _schema_norm(active_text(text).replace("~", " "))
+    for n in sorted({_schema_norm(a) for a in rules.SCHEMA_WHITELIST[canon]["aliases"] + [canon]}, key=len, reverse=True):
+        rx = (r"(?<![\w-])" + re.escape(n) + r"(?:'s(?![\w])|(?!'s)(?![\w-]))"
+              r"(?=\s*(?:$|[^\w\s'\u00b7]|(?:" + follow + r")\b))")
+        if re.search(rx, t):
+            return True
+    return False
+
+
+def _evidence_text(B: Side, old: str, c: str, au: Unit) -> str:
+    """Where a consumer must now show its replacement: the full proofs when the old unit was used by
+    the consumer's proof, else its statement. A sketch is never evidence."""
+    bu_c = B.units.get(c)
+    if bu_c is not None and old in bu_c.depends_on:
+        return " ".join(au.full_proofs)
+    return au.body
+
+
 def check_replacements(B: Side, A: Side, replacements: dict, renames: dict, separate: bool,
-                       register: Optional[Path], lock: Optional[Path], add) -> set:
-    """Validate POLISH_MAP replacements; return the old keys whose removal is accepted."""
+                       register: Optional[Path], lock: Optional[Path], add,
+                       map_dir: Optional[Path] = None, cut_keys: Optional[set] = None,
+                       blocked: Optional[set] = None, relocations: Optional[dict] = None) -> set:
+    """Validate POLISH_MAP replacements; return the old keys whose removal is accepted.
+
+    A replacement removes an auxiliary unit (never a main-text or registered main result). A label
+    target must exist, be used by each surviving consumer, and, when the old unit was proved, carry
+    a proof itself. A schema target must be a whitelisted schema; a citation target a lock site with
+    an admissible purpose and a usable Reference (--lock required). Both need a proof-package
+    obligation, closed locally, that keeps the removed derivation. A consumer that is itself gone
+    must be cut, renamed, or replaced along an accepted chain. Keys in `blocked` (conflicting map
+    actions) are rejected outright. None of this checks the mathematics (preservation review)."""
     if not replacements:
         return set()
+    cut_keys, blocked, relocations = cut_keys or set(), blocked or set(), relocations or {}
+
+    def proved_at(k):               # proved where it stands, or at its validated relocation target
+        r = relocations.get(k)
+        return A.units[k].proved or (r is not None and r in A.units and A.units[r].proved)
+
+    def unsure_at(k):
+        r = relocations.get(k)
+        return k in A.uncertain or (r is not None and r in A.uncertain)
     main_labels = set()
     if register is not None:
         import proof_architecture_check as pac
         mains, _, _ = pac.parse_table(register.read_text(encoding="utf-8-sig", errors="replace"),
                                       ["id", "main result", "planned role", "tex label"])
         main_labels = {_norm_map_key(pac._cell(r.cells.get("tex label", "")), separate) for r in mains or []}
-    lock_sites = None
-    if lock is not None:
-        import proof_architecture_check as pac
-        lock_sites = pac.parse_lock(lock)
+    lock_rows, lock_has_ref = parse_lock_rows(lock) if lock is not None else (None, False)
     after_refs = set()
     for d in A.docs:
-        after_refs |= {_key(d["role"], t, separate) for _, t in pi.iter_refs(d["text"])}
-    accepted = set()
+        after_refs |= {_key(d["role"], t, separate) for _, t in pi.iter_refs(active_text(d["text"]))}
+    fails: dict = {}            # old -> [(finding id, message)]
+    needs: dict = {}            # old -> [consumer keys whose own replacement must be accepted]
+    reviews: list = []
     for old, spec in replacements.items():
         ev = {"result": old, "by": spec["by"], "target": spec["target"]}
-        fails = []
+        F = fails.setdefault(old, [])
+        needs[old] = []
+        if old in blocked:
+            F.append(("replacement_invalid", f"{old!r} has another, conflicting action in the map"))
         bu = B.units.get(old)
         if bu is None:
-            fails.append(f"replacement source {old!r} is not a labeled unit before the polish")
+            F.append(("replacement_invalid", f"replacement source {old!r} is not a labeled unit before the polish"))
+        elif B.zone.get(old) == "main":
+            F.append(("replacement_invalid", f"{old!r} is a main-text {bu.kind}; removing a main-text conclusion "
+                      "is the author's decision, not a polish (shorten its proof instead)"))
         elif bu.kind not in rules.REPLACEABLE_KINDS or old in main_labels:
-            fails.append(f"{old!r} is a {bu.kind}{' and a main result' if old in main_labels else ''}; "
-                         "only auxiliary units may be replaced")
+            F.append(("replacement_invalid", f"{old!r} is a {bu.kind}"
+                      f"{' and a main result' if old in main_labels else ''}; only auxiliary units may be replaced"))
         if old in A.units:
-            fails.append(f"{old!r} still exists after the polish; a replacement removes it")
+            F.append(("replacement_invalid", f"{old!r} still exists after the polish; a replacement removes it"))
         if old in after_refs:
-            fails.append(f"a reference to the removed {old!r} remains")
-        if spec["by"] == "label" and spec["target"] not in A.units:
-            fails.append(f"replacement target {spec['target']!r} is not a unit after the polish")
-        if spec["by"] == "citation" and lock_sites is not None:
-            purposes = lock_sites.get(spec["target"], set())
-            if not purposes & rules.REPLACEMENT_LOCK_PURPOSES:
-                fails.append(f"lock site {spec['target']!r} is missing or not standard_tool / load_bearing")
+            F.append(("replacement_invalid", f"a reference to the removed {old!r} remains"))
+        if spec["by"] == "label":
+            tu = A.units.get(spec["target"])
+            if tu is None:
+                F.append(("replacement_invalid", f"replacement target {spec['target']!r} is not a unit after the polish"))
+            elif bu is not None and bu.proved and not proved_at(spec["target"]):
+                if unsure_at(spec["target"]):
+                    reviews.append(("proof_coverage_uncertain",
+                                    f"{old!r} was proved; its replacement {spec['target']!r} has no attributable "
+                                    "proof (ambiguous or orphan proof block); give the proof an explicit title.", ev))
+                else:
+                    F.append(("replacement_invalid", f"{old!r} was proved, but its replacement {spec['target']!r} "
+                              "has no proof (a sketch does not count); a replacement must not drop a proof"))
+        canon = None
+        if spec["by"] == "schema":
+            canon = schema_canonical(spec["target"])
+            if canon is None:
+                F.append(("replacement_invalid", f"schema {spec['target']!r} is not a graduate-core citation-exempt "
+                          "schema (proof-strategy.md); cite it through the lock as a citation instead"))
+        refs: set = set()
+        if spec["by"] == "citation":
+            if lock_rows is None:
+                F.append(("replacement_lock_unchecked", f"{old!r} is replaced by citation {spec['target']!r}; "
+                          "run with --lock so the lock row can be checked"))
+            else:
+                rows = [r for r in lock_rows if r["site"] == spec["target"]
+                        and r["purpose"] in rules.REPLACEMENT_LOCK_PURPOSES]
+                if not rows:
+                    F.append(("replacement_lock_invalid", f"lock site {spec['target']!r} is missing or not "
+                              "standard_tool / load_bearing (a row for the same paper at another site does not count)"))
+                elif not lock_has_ref or any(not _bibkey(r["reference"]) for r in rows):
+                    F.append(("replacement_lock_invalid", f"lock site {spec['target']!r}: a matching row has no "
+                              "usable Reference (paper:<bibkey>#<result_id>)"))
+                refs = {r["reference"].strip() for r in rows if _bibkey(r["reference"])}
+                if len({(r["reference"].strip(), r["purpose"]) for r in rows}) > len(refs):
+                    reviews.append(("replacement_use_unverified",
+                                    f"lock site {spec['target']!r} gives one reference more than one purpose "
+                                    f"({sorted({r['purpose'] for r in rows})}); settle which verification "
+                                    "level applies.", ev))
+        if spec["by"] != "label":
+            why = check_package_obligation(spec.get("package_obligation"), map_dir)
+            if why:
+                F.append(("replacement_evidence_invalid", f"{old!r}: {why}"))
         consumers = [k for k, u in B.units.items() if old in _uses(B, u, separate) and k != old]
         for c in consumers:
             au = A.units.get(renames.get(c, c))
             if au is None:
+                if c in cut_keys:
+                    continue
+                cspec = replacements.get(c)
+                if cspec is None:
+                    continue            # result_missing reports the vanished consumer itself
+                ok = (spec["by"] == "label" and cspec["by"] == "label" and cspec["target"] in A.units
+                      and (cspec["target"] == spec["target"]
+                           or spec["target"] in _closure(A, cspec["target"])
+                           or spec["target"] in _uses(A, A.units[cspec["target"]], separate)))
+                if not ok:
+                    F.append(("replacement_chain_untraced",
+                              f"consumer {c} of {old!r} is itself replaced, and its replacement "
+                              f"{cspec['target']!r} does not reach {spec['target']!r}; the consequence {old!r} "
+                              "supplied is not traced to a surviving unit"))
+                else:
+                    needs[old].append(c)
                 continue
             if spec["by"] == "label":
-                if spec["target"] not in _uses(A, au, separate):
-                    fails.append(f"consumer {c} does not use the replacement {spec['target']!r}")
-            elif spec["target"].lower() not in _norm_text(au.body + " " + " ".join(au.proof_bodies)):
-                add("replacement_use_unverified", "REVIEW",
-                    f"{c}: the proof does not name {spec['target']!r}, which replaces {old!r}.", **ev)
-        if fails:
-            for msg in fails:
-                add("replacement_invalid", "FAIL", msg, **ev)
-            continue
-        if spec["by"] == "citation" and lock_sites is None:
-            add("replacement_lock_unchecked", "REVIEW",
-                f"{old!r} replaced by citation {spec['target']!r}; run with --lock to check the lock row.", **ev)
-        if spec["by"] != "label" and not spec.get("package_obligation"):
-            add("replacement_evidence_missing", "REVIEW",
-                f"{old!r}: name the proof-package obligation that keeps the verified derivation.", **ev)
-        accepted.add(old)
-    return accepted
+                cr = relocations.get(renames.get(c, c))
+                used = _uses(A, au, separate) | (_uses(A, A.units[cr], separate) if cr in A.units else set())
+                if spec["target"] not in used:
+                    F.append(("replacement_invalid", f"consumer {c} does not use the replacement {spec['target']!r}"))
+                continue
+            ck = renames.get(c, c)
+            text = _evidence_text(B, old, c, au)
+            r = relocations.get(ck)
+            if r in A.units and B.units.get(c) is not None and old in B.units[c].depends_on:
+                text += " " + " ".join(A.units[r].full_proofs)
+            if spec["by"] == "schema":
+                if canon and not _names_schema(text, canon):
+                    reviews.append(("replacement_use_unverified",
+                                    f"{c}: the proof does not invoke {canon!r} by name, which replaces {old!r}.", ev))
+            elif lock_rows is not None and refs:
+                cited = _cite_keys(text)
+                if len(refs) != 1:
+                    reviews.append(("replacement_use_unverified",
+                                    f"{c}: lock site {spec['target']!r} names several references {sorted(refs)}; "
+                                    "confirm which result the proof cites.", ev))
+                elif _bibkey(next(iter(refs))) not in cited:
+                    reviews.append(("replacement_use_unverified",
+                                    f"{c}: no recognised citation command in the proof cites "
+                                    f"{_bibkey(next(iter(refs)))!r} (lock site {spec['target']!r}), which replaces "
+                                    f"{old!r}.", ev))
+    # An upstream replacement stands only if every downstream replacement it relies on stands.
+    rejected = {o for o, F in fails.items() if F}
+    changed = True
+    while changed:
+        changed = False
+        for old in replacements:
+            if old not in rejected and any(c in rejected for c in needs[old]):
+                bad = [c for c in needs[old] if c in rejected]
+                fails[old].append(("replacement_chain_untraced",
+                                   f"{old!r} relies on the replacement of its consumer(s) {bad}, which was rejected"))
+                rejected.add(old)
+                changed = True
+    for fid, msg, ev in reviews:
+        add(fid, "REVIEW", msg, **ev)
+    for old, spec in replacements.items():
+        ev = {"result": old, "by": spec["by"], "target": spec["target"]}
+        for fid, msg in fails[old]:
+            add(fid, "FAIL", msg, **ev)
+    return set(replacements) - rejected
 
 
 def load_cuts_splits(path: Optional[Path], separate: bool, add) -> tuple:
@@ -992,6 +1430,7 @@ def _draft_tail(A: Side, relocations: dict, separate: bool, main_aux: Optional[P
     add("theory_length", "INFO", f"Theory text {sum(la.values()):.0f} word-equivalents ("
         + ", ".join(f"{z} {v:.0f}" for z, v in sorted(la.items())) + ").", after=round(sum(la.values())))
     _style_signals(A, separate, add, None)
+    check_ref_kinds(A, separate, add)
     check_main_line(A, relocations, separate, main_aux, supplement_aux, add)
     for k in sorted(A.sketched):
         u = A.units[k]
@@ -1051,17 +1490,7 @@ def run_check(before_main: Optional[Path], after_main: Path, before_supp: Option
         return findings, ctx
 
     B = index_side(before_main, before_supp, mode)
-    replaced = check_replacements(B, A, replacements, renames, separate, register, lock, add)
     cuts, splits = load_cuts_splits(map_path, separate, add)
-    replaced |= check_cuts(B, A, cuts, separate, add)
-    for old, parts in splits.items():
-        if old not in B.units or old not in A.units:
-            add("map_malformed", "FAIL", f"split source {old!r} must exist before and after (it keeps its label)",
-                key=old)
-        for part in parts:
-            if part not in A.units or part in B.units:
-                add("map_malformed", "FAIL", f"split part {part!r} must be a new labeled unit after the polish",
-                    key=old, part=part)
     targets = list(renames.values())
     for old, new in renames.items():
         why = None
@@ -1077,6 +1506,26 @@ def run_check(before_main: Optional[Path], after_main: Path, before_supp: Option
             why = f"rename target {new!r} already names a different result that still exists"
         if why:
             add("map_malformed", "FAIL", why, old=old, new=new)
+    for old, parts in splits.items():
+        if old not in B.units or old not in A.units:
+            add("map_malformed", "FAIL", f"split source {old!r} must exist before and after (it keeps its label)",
+                key=old)
+        for part in parts:
+            if part not in A.units or part in B.units:
+                add("map_malformed", "FAIL", f"split part {part!r} must be a new labeled unit after the polish",
+                    key=old, part=part)
+    # One action per source: a result cannot be both cut and replaced, renamed and removed, or split
+    # and removed. A conflicting source is rejected under every action it names.
+    actions = {"cut": set(cuts), "replacement": set(replacements), "rename": set(renames), "split": set(splits)}
+    blocked = set()
+    for x, y in (("cut", "replacement"), ("rename", "replacement"), ("rename", "cut"),
+                 ("split", "cut"), ("split", "replacement")):
+        for k in sorted(actions[x] & actions[y]):
+            add("map_malformed", "FAIL", f"{k!r} is both a {x} and a {y} in the map; give it one action", key=k)
+            blocked.add(k)
+    cut_ok = check_cuts(B, A, {k: v for k, v in cuts.items() if k not in blocked}, separate, add)
+    replaced = check_replacements(B, A, replacements, renames, separate, register, lock, add,
+                                  map_path.parent if map_path else None, cut_ok, blocked, relocations) | cut_ok
     def mapped(k: str) -> str:
         return renames.get(k, k)
 
@@ -1149,6 +1598,7 @@ def run_check(before_main: Optional[Path], after_main: Path, before_supp: Option
     else:
         add("theory_length", "INFO", f"Theory text {tb:.0f} -> {ta:.0f} word-equivalents ({detail}).",
             before=round(tb), after=round(ta))
+    _check_counted_scope(B, A, add)
     grew = []
     for k, au in A.units.items():
         bu = B.units.get(next((o for o, n in renames.items() if n == k), k))
@@ -1162,6 +1612,7 @@ def run_check(before_main: Optional[Path], after_main: Path, before_supp: Option
     # text appears nowhere in the before manuscript (moved text keeps its context).
     _style_signals(A, separate, add, _norm_text(" ".join(d["text"] for d in B.docs)))
 
+    check_ref_kinds(A, separate, add)
     check_main_line(A, relocations, separate, main_aux, supplement_aux, add, B, renames)
 
     if A.orphans:
@@ -1176,6 +1627,38 @@ def run_check(before_main: Optional[Path], after_main: Path, before_supp: Option
     ctx = {"script_version": SCRIPT_VERSION, "rules_version": rules.RULES_VERSION, "mode": mode,
            "results_before": len(B.units), "results_after": len(A.units)}
     return findings, ctx
+
+
+def _check_counted_scope(B: Side, A: Side, add) -> None:
+    """The length budget counts only main sections that hold a result or proof. Report a section
+    that entered or left that region, a section added or removed, and uncounted main text that
+    grew, so text that only moved out of the counted region is reconciled before it is called a
+    saving. A heuristic: the report must reconcile moved theory text even when this is silent."""
+    def secs(side):
+        out = {}
+        for d in side.docs:
+            if d["role"] == "main":
+                for key, counted, c in scope.main_sections(d["text"], d["env_starts"]):
+                    out[key] = (counted, c)
+        return out
+    sb, sa = secs(B), secs(A)
+    flipped = sorted(k for k in set(sb) & set(sa) if sb[k][0] != sa[k][0])
+    added, removed = sorted(set(sa) - set(sb)), sorted(set(sb) - set(sa))
+    ub = sum(c for counted, c in sb.values() if not counted)
+    ua = sum(c for counted, c in sa.values() if not counted)
+    if flipped or added or removed or ua > ub + 0.5:
+        parts = []
+        if flipped:
+            parts.append("entered or left the counted region: " + ", ".join(
+                f"{k} ({'counted' if sb[k][0] else 'uncounted'} -> {'counted' if sa[k][0] else 'uncounted'})"
+                for k in flipped))
+        if added or removed:
+            parts.append(f"sections added {added}, removed {removed}")
+        add("counted_scope_changed", "REVIEW",
+            "Main sections " + "; ".join(parts or ["unchanged"]) + f". Uncounted main text {ub:.0f} -> {ua:.0f} "
+            "word-equivalents. Reconcile any theory text that moved across the counted boundary before "
+            "reporting a saving.",
+            sections=flipped, added=added, removed=removed, uncounted_before=round(ub), uncounted_after=round(ua))
 
 
 def render(findings, ctx) -> str:

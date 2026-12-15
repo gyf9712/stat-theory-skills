@@ -103,6 +103,31 @@ def counted_text(role: str, text: str, env_starts: list) -> dict:
     return out
 
 
+def main_sections(text: str, env_starts: list) -> list:
+    """[(key, counted, cost)] for each section of a main document's body before \\appendix, in
+    order. key is the section label when it is unique in the document, else the normalized title
+    with its occurrence number ("title:setup#2"), else "(opening)" for the text before the first
+    \\section; counted says whether counted_text includes it. Used only to report scope changes."""
+    text = blank_bibliography(text)
+    lo, hi = body_bounds(text)
+    app = appendix_pos(text)
+    secs = sections(text, lo, app if app is not None else hi)
+    labs = [lab for _a, _b, lab, _s in secs if lab]
+    out, seen = [], {}
+    for a, b, lab, is_sec in secs:
+        if lab and labs.count(lab) == 1:
+            key = lab
+        elif is_sec:
+            m = re.match(r"\\section\*?\s*(?:\[[^\]]*\])?\s*\{([^}]*)\}", text[a:b])
+            title = re.sub(r"\s+", " ", m.group(1)).strip().lower() if m else "?"
+            seen[title] = seen.get(title, 0) + 1
+            key = f"title:{title}#{seen[title]}"
+        else:
+            key = "(opening)"
+        out.append((key, any(a <= s < b for s in env_starts), cost(text[a:b])))
+    return out
+
+
 def parse_aux(path: Path) -> dict:
     """label -> printed number from a LaTeX .aux file."""
     out = {}
