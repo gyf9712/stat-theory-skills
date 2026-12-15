@@ -1,5 +1,43 @@
 # Changelog
 
+## v1.18.0 — Fewer formal results, main proofs first, no rebuilt setup
+
+**Trigger:** the author's three goals for a supplement: reach the main theory with fewer formal
+results; main content first and technical support last; assume the reader has read the main text,
+instead of a page of notation before the first proof. The earlier rules worked against the last two:
+the recommended layout put notation and auxiliary statements first, and the drafting skill required
+every theorem and the notation to be restated. Design converged with Codex (threadId
+`01a276d7-e820-7733-8f76-74a6920b7cfd`).
+
+**`theory_polish_check.py` 1.4.0** (rules 1.4.0), with the new module `theory_polish_structure.py`.
+- **`folds`** in `POLISH_MAP.json`: an auxiliary result absorbed by the one full proof that used it.
+  The surviving host's final proof must use every input of the folded proof directly. Chains are
+  accepted or rejected as a whole, whatever the map order, and a rejected fold still reports
+  `result_missing` (FAIL `fold_invalid`). Registered main results and `EXTRACT` rows are refused, and so
+  is a lemma the main text names by its printed number.
+- **`unrestated`**: a duplicate of a main-text result, assumption or definition is dropped. Statement
+  and hypotheses must agree, other uses must point to the main text, and a result's proof must stay in
+  the supplement, credited to the main result (FAIL `unrestated_invalid`). A second proof of the same
+  result there makes the transfer ambiguous and is refused. With a fold or a replacement in the same
+  map, only the proof block that moved counts as evidence, never a main-text proof.
+- **Textual proof titles.** In a separate supplement "Proof of Theorem 1 of the main paper" is
+  credited through the compiled main `.aux`. Before, such a proof could be credited to a nearby
+  unproved lemma and hide its missing proof. A local title by number ("Proof of Lemma S.2") is settled
+  through the supplement `.aux` in the same way. An `.aux` that is older than its source or disagrees
+  with it is refused. An unsettled title credits nobody (REVIEW
+  `proof_title_unresolved`, `baseline_proof_uncertain`). New options `--before-main-aux`,
+  `--before-supplement-aux`.
+- **Signals, never gates.** INFO `formal_result_count`; CANDIDATE `fold_candidate`,
+  `auxiliary_statement_early`, `main_proof_order`; REVIEW `technical_before_main_proofs`.
+
+**Compatibility.** A proof in a separate supplement titled by a printed number now needs the matching
+`.aux`; without it the proof is reported as unsettled instead of being guessed. The other conflicts
+among map actions are unchanged.
+
+**Docs** (stat-writing-skills). `stat-theory-writing.md` owns the rules ("Fewer formal results",
+"Supplement layout", "The supplement assumes the main text"); `stat-theory-polish`, `stat-paper-write`,
+`stat-paper-plan` and `stat-latex-audit.md` follow them. The preservation review gains a fold packet.
+
 ## v1.17.0 — A shorter supplement that keeps every obligation
 
 **Trigger:** an external plan for shrinking a long supplement (cite classical tools, keep their

@@ -10,7 +10,7 @@ dependency changes are REVIEW; style signals are CANDIDATE.
 Bump RULES_VERSION on any change.
 """
 
-RULES_VERSION = "1.3.0"
+RULES_VERSION = "1.4.0"
 
 SUPPLEMENT_MODES = ["linked-appendix", "separate-self-contained"]
 
@@ -154,4 +154,6 @@ NUMBER_LIST_PREFIX = (r"(?:(?:\\ref\{[^}]*\}|S?[.\-]?\d+(?:\.\d+)*|[A-Z](?:\.?\d
 RANGE_ITEM = r"(\\ref\{[^}]*\}|[A-Z]?[.\-]?\d+(?:\.\d+)*)"
 RANGE_RE = RANGE_ITEM + r"[\s~]*(?:--|–|—|-|\bto\b|\bthrough\b)[\s~]*" + RANGE_ITEM
 # POLISH_MAP.json keys; each value is an object.
-MAP_KEYS = {"renames", "relocations", "replacements", "cuts", "splits"}
+MAP_KEYS = {"renames", "relocations", "replacements", "cuts", "splits", "folds", "unrestated"}
+# The words that mark a textual pointer from a separate supplement as one into the main paper.
+MAIN_PAPER_RE = r"(?i:(?:of|in|from)\s+the\s+(?:main\s+)?(?:paper|text|article|manuscript)\b)"

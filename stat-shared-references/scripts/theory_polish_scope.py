@@ -138,6 +138,14 @@ def parse_aux(path: Path) -> dict:
     return out
 
 
+def aux_conflicts(path: Path) -> set:
+    """Labels an .aux defines twice with different printed numbers."""
+    seen: dict = {}
+    for m in _NEWLABEL_RE.finditer(path.read_text(encoding="utf-8", errors="replace")):
+        seen.setdefault(m.group(1).strip(), set()).add(m.group(2).strip())
+    return {lab for lab, nums in seen.items() if len(nums) > 1}
+
+
 def textual_pointer(main_body: str, number: str) -> bool:
     """Is there a printed pointer like 'Section S2', 'Appendix B', 'Supplement S.3' to number?
     A pointer into a subsection ('Appendix B.2') points into section B."""

@@ -6,7 +6,8 @@ Two modes. Polish mode (--before-main given) compares the manuscript before and 
 stat-theory-polish pass. Draft mode (no --before-*) checks one manuscript as drafted by
 stat-paper-write: the main line, section pointers and style signals, with no comparison and
 no length budget. Both index with proof_index.py's own parser (theorem-like units, proof
-attribution, \\ref edges), so every run agrees on what a unit and a proof are.
+attribution, \\ref edges), so every run agrees on what a unit and a proof are. The checks of
+supplement structure (folds, dropped restatements, count, order) are in theory_polish_structure.py.
 
 Finding tiers
 -------------
@@ -16,6 +17,7 @@ Finding tiers
              replacement_lock_invalid, replacement_chain_untraced   (polish mode; see below)
              ref_type_mismatch     a result word before \\ref names another kind than the
                                    target ("Lemma~\\ref{thm:x}"); unambiguous cases only
+             fold_invalid, unrestated_invalid   (polish mode; see below)
              theory_length_grew    the theory text grew (polish mode; no tolerance)
              supplement_orphan_unit     an appendix/supplement unit no main-text result
                                    uses, outside any section the main text names
@@ -34,13 +36,18 @@ Finding tiers
              the counted theory region, or uncounted main text grew),
              relocation_suspected (an unlinked result reads like a restatement of a main
              result: a missing relocation or a variant), cut_use_unverified,
+             proof_title_unresolved (a supplement proof titled by a printed main-text number that
+             cannot be settled, so it is credited to nobody), baseline_proof_uncertain (the same on
+             the before side), fold_unverified, unrestated_unverified,
+             technical_before_main_proofs (auxiliary proofs before the last main proof ends),
              proof_pointer_unresolved (a pointer names a section that does not exist or
              holds no attributed proof of a result it names), proof_sketch_only (draft mode)
   CANDIDATE  exit 0; readability signals.
              hedge_added (polish) / hedge_present (draft), list_in_proof, generic_step_label,
              proof_roadmap_opener, proof_recap_close, statement_no_hypothesis_lead,
-             statement_no_display, extension_before_proofs
-  INFO       theory_length, result_grew, unlabeled units, free-text Locations, orphan
+             statement_no_display, extension_before_proofs, fold_candidate (one proof uses it),
+             auxiliary_statement_early, main_proof_order
+  INFO       theory_length, formal_result_count, folded, result_grew, unlabeled units, free-text Locations, orphan
              proofs (attached to no result; never soften a proof_lost FAIL).
 
 Main line: the main-text results, plus any appendix/supplement unit the main-text prose
@@ -58,6 +65,11 @@ one zone present, either word names it. A separate supplement's numbers come onl
 --supplement-aux.
 
 A proof titled as a sketch or outline ("\\begin{proof}[Proof sketch]") is not a proof.
+In a separate supplement, a proof titled exactly "Proof of Theorem 1 of the main paper" is credited to
+the main-text theorem printed as 1 in a current --main-aux; its \\refs are the supplement's. Without
+"of the main paper", and for "Proof of Lemma S.2", the --supplement-aux settles the local numbers too.
+Such proofs are never left to proof_index's nearest-unproved guess. An .aux is refused when it is older
+than its source or disagrees with it; passing that check does not prove it current, so compile first.
 A declared relocation is compared case-preserving, together with the hypotheses each
 statement cites in its own document.
 
@@ -70,7 +82,9 @@ map keys use the same form (an unprefixed key means main).
 POLISH_MAP.json: {"renames": {"old": "new"}, "relocations": {"main-key": "supplement-key"},
                   "replacements": {"lem:x": {"by": "label|citation|schema", "target": ...,
                                              "package_obligation": ...}},
-                  "cuts": {"lem:side": "reason"}, "splits": {"thm:x": ["cor:a", "cor:b"]}}
+                  "cuts": {"lem:side": "reason"}, "splits": {"thm:x": ["cor:a", "cor:b"]},
+                  "folds": {"supplement:lem:aux": "supplement:thm:host"},
+                  "unrestated": {"supplement:thm:copy": "main:thm:x"}}
 A cut is valid only for an appendix/supplement unit that nothing used (a side branch);
 a main-text result is never cut by a polish (FAIL cut_invalid).
 A replacement removes an appendix/supplement auxiliary unit, never a main-text unit or a
@@ -81,7 +95,14 @@ Reference, and needs --lock. Both need a package_obligation "<path>#O<k>", resol
 map's directory, in a package with one active Obligation Ledger and a Proof section, defined once
 and CLOSED-LOCAL (the package keeps the derivation). A consumer that is itself gone must be cut,
 renamed, or replaced along an accepted chain to a label that reaches the first target. A source
-may take only one action (cut, replacement, rename, split). Passing these checks is structural
+may take only one action (a split result may also be renamed).
+A fold removes an auxiliary result whose only use was one full proof, its host's (both named as
+before the polish). The surviving host keeps one full proof that uses every input of the folded proof
+directly. A chain D -> L -> T is two folds; all folds with one surviving host are accepted or rejected
+together. "unrestated" drops a duplicate of a main-text result, assumption or definition: the
+statements and hypotheses agree, every other use points to the main text where the copy was used,
+and a result's one proof is the one proof credited to the main result outside the main text. Combined
+with a fold or replacement, only that proof block counts as evidence. Passing these checks is structural
 only; the mathematics is the preservation review's job.
 A relocation says the proof of a main result now lives at a supplement unit (the
 statement stays in main). A rename across roles ("lem:x" -> "supplement:lem:y")
@@ -94,6 +115,7 @@ Exit codes: 0 no FAIL; 1 FAIL; 2 usage or I/O error.
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import re
 import sys
@@ -110,8 +132,10 @@ import proof_index as pi  # noqa: E402
 import proof_gap_scan_rules as gap_rules  # noqa: E402
 import theory_polish_check_rules as rules  # noqa: E402
 import theory_polish_scope as scope  # noqa: E402
+import theory_polish_structure as structure  # noqa: E402
+from theory_polish_structure import closure as _closure, key as _key, uses as _uses  # noqa: E402
 
-SCRIPT_VERSION = "1.3.0"
+SCRIPT_VERSION = "1.4.0"
 
 _HYP_LABEL_RE = re.compile(rules.HYPOTHESIS_LABEL_RE)
 _LEAD_RE = re.compile(rules.HYPOTHESIS_LEAD_RE)
@@ -165,21 +189,35 @@ class Side:
     sketched: set = field(default_factory=set)            # keys with a proof titled as a sketch
     label_count: dict = field(default_factory=dict)       # key -> \label occurrences in its namespace
     sure_kind: set = field(default_factory=set)           # keys whose printed heading names their kind
+    # Supplement structure (theory_polish_structure). Positions are (doc index, start, end).
+    full_spans: list = field(default_factory=list)        # active nonempty full proofs: g, start, end, zone,
+                                                          # owners, body (active text), deps
+    proof_spans: list = field(default_factory=list)       # every active proof block, sketches included
+    unit_span: dict = field(default_factory=dict)         # key -> span of its environment
+    label_pos: dict = field(default_factory=dict)         # key -> (doc index, position) of every \\label
+    occurrences: list = field(default_factory=list)       # (key or None, kind, zone, starred) of every active unit
+    numbering: dict = field(default_factory=dict)         # role -> units, aux, stale, labels, dup (printed numbers)
+    unresolved_titles: list = field(default_factory=list)  # (place, title, why) of unsettled textual titles
+
+    def zone_at(self, g: int, pos: int) -> str:
+        d = self.docs[g]
+        if d["role"] == "supplement":
+            return "supplement"
+        app = scope.appendix_pos(d["text"])
+        return "appendix" if app is not None and pos >= app else "main"
 
 
 def _result_word_rx(kind: str) -> str:
     return r"\b(?:" + rules.RESULT_KIND_WORDS.get(kind, re.escape(kind.capitalize()) + "s?") + r")\b"
 
 
-def _key(source: str, label: str, separate: bool) -> str:
-    return f"{source}:{label}" if separate else label
-
-
 def _strip_comments(text: str) -> str:
     return "\n".join(pi.strip_comment(line) for line in text.split("\n"))
 
 
-def _index_docs(paths_roles: list, separate: bool) -> tuple:
+def _index_docs(paths_roles: list, separate: bool, numbering, textual=None) -> tuple:
+    """`numbering(docs, units)` records what the printed numbers rest on. `textual(doc)` returns proof blocks to settle by their printed title; they
+    are withheld from proof_index's attribution, which would guess."""
     base = paths_roles[0][0].parent
     docs = []
     for path, role in paths_roles:
@@ -195,17 +233,45 @@ def _index_docs(paths_roles: list, separate: bool) -> tuple:
     known = set()
     for d in docs:
         known |= pi.all_labels(d.text)
+    numbering(docs, recs)
+    titled = []
+    for di, d in enumerate(docs):
+        here = textual(d) if textual else []
+        titled += [(di, *x) for x in here]
+        held = {x[0].start for x in here}
+        d.spans = [sp for sp in d.spans if not (sp.name == "proof" and sp.start in held)]
     proofs = pi.attribute_proofs(docs, recs, known, findings)
-    return docs, recs, proofs, known
+    return docs, recs, proofs, known, titled
 
 
-def index_side(main: Path, supplement: Optional[Path], mode: str) -> Side:
+def index_side(main: Path, supplement: Optional[Path], mode: str, main_aux: Optional[Path] = None,
+               supplement_aux: Optional[Path] = None) -> Side:
+    """The .aux files resolve textual proof titles in a separate supplement."""
     separate = supplement is not None and mode == "separate-self-contained"
     groups = ([[(main, "main")], [(supplement, "supplement")]] if separate
               else [[(main, "main")] + ([(supplement, "supplement")] if supplement else [])])
     side = Side(units={}, labels=set(), uncertain=set())
+    aux_of = {"main": (main_aux, main), "supplement": (supplement_aux, supplement)}
+
+    def set_numbering(docs, recs) -> None:
+        for di, d in enumerate(docs):
+            active = active_text(d.text)
+            app = scope.appendix_pos(d.text) if d.role == "main" else None
+            aux, tex = aux_of[d.role]
+            mine = [m.group(1).strip() for m in pi._LABEL_RE.finditer(active)]
+            side.numbering[d.role] = {
+                "units": [(r.kind, r.unit.label, r.span.name.endswith("*")) for r in recs if r.doc_idx == di
+                          and active[r.span.start] == d.text[r.span.start] and (app is None or r.span.start < app)],
+                "aux": scope.parse_aux(aux) if aux else {}, "stale": _older(aux, tex), "labels": set(mine),
+                "dup": {x for x in mine if mine.count(x) > 1} | (scope.aux_conflicts(aux) if aux else set())}
+
+    def textual(doc):
+        active = active_text(doc.text)
+        return [x for x in structure.textual_proofs(doc, side.numbering["main"], side.numbering["supplement"])
+                if active[x[0].start] == doc.text[x[0].start]]
     for group in groups:
-        docs, recs, proofs, known = _index_docs(group, separate)
+        docs, recs, proofs, known, titled = _index_docs(
+            group, separate, set_numbering, textual if separate and group[0][1] == "supplement" else None)
         role_of = {i: d.role for i, d in enumerate(docs)}
         app_of = {i: (scope.appendix_pos(d.text) if d.role == "main" else None) for i, d in enumerate(docs)}
 
@@ -230,14 +296,19 @@ def index_side(main: Path, supplement: Optional[Path], mode: str) -> Side:
                 side.label_count[_key(d.role, lab, separate)] = counts.get(lab, 0)
         for di, d in enumerate(docs):
             side.labels |= {_key(d.role, lab, separate) for lab in pi.all_labels(d.text)}
-            side.docs.append({"role": d.role, "text": d.text, "origin": d.origin, "env_starts":
-                              [r.span.start for r in recs if r.doc_idx == di]
-                              + [p.span.start for p in proofs if p.doc_idx == di]})
+            side.docs.append({"role": d.role, "text": d.text, "active": actives[di], "origin": d.origin,
+                              "env_starts": [r.span.start for r in recs if r.doc_idx == di]
+                              + [p.span.start for p in proofs if p.doc_idx == di]
+                              + [x[1].start for x in titled if x[0] == di]})
+            for m in pi._LABEL_RE.finditer(actives[di]):
+                side.label_pos[_key(d.role, m.group(1).strip(), separate)] = (base + di, m.start())
         rec_key, active_refs = {}, {}
         for i, r in enumerate(recs):
             u = r.unit
             if inactive(r.doc_idx, r.span.start):
                 continue
+            side.occurrences.append((_key(u.source, u.label, separate) if u.label else None, r.kind,
+                                     zone_at(r.doc_idx, r.span.start), r.span.name.endswith("*")))
             if not u.label:
                 side.unlabeled += 1
                 side.unlabeled_zones.append(zone_at(r.doc_idx, r.span.start))
@@ -254,13 +325,15 @@ def index_side(main: Path, supplement: Optional[Path], mode: str) -> Side:
                 side.sure_kind.add(k)
             side.zone[k] = zone_at(r.doc_idx, r.span.start)
             side.unit_loc[k] = (base + r.doc_idx, r.span.start)
+            side.unit_span[k] = (base + r.doc_idx, r.span.start, max(r.span.end, r.span.body_end))
         for pr in proofs:
             doc = docs[pr.doc_idx]
             if inactive(pr.doc_idx, pr.span.start):
                 continue
             body = _strip_comments(doc.text[pr.title_end:pr.span.body_end])
-            empty = not re.sub(r"[\s{}~." + _MASK + r"]|\\(?:qedhere|qed|par|noindent)\b", "",
-                               actives[pr.doc_idx][pr.title_end:pr.span.body_end])
+            empty = _blank(actives[pr.doc_idx][pr.title_end:pr.span.body_end])
+            span_ = (base + pr.doc_idx, pr.span.start, max(pr.span.end, pr.span.body_end))
+            side.proof_spans.append(span_)
             if pr.how == "ambiguous":
                 side.uncertain |= {rec_key[i] for i in pr.candidates if i in rec_key}
                 side.zone_uncertain.add(zone_at(pr.doc_idx, pr.span.start))
@@ -275,6 +348,13 @@ def index_side(main: Path, supplement: Optional[Path], mode: str) -> Side:
             if not sketch:
                 side.proof_locs.append((base + pr.doc_idx, pr.span.start,
                                         [rec_key[i] for i in pr.owners if i in rec_key]))
+                if not empty:
+                    side.full_spans.append({"g": span_[0], "start": span_[1], "end": span_[2],
+                                            "zone": zone_at(pr.doc_idx, pr.span.start),
+                                            "owners": [rec_key[i] for i in pr.owners if i in rec_key],
+                                            "body": actives[pr.doc_idx][pr.title_end:pr.span.body_end],
+                                            "deps": {_key(docs[pr.doc_idx].role, t, separate) for _, t in pi.iter_refs(
+                                                actives[pr.doc_idx][pr.title_end:pr.span.body_end])}})
             proof_refs = {t for _, t in pi.iter_refs(actives[pr.doc_idx][pr.title_end:pr.span.body_end])}
             for i in pr.owners:
                 if i in rec_key:
@@ -292,7 +372,56 @@ def index_side(main: Path, supplement: Optional[Path], mode: str) -> Side:
                 side.units[rec_key[i]].depends_on = {   # only \refs in compiled text
                     _key(role_of[r.doc_idx], lab, separate) for lab in r.unit.depends_on
                     if lab in active_refs.get(i, set())}
+        for p in side.full_spans:
+            if p["g"] >= base:              # a \\ref that only mentions a result is no dependency
+                p["deps"] &= set().union(*(side.units[k].depends_on for k in p["owners"]))
+        for di, sp, title_end, owner, why in titled:
+            _credit_title(side, docs[di], base + di, sp, title_end, owner, why, known, actives[di])
     return side
+
+
+def _older(aux: Optional[Path], tex: Optional[Path]) -> bool:
+    """The .aux was written before the last change of its source (the root or a .tex file it inputs)."""
+    if not aux or not tex:
+        return False
+    files = [tex] + [tex.parent / (n if n.endswith(".tex") else n + ".tex") for n in re.findall(
+        r"\\(?:input|include)\s*\{([^}]+)\}", tex.read_text(encoding="utf-8", errors="replace"))]
+    return any(f.exists() and f.stat().st_mtime > aux.stat().st_mtime + 1 for f in files)
+
+
+def _blank(active: str) -> bool:
+    """A proof body with nothing in it once masked text, spacing and QED marks are dropped."""
+    return not re.sub(r"[\s{}~." + _MASK + r"]|\\(?:qedhere|qed|par|noindent)\b", "", active)
+
+
+def _credit_title(side: Side, doc, g: int, sp, title_end: int, owner: Optional[str], why: Optional[str],
+                  known: set, active: str) -> None:
+    """Credit a supplement proof whose title was settled by printed number ("Proof of Theorem 1 of the main
+    paper"). Its \\refs are the supplement's own labels. An unsettled title credits nobody."""
+    end = max(sp.end, sp.body_end)
+    side.proof_spans.append((g, sp.start, end))
+    body = active[title_end:sp.body_end]
+    if owner is None:
+        if why:
+            f_, ln = doc.origin(sp.start)
+            title = structure.title_text(doc.text[sp.tok_end:title_end].strip("[] \n"))
+            side.unresolved_titles.append((f"{f_}:{ln}", title, why))
+            side.zone_uncertain.add("supplement")
+            kind = structure.claimed_kind(title)
+            side.uncertain |= {k for k, u in side.units.items() if u.kind == kind and not u.proved}
+        return
+    if _blank(body):
+        return
+    u = side.units[owner]
+    u.proved = True
+    u.full_proofs.append(body)
+    u.proof_bodies.append(_strip_comments(doc.text[title_end:sp.body_end]))
+    deps = {_key(doc.role, t, True) for pos, t in pi.iter_refs(active, title_end, sp.body_end)
+                     if t in known and not pi.is_mention(doc.text, pos, title_end, sp.body_end)}
+    u.depends_on |= deps
+    side.proof_locs.append((g, sp.start, [owner]))
+    side.full_spans.append({"g": g, "start": sp.start, "end": end, "zone": "supplement", "owners": [owner],
+                            "body": body, "deps": deps})
 
 
 def _printed_titles(texts: list) -> dict:
@@ -536,20 +665,6 @@ def unit_cost(u: Unit) -> float:
     return scope.cost(u.body) + sum(scope.cost(b) for b in u.proof_bodies)
 
 
-def _closure(side: Side, start: str) -> set:
-    seen, stack = set(), [start]
-    while stack:
-        k = stack.pop()
-        u = side.units.get(k)
-        if u is None:
-            continue
-        for d in u.depends_on:
-            if d not in seen:
-                seen.add(d)
-                stack.append(d)
-    return seen
-
-
 def _hyp_refs(side: Side, unit: Unit, separate: bool) -> set:
     out = set()
     for t in unit.refs:
@@ -583,11 +698,6 @@ def _first_sentence(body: str) -> str:
     text = re.sub(r"\\label\s*\{[^}]*\}", "", text).strip()
     m = re.search(r"(?<!\\)[.](?:\s|$)|\\\[|\\begin\{", text)
     return text[: m.start()] if m else text
-
-
-def _uses(side: Side, u: Unit, separate: bool) -> set:
-    """Keys a unit uses: its proof's \\ref edges and the \\refs in its statement."""
-    return set(u.depends_on) | {_key(u.source, t, separate) for t in u.refs}
 
 
 def _schema_norm(s: str) -> str:
@@ -717,7 +827,8 @@ def _evidence_text(B: Side, old: str, c: str, au: Unit) -> str:
 def check_replacements(B: Side, A: Side, replacements: dict, renames: dict, separate: bool,
                        register: Optional[Path], lock: Optional[Path], add,
                        map_dir: Optional[Path] = None, cut_keys: Optional[set] = None,
-                       blocked: Optional[set] = None, relocations: Optional[dict] = None) -> set:
+                       blocked: Optional[set] = None, relocations: Optional[dict] = None,
+                       identity: Optional[dict] = None) -> set:
     """Validate POLISH_MAP replacements; return the old keys whose removal is accepted.
 
     A replacement removes an auxiliary unit (never a main-text or registered main result). A label
@@ -726,10 +837,13 @@ def check_replacements(B: Side, A: Side, replacements: dict, renames: dict, sepa
     an admissible purpose and a usable Reference (--lock required). Both need a proof-package
     obligation, closed locally, that keeps the removed derivation. A consumer that is itself gone
     must be cut, renamed, or replaced along an accepted chain. Keys in `blocked` (conflicting map
-    actions) are rejected outright. None of this checks the mathematics (preservation review)."""
+    actions) are rejected outright. `identity` holds the accepted unrestated pairs: for a consumer
+    that was a dropped restatement, only the proof block that moved to its main result is evidence.
+    None of this checks the mathematics (preservation review)."""
     if not replacements:
         return set()
     cut_keys, blocked, relocations = cut_keys or set(), blocked or set(), relocations or {}
+    identity = identity or {}
 
     def proved_at(k):               # proved where it stands, or at its validated relocation target
         r = relocations.get(k)
@@ -812,9 +926,11 @@ def check_replacements(B: Side, A: Side, replacements: dict, renames: dict, sepa
             why = check_package_obligation(spec.get("package_obligation"), map_dir)
             if why:
                 F.append(("replacement_evidence_invalid", f"{old!r}: {why}"))
-        consumers = [k for k, u in B.units.items() if old in _uses(B, u, separate) and k != old]
+        consumers = [k for k, u in B.units.items() if old in _uses(u, separate) and k != old]
         for c in consumers:
-            au = A.units.get(renames.get(c, c))
+            moved = structure.own_proofs(A, identity[c], outside_main=True) \
+                if c in identity and old in B.units[c].depends_on else None
+            au = A.units.get(identity.get(c, renames.get(c, c)))
             if au is None:
                 if c in cut_keys:
                     continue
@@ -824,7 +940,7 @@ def check_replacements(B: Side, A: Side, replacements: dict, renames: dict, sepa
                 ok = (spec["by"] == "label" and cspec["by"] == "label" and cspec["target"] in A.units
                       and (cspec["target"] == spec["target"]
                            or spec["target"] in _closure(A, cspec["target"])
-                           or spec["target"] in _uses(A, A.units[cspec["target"]], separate)))
+                           or spec["target"] in _uses(A.units[cspec["target"]], separate)))
                 if not ok:
                     F.append(("replacement_chain_untraced",
                               f"consumer {c} of {old!r} is itself replaced, and its replacement "
@@ -835,12 +951,14 @@ def check_replacements(B: Side, A: Side, replacements: dict, renames: dict, sepa
                 continue
             if spec["by"] == "label":
                 cr = relocations.get(renames.get(c, c))
-                used = _uses(A, au, separate) | (_uses(A, A.units[cr], separate) if cr in A.units else set())
+                used = _uses(au, separate) | (_uses(A.units[cr], separate) if cr in A.units else set())
+                if moved is not None:
+                    used = set().union(*(p["deps"] for p in moved))
                 if spec["target"] not in used:
                     F.append(("replacement_invalid", f"consumer {c} does not use the replacement {spec['target']!r}"))
                 continue
             ck = renames.get(c, c)
-            text = _evidence_text(B, old, c, au)
+            text = _evidence_text(B, old, c, au) if moved is None else " ".join(p["body"] for p in moved)
             r = relocations.get(ck)
             if r in A.units and B.units.get(c) is not None and old in B.units[c].depends_on:
                 text += " " + " ".join(A.units[r].full_proofs)
@@ -902,6 +1020,25 @@ def load_cuts_splits(path: Optional[Path], separate: bool, add) -> tuple:
     return cuts, splits
 
 
+def load_pairs(path: Optional[Path], section: str, separate: bool, add) -> dict:
+    """POLISH_MAP.json "folds" {source: host} or "unrestated" {restatement: main result}."""
+    data = json.loads(path.read_text(encoding="utf-8")) if path else {}
+    raw = (data.get(section) if isinstance(data, dict) else None) or {}
+    if not isinstance(raw, dict):
+        return {}                       # load_map already reported it
+    if not all(isinstance(v, str) and v.strip() for v in raw.values()):
+        add("map_malformed", "FAIL", f"POLISH_MAP.json '{section}' must map strings to strings")
+        return {}
+    out: dict = {}
+    for a, b in raw.items():
+        k = _norm_map_key(a, separate)
+        if k in out:
+            add("map_malformed", "FAIL", f"'{section}' names {k!r} twice (after normalizing {a!r})")
+            continue
+        out[k] = _norm_map_key(b.strip(), separate)
+    return out
+
+
 def check_cuts(B: Side, A: Side, cuts: dict, separate: bool, add) -> set:
     """A cut removes a side branch: an appendix/supplement unit nothing used. Returns accepted keys."""
     accepted = set()
@@ -924,7 +1061,7 @@ def check_cuts(B: Side, A: Side, cuts: dict, separate: bool, add) -> set:
             why = f"{k!r} is a main-text result; removing a conclusion is the author's decision, not a polish"
         elif k in before_main_refs:
             why = f"{k!r} was used by the main text, so it is not a side branch; use a replacement"
-        elif any(k in _uses(B, u, separate) for c, u in B.units.items() if c != k):
+        elif any(k in _uses(u, separate) for c, u in B.units.items() if c != k):
             why = f"{k!r} was used by another result, so it is not a side branch; use a replacement"
         elif k in A.units:
             why = f"{k!r} still exists after the polish"
@@ -987,7 +1124,7 @@ def check_main_line(A: Side, relocations: dict, separate: bool, main_aux: Option
                     renames: Optional[dict] = None) -> None:
     """Every appendix/supplement unit is used by the main line, or sits in a section the main text
     names specifically (an announced extension); every appendix/supplement section is pointed to."""
-    edges = {k: _uses(A, u, separate) for k, u in A.units.items()}
+    edges = {k: _uses(u, separate) for k, u in A.units.items()}
     # A result moved whole into a separate supplement (cross-role rename) cannot be \ref'd
     # from main; the rename itself links each former consumer to it.
     aux_s = scope.parse_aux(supplement_aux) if supplement_aux else {}
@@ -995,7 +1132,7 @@ def check_main_line(A: Side, relocations: dict, separate: bool, main_aux: Option
         if B is not None and old.split(":", 1)[0] != new.split(":", 1)[0]:
             num = aux_s.get(new.split(":", 1)[1])
             for c, u in B.units.items():
-                if old not in _uses(B, u, separate):
+                if old not in _uses(u, separate):
                     continue
                 ck = (renames or {}).get(c, c)
                 edges.setdefault(ck, set()).add(new)
@@ -1005,46 +1142,13 @@ def check_main_line(A: Side, relocations: dict, separate: bool, main_aux: Option
                     add("cross_role_use_unverified", "REVIEW",
                         f"{ck} used {old}, now {new} in the separate supplement; confirm its proof still "
                         "cites it (pass --supplement-aux to check the printed number).", result=ck, target=new)
-    # Case matters in TeX (X_n is not x_n); only labels and spacing are ignored.
-    strip = lambda s: re.sub(r"\s+", " ", re.sub(r"\\label\s*\{[^}]*\}", "", s)).strip()  # noqa: E731
-
-    def hyp_labels(u: Unit) -> set:
-        return {t for t in u.refs if _HYP_LABEL_RE.match(t) or any(
-            A.kinds.get(_key(src_, t, separate)) in rules.HYPOTHESIS_KINDS for src_ in ("main", "supplement"))}
-
-    def label_text(role: str, t: str) -> Optional[str]:
-        """Text of the list item (or the passage) that carries \\label{t} in a document of `role`."""
-        for d in A.docs:
-            if d["role"] != role:
-                continue
-            text = _strip_comments(d["text"])
-            m = re.search(r"\\label\s*\{" + re.escape(t) + r"\}", text)
-            if not m:
-                continue
-            item = text.rfind("\\item", 0, m.start())
-            env = max(text.rfind("\\begin", 0, m.start()), text.rfind("\\end", 0, m.start()))
-            start = item if item > env else m.end()
-            stop = re.search(r"\\item\b|\\end\s*\{|\\(?:sub)*section\b|\n\s*\n", text[m.end():])
-            return strip(text[start:m.end() + (stop.start() if stop else 400)])
-        return None
-
+    strip = structure.plain
     for src, dst in relocations.items():
         edges.setdefault(src, set()).add(dst)
         su, du = A.units.get(src), A.units.get(dst)
         if su is not None and du is not None:
-            differs = strip(su.body) != strip(du.body)
-            hyp_diff = []
-            for t in sorted(hyp_labels(su) | hyp_labels(du)):
-                ks, kd = _key(su.source, t, separate), _key(du.source, t, separate)
-                hs, hd = A.units.get(ks), A.units.get(kd)
-                if ks == kd:
-                    continue
-                if hs is None and hd is None:   # not a unit: compare the list items that carry it
-                    ts, td = label_text(su.source, t), label_text(du.source, t)
-                    if ts is None or td is None or ts != td:
-                        hyp_diff.append(t)
-                elif hs is None or hd is None or strip(hs.body) != strip(hd.body):
-                    hyp_diff.append(t)
+            differs, conflict, missing = structure.compare_statements(A, su, du, separate)
+            hyp_diff = sorted(conflict + missing)
             if not du.proved or differs or hyp_diff:
                 why = []
                 if not du.proved:
@@ -1083,7 +1187,7 @@ def check_main_line(A: Side, relocations: dict, separate: bool, main_aux: Option
     for z in ("appendix", "supplement"):
         other = "appendix" if z == "supplement" else "supplement"
         zone_rx[z] = rules.ZONE_WORDS[z] + ("|" + rules.ZONE_WORDS[other] if not present[other] else "")
-    clauses = _clauses(main_body)
+    clauses = _clauses(structure.SPACE_RE.sub("~", main_body))
     # Printed numbers of each zone, to tell whether a bare locator is ambiguous.
     zone_nums = {z: {num for zz, _g, _t, _a, _b, ax, _ok in regions if zz == z for num in ax.values()}
                  for z in ("appendix", "supplement")}
@@ -1451,7 +1555,8 @@ def run_check(before_main: Optional[Path], after_main: Path, before_supp: Option
               after_supp: Optional[Path] = None, mode: Optional[str] = None,
               map_path: Optional[Path] = None, register: Optional[Path] = None,
               lock: Optional[Path] = None, main_aux: Optional[Path] = None,
-              supplement_aux: Optional[Path] = None) -> tuple:
+              supplement_aux: Optional[Path] = None, before_main_aux: Optional[Path] = None,
+              before_supplement_aux: Optional[Path] = None) -> tuple:
     """Polish mode compares before and after. Draft mode (before_main None) checks one manuscript:
     the main line, section pointers and style signals, with no comparison and no length budget."""
     draft = before_main is None
@@ -1461,7 +1566,7 @@ def run_check(before_main: Optional[Path], after_main: Path, before_supp: Option
         raise ValueError("give a supplement for both sides or for neither")
     mode = mode or ("separate-self-contained" if after_supp else "none")
     separate = after_supp is not None and mode == "separate-self-contained"
-    A = index_side(after_main, after_supp, mode)
+    A = index_side(after_main, after_supp, mode, main_aux, supplement_aux)
     findings: list = []
 
     def add(fid, status, msg, **ev):
@@ -1471,6 +1576,10 @@ def run_check(before_main: Optional[Path], after_main: Path, before_supp: Option
     for e in map_errors:
         add("map_malformed", "FAIL", e)
     _check_relocations(A, renames, relocations, add)
+    if A.unresolved_titles:
+        add("proof_title_unresolved", "REVIEW", "Supplement proofs credited to no result: "
+            + "; ".join(f"{at} {t!r}: {why}" for at, t, why in A.unresolved_titles) + ".")
+    protected = structure.register_protection(register, separate, _norm_map_key)
     norm_rel: dict = {}
     for k, v in relocations.items():
         nk = k if k in A.units else renames.get(k, k)
@@ -1485,11 +1594,12 @@ def run_check(before_main: Optional[Path], after_main: Path, before_supp: Option
         if extra:
             add("map_malformed", "FAIL", f"a draft check takes only 'relocations' in the map, not {extra}")
         _draft_tail(A, relocations, separate, main_aux, supplement_aux, register, add)
+        _structure_signals(None, A, relocations, separate, protected, {}, add)
         ctx = {"script_version": SCRIPT_VERSION, "rules_version": rules.RULES_VERSION, "mode": mode,
                "draft": True, "results_before": None, "results_after": len(A.units)}
         return findings, ctx
 
-    B = index_side(before_main, before_supp, mode)
+    B = index_side(before_main, before_supp, mode, before_main_aux, before_supplement_aux)
     cuts, splits = load_cuts_splits(map_path, separate, add)
     targets = list(renames.values())
     for old, new in renames.items():
@@ -1516,18 +1626,33 @@ def run_check(before_main: Optional[Path], after_main: Path, before_supp: Option
                     key=old, part=part)
     # One action per source: a result cannot be both cut and replaced, renamed and removed, or split
     # and removed. A conflicting source is rejected under every action it names.
-    actions = {"cut": set(cuts), "replacement": set(replacements), "rename": set(renames), "split": set(splits)}
+    folds = load_pairs(map_path, "folds", separate, add)
+    unrestated = load_pairs(map_path, "unrestated", separate, add)
+    actions = {"cut": set(cuts), "fold": set(folds), "rename": set(renames), "replacement": set(replacements),
+               "split": set(splits), "unrestated result": set(unrestated)}
     blocked = set()
-    for x, y in (("cut", "replacement"), ("rename", "replacement"), ("rename", "cut"),
-                 ("split", "cut"), ("split", "replacement")):
+    for x, y in itertools.combinations(sorted(actions), 2):
+        if (x, y) == ("rename", "split"):       # a split result may also change its label
+            continue
         for k in sorted(actions[x] & actions[y]):
             add("map_malformed", "FAIL", f"{k!r} is both a {x} and a {y} in the map; give it one action", key=k)
             blocked.add(k)
+    if B.unresolved_titles:
+        add("baseline_proof_uncertain", "REVIEW", "Proofs of the original supplement credited to no result, so "
+            "their survival is not checked: " + "; ".join(f"{at} {t!r}: {why}" for at, t, why in B.unresolved_titles)
+            + ". Pass --before-main-aux, or compare them by hand.")
+    restated_b = structure.restatements(B, set(unrestated) | set(relocations.values()))
+    identity = structure.check_unrestated(B, A, unrestated, renames, separate, blocked, set(replacements), add)
+    removed = set(cuts) | set(replacements) | set(splits)
+    folded = structure.check_folds(B, A, folds, renames, identity, relocations, separate, protected, blocked,
+                                   removed, restated_b, add)
     cut_ok = check_cuts(B, A, {k: v for k, v in cuts.items() if k not in blocked}, separate, add)
     replaced = check_replacements(B, A, replacements, renames, separate, register, lock, add,
-                                  map_path.parent if map_path else None, cut_ok, blocked, relocations) | cut_ok
+                                  map_path.parent if map_path else None, cut_ok, blocked, relocations, identity)
+    replaced |= cut_ok | folded
+
     def mapped(k: str) -> str:
-        return renames.get(k, k)
+        return renames.get(k, identity.get(k, k))
 
     def canon(k: str) -> str:
         """A before-side node as it should appear after: rename, then relocation."""
@@ -1544,18 +1669,19 @@ def run_check(before_main: Optional[Path], after_main: Path, before_supp: Option
             add("result_missing", "FAIL",
                 f"{k} ({bu.kind}) is gone after the polish; restore it or record a rename.", **where)
             continue
-        if re.sub(r"\s+", " ", bu.body).strip() != re.sub(r"\s+", " ", au.body).strip():
-            parts = splits.get(k)
-            add("statement_changed", "REVIEW",
-                f"{k}: statement text changed; confirm layout-only or log it in EQUIVALENCE_LEDGER.md."
-                + (f" It was split: compare the old statement with {[ak] + parts} taken together." if parts else ""),
-                **where)
-        bh = {mapped(h) for h in _hyp_refs(B, bu, separate)}
-        ah = _hyp_refs(A, au, separate)
-        if bh != ah:
-            add("hypothesis_reference_changed", "REVIEW",
-                f"{k}: hypothesis labels changed (removed {sorted(bh - ah)}, added {sorted(ah - bh)}).",
-                **where)
+        if k not in identity:        # a dropped restatement's statement was compared already
+            if re.sub(r"\s+", " ", bu.body).strip() != re.sub(r"\s+", " ", au.body).strip():
+                parts = splits.get(k)
+                add("statement_changed", "REVIEW",
+                    f"{k}: statement text changed; confirm layout-only or log it in EQUIVALENCE_LEDGER.md."
+                    + (f" It was split: compare the old statement with {[ak] + parts} taken together." if parts else ""),
+                    **where)
+            bh = {mapped(h) for h in _hyp_refs(B, bu, separate)}
+            ah = _hyp_refs(A, au, separate)
+            if bh != ah:
+                add("hypothesis_reference_changed", "REVIEW",
+                    f"{k}: hypothesis labels changed (removed {sorted(bh - ah)}, added {sorted(ah - bh)}).",
+                    **where)
         if bu.proved:
             reloc = relocations.get(k) or relocations.get(ak)
             covered = au.proved or (reloc is not None and A.units.get(reloc) is not None
@@ -1575,6 +1701,8 @@ def run_check(before_main: Optional[Path], after_main: Path, before_supp: Option
                 after_c = _closure(A, ak) | (_closure(A, reloc) if reloc else set())
                 if reloc:
                     after_c.add(reloc)
+                for d in before_c & set(identity.values()):     # reached through a dropped restatement
+                    after_c |= {d} | _closure(A, d)
                 # A declared relocation is itself the link: a self-contained supplement
                 # cannot be reached by \ref, so a relocated node counts as reached.
                 declared = set(relocations.values()) | {
@@ -1623,10 +1751,20 @@ def run_check(before_main: Optional[Path], after_main: Path, before_supp: Option
             f"Unlabeled theorem-like units are not tracked (before {B.unlabeled}, after {A.unlabeled}).")
 
     _check_register(A, separate, register, add)
+    _structure_signals(B, A, relocations, separate, protected, restated_b, add)
 
     ctx = {"script_version": SCRIPT_VERSION, "rules_version": rules.RULES_VERSION, "mode": mode,
            "results_before": len(B.units), "results_after": len(A.units)}
     return findings, ctx
+
+
+def _structure_signals(B: Optional[Side], A: Side, relocations: dict, separate: bool, protected,
+                       restated_b: dict, add) -> None:
+    """Fewer formal results, main proofs first: the count, results worth folding, and proof order."""
+    restated = structure.restatements(A, set(relocations.values()))
+    structure.report_count(B, A, restated_b, restated, add)
+    structure.fold_candidates(A, separate, restated, protected, unit_cost, add)
+    structure.check_order(A, separate, relocations, restated, add)
 
 
 def _check_counted_scope(B: Side, A: Side, add) -> None:
@@ -1688,22 +1826,26 @@ def main(argv=None) -> int:
     ap.add_argument("--before-supplement", default=None)
     ap.add_argument("--after-supplement", default=None)
     ap.add_argument("--supplement-mode", choices=rules.SUPPLEMENT_MODES, default=None)
-    ap.add_argument("--map", default=None, help="POLISH_MAP.json with renames / relocations.")
+    ap.add_argument("--map", default=None, help="POLISH_MAP.json (keys: see the module docstring).")
     ap.add_argument("--register", default=None, help="PROOF_ARCHITECTURE.md (Main Results, Follow-Through).")
     ap.add_argument("--lock", default=None, help="cited_results.lock.md, to check citation replacements.")
     ap.add_argument("--main-aux", default=None, help="Compiled main .aux (printed appendix section numbers).")
     ap.add_argument("--supplement-aux", default=None, help="Compiled supplement .aux (printed section numbers).")
+    ap.add_argument("--before-main-aux", default=None, help="Compiled .aux of the original main file.")
+    ap.add_argument("--before-supplement-aux", default=None, help="Compiled .aux of the original supplement.")
     ap.add_argument("--json-out", default=None)
     args = ap.parse_args(argv)
     try:
         p = lambda x: Path(x) if x else None  # noqa: E731
         for x in (args.before_main, args.after_main, args.before_supplement, args.after_supplement,
-                  args.map, args.register, args.lock, args.main_aux, args.supplement_aux):
+                  args.map, args.register, args.lock, args.main_aux, args.supplement_aux, args.before_main_aux,
+                  args.before_supplement_aux):
             if x and not Path(x).exists():
                 raise FileNotFoundError(x)
         findings, ctx = run_check(p(args.before_main), p(args.after_main), p(args.before_supplement),
                                   p(args.after_supplement), args.supplement_mode, p(args.map), p(args.register),
-                                  p(args.lock), p(args.main_aux), p(args.supplement_aux))
+                                  p(args.lock), p(args.main_aux), p(args.supplement_aux), p(args.before_main_aux),
+                                  p(args.before_supplement_aux))
     except Exception as exc:  # noqa: BLE001
         print(f"ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
