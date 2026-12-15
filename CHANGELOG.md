@@ -1,5 +1,70 @@
 # Changelog
 
+## v1.19.0 — proofaudit: repair closure and convergence from a real post-repair audit
+
+**Trigger:** gaps found while running `proofcheck --post-repair` on a real paper (the gap fixes of
+2026-12-08 to 12-15), merged with v1.17-v1.18, then an independent review of the merge.
+
+**Gap fixes.**
+- **Evidence review.** `FINDINGS` is malformed for that role. `ACCEPT` says the witness is valid
+  (`witness_satisfies_hypotheses` true, empty findings); `REJECT` says it is not, and may keep the flag
+  true when every hypothesis holds but the failure is not real. An S0/S1 repaired before its certificate
+  existed may move `CANDIDATE`/`SUSPECT` -> `FIXED_PENDING_REAUDIT`.
+- **Refreeze.** Unchanged statements follow their new lines. `advance --to GATE_PASSED` carries a passed
+  gate over from `STALE` unless the cause is statement-level; a statement that cites a label inside a
+  changed proof is statement-level, the gate's context hash now covers that proof, and the units that rely on
+  such a statement go stale too.
+- **Closure by location.** `issue-close --baseline` closes a repair made outside the unit's statement and
+  proof; `--fix-location` closes a repair placed next to the defect. The closing review must have read the
+  unit's statement and proof files and the files of the location and the repair site.
+- **Convergence role.** `review-begin --role convergence --diff-id` with a CLI-rendered closure matrix
+  (an issue lies in a file through its unit's statement and proof, its location and its closure's location
+  and repair site), `--context-paths` for files read only as context (every other file a matrix issue lies
+  in is added by the CLI), and `convergence-verdict`. The verdict also needs a diff from the round's
+  baseline (the first pre-apply snapshot after the last `CONVERGED` verdict, kept when the verdict is run
+  again, and kept while the round's latest verdict is `NOT CONVERGED`) and no repair closed in the round from
+  an older snapshot (`issue-close` refuses one), every S0/S1 closed or dismissed in the round in the matrix of a review that
+  received its files, every audited unit that a source change of the round invalidated and every unit the
+  round created audited by a fresh trace-bound review with its findings disposed, a disposition for the findings of every returned review
+  (provisional ones included), lock-lint `FAIL` equal to the integer 0, and no `STILL_OPEN`/`UNCLEAR`
+  entry for an S0/S1 in any returned review of the current sources. A later review does not overrule such
+  an entry; another repair does, or the author's decision after it (reopen, then waive or dismiss with a
+  new user receipt). A convergence review of older sources is retired by any new one (`--supersedes`).
+- **Fact-check refs** `FRZ-`, `SNAP-`, `D-` are accepted and resolve to their recorded files.
+- **Reopening.** A `CLOSED`, `DISMISSED` or `WAIVED` issue can be reopened as `SUSPECT`: the closure or
+  waiver moves to the history, the severity is re-derived, a `FINALIZED` unit goes `STALE`, and the issue
+  closes again only with a diff from after the reopening. A user receipt is used once, and settles an
+  adverse convergence entry only when signed after that review returned (`signed_at` must be a dated time
+  with a zone, not later than its recording). `issue-waive` follows the state moves (no waiver from
+  `FIXED_PENDING_REAUDIT`); the schema now says that only the user's receipt waives a `CONFIRMED` S0. A dismissal by a second review must be of the current sources and
+  begun after the latest reopening. A correction keeps the original call's `created_event_seq`, and freshness is measured from the root of a
+  correction chain. A superseded call can no longer be bound or completed. An issue whose files the repair
+  removed enters every closure matrix with the CLI's record of the removal; the review templates accept the
+  location `removed` for it. A receipt settles an adverse entry only when signed in a later whole second.
+- **History dating.** proofaudit 2.1.0 writes `event_seq` on every invalidation entry of a unit history. An older
+  undated entry is dated through the event log, or else just before the first event of 2.1.0.
+- **Downstream gates.** `/proof-repair` and the report templates read the terminal state in
+  `RE-AUDIT_REPORT.md` together with the mechanical `CONVERGENCE_VERDICT`. An S0/S1 enters `CONFIRMED`
+  only with validated evidence for its current statement, also on reopening after a fix, and reopens as
+  `SUSPECT` when no such evidence binds.
+
+**Reviewer pin.** Every fresh thread begins at `gpt-6.3-astra`/`medium`. A receipt must match the pin its own call
+was begun under, and that pin must be accepted: the current one, a legacy model at a legacy effort, or a
+pair in the new `review_legacy_accepted_pins` (`gpt-6.3-astra`/`xhigh`, used by installed copies from
+2026-12-15). Reviews begun under those pins stay valid and can still complete; their replies and corrections
+keep the thread's pin. The export names the model and effort of the review whose thread it cites and lists
+every pin of the accepted reviews in `details.reviewer_pins`.
+
+**Upgrading.** A review call is bound to the template bytes it was begun with. Finish pending calls before
+installing this release, or afterwards fail each (`review-fail --error-code NOT_RUN`) and reissue it with
+`review-begin --supersedes`.
+
+**Templates.** `proof_review.txt` and `proof_correction.txt` state the evidence-review verdict meaning;
+the correction template also allows COSMETIC remarks under `ACCEPT`. The template manifest is refreshed
+only by the release step after approval.
+
+**Tests:** `test_gapfix_20261208/10/12/15.py`, `test_mergefix_20261215.py`.
+
 ## v1.18.0 — Fewer formal results, main proofs first, no rebuilt setup
 
 **Trigger:** the author's three goals for a supplement: reach the main theory with fewer formal

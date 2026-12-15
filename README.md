@@ -44,7 +44,7 @@ The new `/proofcheck --post-repair` step is the **convergence test** for the rep
 - No new S0/S1 issue was introduced by the patches
 - The assumption / rate / probability / norm / sample-size / dependency **diff ledger** has no unjustified rows
 
-This step is a **hard gate** when the original audit found any S0 or S1 issue: `REPAIR_PLAN.md` cannot be marked complete until `CONVERGENCE_VERDICT.md` reports `CONVERGED`. For S2/S3-only repair plans it is a strong recommendation.
+This step is a **hard gate** when the original audit found any S0 or S1 issue: `REPAIR_PLAN.md` cannot be marked complete until `CONVERGENCE_VERDICT.md` reports `CONVERGED` and `RE-AUDIT_REPORT.md` records the terminal state `CONVERGED` (the executor's diff-ledger and lock-row checks hold as well). For S2/S3-only repair plans it is a strong recommendation.
 
 If the re-audit finds residual issues, the user manually invokes `/proof-repair --from-reaudit` to address only the residuals, then re-runs `--post-repair`. The cycle is human-driven; the pipeline never auto-loops, and after two `--from-reaudit` cycles without convergence the affected theorems are downgraded to NOT CURRENTLY JUSTIFIED.
 

@@ -282,12 +282,23 @@ def render_prompt(tmpl, role, call_id, paths, finding_id=""):
                                             paths_block=paths_block, finding_id=finding_id)
 
 
+def thread_pin(c):
+    """A same-thread call (reply, correction) keeps the pin its thread was begun under: the provider resumes the
+    thread with that model and effort. Only a fresh thread starts at review_fixed."""
+    pin = (c.get("model", FIXED["model"]), c.get("reasoning", FIXED["reasoning"]))
+    if not schemas.pin_accepted(*pin):
+        raise GateError("thread %s was begun under %s/%s, which is no longer accepted; begin a fresh review"
+                        % (c.get("thread_id"), pin[0], pin[1]))
+    return pin
+
+
 def _call_base(ws, tx, cid, role, unit_id, prompt_bytes, tmpl, template_name, allp, thread=None,
-               parent=None, supersedes=None, kind="review"):
+               parent=None, supersedes=None, kind="review", pin=None):
+    model, reasoning = pin or (FIXED["model"], FIXED["reasoning"])
     return {
         "call_id": cid, "kind": kind, "role": role, "unit_id": unit_id, "state": "PENDING", "thread_id": thread,
         "parent_call_id": parent, "supersedes": supersedes, "superseded_by": None, "correction_of": None,
-        "model": FIXED["model"], "reasoning": FIXED["reasoning"], "template": template_name,
+        "model": model, "reasoning": reasoning, "template": template_name,
         "template_sha256": sha256_text(tmpl), "prompt_sha256": sha256_bytes(prompt_bytes),
         "input_paths": {str(Path(p).resolve()): sha256_bytes(Path(p).read_bytes()) for p in allp},
         "prompt_paths": [str(Path(p).resolve()) for p in allp], "source_set_sha256": _source_set(ws),
@@ -304,7 +315,7 @@ def _call_base(ws, tx, cid, role, unit_id, prompt_bytes, tmpl, template_name, al
 COPY_FIELDS = ("statement_id", "statement_sha256", "statement_verbatim_sha256", "candidate_sha256", "claims_sha256",
                "evidence_id", "evidence_sha256", "input_id", "input_statement_sha256", "mandatory_paths",
                "extra_paths", "finding_ref", "diff_id", "scope_files", "context_files", "closure_issue_ids",
-               "closure_matrix_sha256", "pre_repair_copies")
+               "closure_matrix_sha256", "pre_repair_copies", "removed_issue_ids")
 
 
 def review_begin(ws, role, unit_id=None, template="proof_review.txt", paths=None, supersedes=None,
@@ -345,6 +356,8 @@ def review_begin(ws, role, unit_id=None, template="proof_review.txt", paths=None
             diff, man = convergence.current_diff(ws, diff_id)
             scope = convergence.scope_files(ws, diff, man, paths)
             context = convergence.context_files(ws, man, context_paths, scope)
+            # every other file a matrix issue lies in is given too, so that each entry can be judged
+            context = sorted(set(context) | set(convergence.matrix_context(ws, tx, diff, man, scope)))
             conv = {"diff_id": diff_id, "diff": diff, "scope": scope, "context": context}
             # several convergence reviews may run side by side, one per scope (file cluster) of the same diff
             live = [c for c in live if c.get("diff_id") == diff_id and c.get("scope_files") == scope]
@@ -353,6 +366,13 @@ def review_begin(ws, role, unit_id=None, template="proof_review.txt", paths=None
             if (old is None or old["role"] != role or old.get("unit_id") != unit_id
                     or old.get("evidence_id") != evidence_id or old.get("input_id") != input_id):
                 raise GateError("--supersedes %s does not match role/unit/evidence/input" % supersedes)
+            # a review of the current sources is replaced by one of the same diff and scope; one of older sources (or a
+            # legacy call without a diff) is retired by any new convergence review
+            if conv and old.get("diff_id") and old.get("source_set_sha256") == man["source_set_sha256"] and (
+                    old.get("diff_id") != diff_id or old.get("scope_files") != conv["scope"]):
+                raise GateError("--supersedes %s is a convergence review of %s, scope %s: a replacement keeps the diff "
+                                "and the scope (this call: %s, %s)" % (supersedes, old.get("diff_id"),
+                                                                      old.get("scope_files"), diff_id, conv["scope"]))
             if old.get("superseded_by"):
                 raise GateError("%s is already superseded" % supersedes)
             if old["state"] not in ENUMS["supersedable_call_states"]:
@@ -452,6 +472,7 @@ def review_begin(ws, role, unit_id=None, template="proof_review.txt", paths=None
         if conv:
             call["diff_id"], call["scope_files"], call["context_files"] = diff_id, conv["scope"], conv["context"]
             call["closure_issue_ids"] = [e["issue_id"] for e in conv["matrix"]["entries"]]
+            call["removed_issue_ids"] = [e["issue_id"] for e in conv["matrix"]["entries"] if e.get("removed")]
             call["closure_matrix_sha256"] = conv["matrix"]["matrix_sha256"]
             call["pre_repair_copies"] = conv.get("pre_repair_copies", {})
         schemas.raise_if(schemas.validate_review_call(call), "review_call")
@@ -525,7 +546,7 @@ def review_reply(ws, parent_call, finding_id, supersedes=None):
         prompt_bytes = to_bytes(prompt)
         call = _call_base(ws, tx, cid, parent["role"], parent.get("unit_id"), prompt_bytes, tmpl, "proof_reply.txt",
                           paths, thread=parent["thread_id"], parent=parent_call, supersedes=supersedes,
-                          kind="reply")
+                          kind="reply", pin=thread_pin(parent))
         call["mandatory_paths"], call["extra_paths"] = parent.get("mandatory_paths", []), parent.get("extra_paths", [])
         call["statement_id"], call["statement_sha256"] = parent.get("statement_id"), parent.get("statement_sha256")
         call["finding_ref"] = finding_id
@@ -579,8 +600,15 @@ def review_correct_response(ws, call_id):
         unit_roles = role in ENUMS["review_unit_roles"]
         live = [c for c in (blocking_calls(tx.calls, unit_id, [role]) if unit_roles
                             else blocking_calls(tx.calls, None, [role])) if c["call_id"] != call_id]
+        if role == "convergence":       # parallel scopes of one diff do not block each other (as in review-begin)
+            live = [c for c in live if c.get("diff_id") == old.get("diff_id")
+                    and c.get("scope_files") == old.get("scope_files")]
         if live:
             raise GateError("blocking review call(s) exist: %s" % [c["call_id"] for c in live])
+        if role == "convergence" and old.get("source_set_sha256") != (ws.read_json("frozen_manifest") or {}).get(
+                "source_set_sha256"):
+            raise GateError("%s reviewed older sources: a correction would tie its diff to the current ones; begin a "
+                            "fresh convergence review with --supersedes %s" % (call_id, call_id))
         paths = [Path(p) for p in (old.get("prompt_paths") or list(old["input_paths"]))]
         for p in paths:
             if not p.exists() or sha256_bytes(p.read_bytes()) != old["input_paths"].get(str(p.resolve())):
@@ -604,11 +632,14 @@ def review_correct_response(ws, call_id):
             raise GateError("rendered prompt failed independence lint", violations=viol)
         prompt_bytes = to_bytes(prompt)
         call = _call_base(ws, tx, cid, role, unit_id, prompt_bytes, tmpl, tname, paths, thread=old["thread_id"],
-                          parent=call_id, supersedes=call_id, kind="reply" if is_reply else "correction")
+                          parent=call_id, supersedes=call_id, kind="reply" if is_reply else "correction",
+                          pin=thread_pin(old))
         for k in COPY_FIELDS:
             if k in old:
                 call[k] = old[k]
         call["correction_of"] = call_id
+        # freshness ("begun after X") is the original request's: the correction repeats it in the same thread
+        call["created_event_seq"] = old["created_event_seq"]
         schemas.raise_if(schemas.validate_review_call(call), "review_call")
         calls[cid] = call
         old["superseded_by"] = cid
@@ -639,6 +670,8 @@ def review_bind(ws, call_id, thread_id):
     thread_id = thread_id.strip()
     with ws.tx() as tx:
         c = _get_call(tx, call_id)
+        if c.get("superseded_by"):
+            raise GateError("%s is superseded by %s: bind the replacement" % (call_id, c["superseded_by"]))
         if c["state"] != "PENDING":
             raise GateError("can only bind a PENDING call (is %s)" % c["state"])
         if c["thread_id"] and c["thread_id"] != thread_id:
@@ -815,9 +848,11 @@ def validate_response(parsed, call, claim_universe=None):
                        "REJECT (invalid witness, with findings); FINDINGS is not allowed for this role")
             elif verdict == "ACCEPT" and w is not True:
                 ck.err("verdict ACCEPT says the witness is valid, so witness_satisfies_hypotheses must be true")
-            elif verdict == "REJECT" and w is True:
-                ck.err("verdict REJECT with witness_satisfies_hypotheses true is contradictory: a valid witness is "
-                       "ACCEPT")
+            elif verdict == "ACCEPT" and findings:
+                ck.err("verdict ACCEPT says the witness is valid and takes an empty findings list (a COSMETIC remark "
+                       "has no place in an evidence check)")
+            # REJECT may come with witness_satisfies_hypotheses true: every hypothesis holds, but the conclusion or
+            # the identified step does not fail
         errs.extend(ck.errs)
     if role == "convergence" and not is_reply:
         from .convergence import validate_convergence_check
@@ -847,9 +882,11 @@ def check_receipt(receipt_path, call, raw_response, trace_path):
     probs = []
     if r["provider"] not in ENUMS["review_providers"]:
         return r, None, None, "CONFIG_MISMATCH", ["provider %r not in %s" % (r["provider"], ENUMS["review_providers"])]
-    if r["model"] != FIXED["model"] or r["reasoning"] != FIXED["reasoning"]:
-        return r, None, None, "CONFIG_MISMATCH", ["reviewer config %s/%s is not the fixed %s/%s" % (
-            r["model"], r["reasoning"], FIXED["model"], FIXED["reasoning"])]
+    # the receipt must match the pin its call was begun under, and that pin must still be accepted
+    pinned = (call.get("model", FIXED["model"]), call.get("reasoning", FIXED["reasoning"]))
+    if (r["model"], r["reasoning"]) != pinned or not schemas.pin_accepted(*pinned):
+        return r, None, None, "CONFIG_MISMATCH", ["reviewer config %s/%s is not the call's accepted pin %s/%s" % (
+            r["model"], r["reasoning"], pinned[0], pinned[1])]
     if r["thread_id"] != call["thread_id"]:
         probs.append("receipt thread_id differs from the bound thread")
     if r["prompt_sha256"] != call["prompt_sha256"]:
@@ -940,6 +977,9 @@ def review_complete(ws, call_id, response_path, receipt_path, trace_path=None):
     text, _info = read_source(rp)
     with ws.tx() as tx:
         c = _get_call(tx, call_id)
+        if c.get("superseded_by"):
+            raise GateError("%s is superseded by %s: its answer is not recorded (complete the replacement)"
+                            % (call_id, c["superseded_by"]))
         if c["state"] != "PENDING":
             raise GateError("call %s is %s, not PENDING" % (call_id, c["state"]))
         if not c["thread_id"]:
@@ -1079,13 +1119,17 @@ def review_complete(ws, call_id, response_path, receipt_path, trace_path=None):
 
 def _next_hint(c):
     """What to do with the findings of a RETURNED call. Only unit-review calls and statement-gate replies are in
-    the finalize disposition universe (returned_findings); the other roles' findings are not gated."""
+    the finalize disposition universe (returned_findings); convergence findings are gated by convergence-verdict;
+    report-factcheck findings are not gated."""
     if not c["finding_count"]:
         return None
     refs = ["%s#%d" % (c["call_id"], n + 1) for n in range(c["finding_count"])]
     if c["role"] == "unit-review" or (c["role"] == "statement-gate" and c.get("kind") == "reply"):
         return ("dispose of each finding: record --kind issue with finding_refs %s (or a DISMISSED issue "
                 "with a disposition)" % refs)
+    if c["role"] == "convergence":
+        return ("these findings are not part of the finalize disposition gate, but convergence-verdict refuses "
+                "CONVERGED until each is disposed: record --kind issue with finding_refs %s (any unit)" % refs)
     return ("these findings are not part of the finalize disposition gate: record each real problem with "
             "record --kind issue (finding_refs %s links the issue to this review; optional)" % refs)
 

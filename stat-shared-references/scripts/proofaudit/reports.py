@@ -9,7 +9,7 @@ from .errors import GateError, SchemaError, StaleError, UsageError
 from .freeze import check_fresh
 from .registry import ENUMS
 from .state import (blocking_calls, check_transition, compute_summary, derive_global_verdict,
-                    derive_result_verdict, input_receipt_ok, is_open)
+                    derive_result_verdict, input_receipt_ok, is_open, request_seq)
 from .store import atomic_write_bytes, now_iso
 
 LEGACY = ENUMS["legacy_severity_export"]
@@ -214,6 +214,23 @@ def report_record(ws, input_path):
             "claim_count": len(cdoc["claims"]), "claims_sha256": cdoc["claims_sha256"], "event_head": ev["seq"]}
 
 
+def _recorded_ref(ws, events, ref):
+    """A freeze, snapshot or diff id the CLI recorded: its creation event exists and its file still has the hash
+    that event recorded."""
+    for kind, action, logical, key in (("freeze", "freeze", "freeze_archive", "freeze_id"),
+                                       ("snapshot", "snapshot", "snapshot_manifest", "snapshot_id"),
+                                       ("diff", "diff_record", "diff_record", "diff_id")):
+        if not schemas.ID_RE[kind].match(ref):
+            continue
+        ev = next((e for e in events if e.get("action") == action
+                   and ((e.get("detail") or {}).get("freeze_id") if kind == "freeze" else e.get("entity_id")) == ref),
+                  None)
+        p = ws.p(logical, **{key: ref})
+        want = (ev or {}).get("artifact_hashes", {}).get(ws.rel(logical, **{key: ref}))
+        return bool(want and p.is_file() and sha256_bytes(p.read_bytes()) == want)
+    return False
+
+
 def factcheck_record(ws, call_id):
     """Consume the stored reviewer response of a report-factcheck call. The claim inventory is the
     script-generated REPORT_CLAIMS.json; the response must cover every claim id exactly once."""
@@ -245,10 +262,14 @@ def factcheck_record(ws, call_id):
         claims = parsed["claims"]
         known = set(tx.results["results"]) | {i["issue_id"] for i in tx.issues["issues"]} | {
             i["input_id"] for i in tx.inputs["inputs"]} | set(tx.calls["calls"])
+        frz_now = (ws.read_json("frozen_manifest") or {}).get("freeze_id")
+        events = ws.read_events()
         for x in claims:
             for ref in x["refs"]:
-                ok = ref in known or (schemas.ID_RE["evidence"].match(ref)
-                                      and ws.p("evidence", evidence_id=ref).exists())
+                # the freeze, snapshot and diff ids that REPORT_DATA.json carries resolve to the files the event log
+                # recorded (an unrecorded file of the same name does not count)
+                ok = ref in known or ref == frz_now or _recorded_ref(ws, events, ref) or bool(
+                    schemas.ID_RE["evidence"].match(ref) and ws.p("evidence", evidence_id=ref).exists())
                 if not ok:
                     raise GateError("claim %s cites unknown id %s" % (x["claim_id"], ref))
         bad = [x["claim_id"] for x in claims if x["status"] != "SUPPORTED"]
@@ -358,11 +379,11 @@ def submission_gates(ws, results, issues, inputs, calls, run):
         if und:
             unmet.append("%s: reviewer finding(s) without disposition: %s" % (u, und))
         if last_sem and post_freeze is not None:
-            if not gc or gc.get("created_event_seq", 0) <= post_freeze:
+            if not gc or request_seq(calls["calls"], gc) <= post_freeze:
                 unmet.append("%s: statement-gate review predates the post-repair refreeze (event %d; semantic "
                              "repair_integrity event %d): repair -> freeze -> review -> finalize is the only "
                              "valid order" % (u, post_freeze, last_sem))
-            if not any(c.get("created_event_seq", 0) > post_freeze for c in ur):
+            if not any(request_seq(calls["calls"], c) > post_freeze for c in ur):
                 unmet.append("%s: no unit-review begun after the post-repair refreeze (event %d)" % (u, post_freeze))
             lcs = (ws.read_json("local_check", unit_id=u) or {}).get("recorded_event_seq", 0)
             if lcs <= post_freeze:
@@ -568,6 +589,7 @@ def export_proof_audit(ws, output=None, audit_skill="proof-checker"):
     accepted_calls = [c for c in calls["calls"].values() if c["state"] == "RETURNED"
                       and c["acceptance_status"] == "accepted" and not c.get("superseded_by")]
     unit_reviews = [c for c in accepted_calls if c["role"] == "unit-review"]
+    cited = (unit_reviews or accepted_calls or [None])[-1]     # the review whose thread the export names
     if verdict == "NOT_APPLICABLE":
         independence, acceptance = "deterministic", "accepted"
     elif accepted_calls:
@@ -606,11 +628,13 @@ def export_proof_audit(ws, output=None, audit_skill="proof-checker"):
                                           summary["conditional"], summary["issue_recorded"], summary["unfinished"]),
         "audited_input_hashes": hashes,
         "trace_path": "audit/state/reviews/" if unit_reviews or accepted_calls else "audit/state/",
-        "thread_id": (unit_reviews or accepted_calls or [{"thread_id": None}])[-1]["thread_id"],
+        "thread_id": cited["thread_id"] if cited else None,
         "executor_model": run.get("executor_model"), "executor_family": run.get("executor_family", "anthropic"),
-        "reviewer_model": ENUMS["review_fixed"]["model"], "reviewer_family": ENUMS["review_fixed"]["family"],
+        "reviewer_model": cited["model"] if cited else ENUMS["review_fixed"]["model"],
+        "reviewer_family": ENUMS["review_fixed"]["family"],
         "review_independence": independence, "acceptance_status": acceptance,
-        "reviewer_reasoning": ENUMS["review_fixed"]["reasoning"], "generated_at": now_iso(),
+        "reviewer_reasoning": cited["reasoning"] if cited else ENUMS["review_fixed"]["reasoning"],
+        "generated_at": now_iso(),
         "details": {
             "formal_verification": False, "label": "non-formal", "engine": "proofaudit-2.0",
             "assurance": run.get("assurance"), "counts": summary,
@@ -631,6 +655,8 @@ def export_proof_audit(ws, output=None, audit_skill="proof-checker"):
             "trust_model": trust_model_text(run, "cooperative: review traces are self-attested by the executor "
                                                  "(SELF_ATTESTED_TRACE_BOUND), not forgery resistant"),
             "source_set_sha256": manifest["source_set_sha256"] if manifest else None,
+            # every model/effort the accepted reviews ran under; more than one in an audit that spans a pin change
+            "reviewer_pins": sorted({"%s/%s" % (c["model"], c["reasoning"]) for c in accepted_calls}),
         },
     }
     out = safepaths.confine_export_output(ws, output)

@@ -13,6 +13,7 @@ ID_RE = {
     "statement": re.compile(r"^ST-U-\d{4,}-r\d{3,}$"),
     "diff": re.compile(r"^D-\d{4,}$"),
     "snapshot": re.compile(r"^SNAP-\d{4,}$"),
+    "freeze": re.compile(r"^FRZ-\d{4,}$"),
 }
 SHA_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 EVIDENCE_REF_RE = re.compile(r"^(review|evidence|quote):((?:RV|E|Q)-\d{4,})$")
@@ -75,6 +76,18 @@ class _Chk:
         extra = sorted(set(self.obj) - set(allowed))
         if extra:
             self.err("unknown fields %s" % extra)
+
+
+def pin_accepted(model, reasoning):
+    """The current pin, a legacy model at a legacy effort, or an explicit legacy model/effort pair.
+    New calls always begin at review_fixed; the others keep earlier reviews valid."""
+    fixed = ENUMS["review_fixed"]
+    if (model, reasoning) == (fixed["model"], fixed["reasoning"]):
+        return True
+    if (model in ENUMS.get("review_legacy_accepted_models", [])
+            and reasoning in ENUMS.get("review_legacy_accepted_reasoning", [])):
+        return True
+    return [model, reasoning] in ENUMS.get("review_legacy_accepted_pins", [])
 
 
 def raise_if(errors, what):
@@ -401,13 +414,7 @@ def validate_review_call(c):
     if c.get("acceptance_status") == "accepted":
         if st != "RETURNED":
             k.err("only a RETURNED call may be accepted")
-        fixed = ENUMS["review_fixed"]
-        if c.get("model") == fixed["model"]:
-            ok_pin = c.get("reasoning") == fixed["reasoning"]
-        else:
-            ok_pin = (c.get("model") in ENUMS.get("review_legacy_accepted_models", [])
-                      and c.get("reasoning") in ENUMS.get("review_legacy_accepted_reasoning", []))
-        if not ok_pin:
+        if not pin_accepted(c.get("model"), c.get("reasoning")):
             k.err("accepted review must be %s/%s" % (ENUMS["review_fixed"]["model"],
                                                      ENUMS["review_fixed"]["reasoning"]))
     return k.errs

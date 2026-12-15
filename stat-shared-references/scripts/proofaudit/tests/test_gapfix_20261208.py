@@ -71,7 +71,9 @@ class EvidenceVerdictTests(common.WS):
     def test_verdict_must_agree_with_the_witness_flag(self):
         code, out = self.attempt("ACCEPT", False, None)
         self.assertEqual((code, out.get("error_code")), (1, "MALFORMED_RESPONSE"), out)
-        code, out = self.attempt("REJECT", True, [self.finding("witness invalid")])
+        # ACCEPT says the witness is valid and carries no findings (REJECT with the flag true is legal: every
+        # hypothesis holds but the failure is not real; see test_mergefix_20261215)
+        code, out = self.attempt("ACCEPT", True, [self.finding("display spacing", "COSMETIC")])
         self.assertEqual((code, out.get("error_code")), (1, "MALFORMED_RESPONSE"), out)
         code, out = self.attempt("ACCEPT", True, None)
         self.assertEqual(code, 0, out)
@@ -198,7 +200,8 @@ class LocatorAndCarryOverTests(common.WS):
         self.gate(self.lem)
         self.edit("Expand the square.", "Expand the square and collect the cross terms.")
         self.edit("\\newcommand{\\cst}{1}", "\\newcommand{\\cst}{2}")
-        self.assertEqual(self.units()[self.lem]["stale_reason"], "proof_changed")      # first cause is kept
+        self.assertEqual(self.units()[self.lem]["stale_reason"],                       # every cause is kept
+                         "proof_changed; macro_or_definition_used_in_statement_changed")
         out = self.fail("advance", "--unit-id", self.lem, "--to", "GATE_PASSED")
         self.assertIn("the statement rests on changed", out["error"])
 

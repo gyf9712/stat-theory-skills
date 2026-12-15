@@ -33,10 +33,16 @@ class ReviewerModelPinTests(unittest.TestCase):
             self.assertEqual(_pin_errors(m, reasoning="xhigh"), [])
         self.assertTrue(_pin_errors("gpt-6.2-sol", reasoning="medium"))
 
+    def test_legacy_pin_pair_still_valid(self):
+        self.assertIn(["gpt-6.3-astra", "xhigh"], ENUMS["review_legacy_accepted_pins"])
+        self.assertEqual(_pin_errors("gpt-6.3-astra", reasoning="xhigh"), [])
+        self.assertTrue(schemas.pin_accepted("gpt-6.3-astra", "xhigh"))
+
     def test_other_models_and_wrong_effort_rejected(self):
         self.assertTrue(_pin_errors("gpt-5.6"))
         self.assertTrue(_pin_errors("gpt-6.3-astra", reasoning="high"))
-        self.assertTrue(_pin_errors("gpt-6.3-astra", reasoning="xhigh"))
+        self.assertTrue(_pin_errors("gpt-5.6-sol", reasoning="medium"))
+        self.assertFalse(schemas.pin_accepted("gpt-6.3-astra", "high"))
 
 
 if __name__ == "__main__":

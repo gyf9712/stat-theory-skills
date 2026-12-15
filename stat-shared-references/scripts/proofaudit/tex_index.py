@@ -551,10 +551,12 @@ def statement_context_sha(fingerprints, graph, semantic_edges, unit_id):
     if not fingerprints:
         return None
     units, macros = fingerprints.get("units") or {}, fingerprints.get("macros") or {}
-    follow = {}
+    follow, proof_cited = {}, {}
     for e in (graph or {}).get("edges", []):
         if e.get("where") == "statement" or e.get("type") in ("assumption_dependency", "definition_dependency"):
             follow.setdefault(e["from"], set()).add(e["to"])
+        if e.get("where") == "statement" and e.get("type") == "proof_ref":
+            proof_cited.setdefault(e["from"], set()).add(e["to"])
     for e in (semantic_edges or {}).get("edges", []):
         follow.setdefault(e["from"], set()).add(e["to"])
     context = {u for u, v in units.items() if v.get("kind") in ("definition", "assumption", "condition", "hypothesis")}
@@ -564,18 +566,35 @@ def statement_context_sha(fingerprints, graph, semantic_edges, unit_id):
             if t not in context:
                 context.add(t)
                 frontier.append(t)
+    # a statement that cites a label inside another unit's proof rests on that proof text
+    proofs = set()
+    for u in context | {unit_id}:
+        proofs |= proof_cited.get(u, set())
+    proofs.discard(unit_id)
     context.discard(unit_id)
     used, todo = set(), []
     for u in context | {unit_id}:
         todo += (units.get(u) or {}).get("cs_stmt", [])
+    for u in proofs:
+        todo += (units.get(u) or {}).get("cs_proof", [])
     while todo:
         name = todo.pop()
         if name in macros and name not in used:
             used.add(name)
             todo += macros[name].get("cs", [])
-    return canonical_sha256({"units": {u: (units.get(u) or {}).get("sem_sha") for u in sorted(context)},
-                             "macros": {n: macros[n].get("sha") for n in sorted(used)},
-                             "preamble": (fingerprints.get("residue") or {}).get("sha")})
+    doc = {"units": {u: (units.get(u) or {}).get("sem_sha") for u in sorted(context)},
+           "macros": {n: macros[n].get("sha") for n in sorted(used)},
+           "preamble": (fingerprints.get("residue") or {}).get("sha")}
+    if proofs:       # only then: gates recorded without statement-level proof refs keep their context hash
+        doc["proofs"] = {u: (units.get(u) or {}).get("proof_sem_sha") for u in sorted(proofs)}
+    return canonical_sha256(doc)
+
+
+def statement_proof_ref_units(edges, targets):
+    """Units whose STATEMENT cites a label inside the proof of a unit in `targets` (a statement-level proof_ref):
+    a change of that proof touches the statement's meaning, not only its proof."""
+    return {e["from"] for e in edges if e.get("type") == "proof_ref" and e.get("where") == "statement"
+            and e["to"] in targets}
 
 
 # ---------------------------------------------------------------- macros / fingerprints (finding #12)

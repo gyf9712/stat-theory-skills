@@ -130,10 +130,11 @@ def build_parser():
     s.add_argument("--to", required=True)
 
     s = add("review-begin", "create a PENDING review call (thread_id=null, always a fresh thread) and render "
-                            "the path-only prompt; the role's mandatory files are fixed, --paths only adds. A "
-                            "unit-review needs state CHECKED, or REVIEWED while an issue of the unit is "
-                            "FIXED_PENDING_REAUDIT (a fresh closing review after a later source edit; the local "
-                            "check is re-validated, not redone)")
+                            "the path-only prompt; the role's mandatory files are fixed and --paths adds to them "
+                            "(for role convergence the frozen sources named in --paths are the scope, replacing "
+                            "the default of every changed source). A unit-review needs state CHECKED, or REVIEWED "
+                            "while an issue of the unit is FIXED_PENDING_REAUDIT (a fresh closing review after a "
+                            "later source edit; the local check is re-validated, not redone)")
     s.add_argument("--role", required=True,
                    help="statement-gate | unit-review | report-factcheck | convergence | evidence-review | "
                         "input-review")
@@ -194,7 +195,9 @@ def build_parser():
     s.add_argument("--evidence-id", required=True)
     s.add_argument("--review-call", required=True, metavar="RV-ID")
     s = add("issue-close", "repair-close: FIXED_PENDING_REAUDIT -> CLOSED with a blind re-audit receipt and a "
-                           "non-empty statement/proof diff, or a change at the issue's recorded location (--baseline)")
+                           "non-empty statement/proof diff, or a change at the issue's recorded location "
+                           "(--baseline) or at a declared repair site (--fix-location). The closing review must have "
+                           "read the unit's statement and proof files and the files of the location and repair site")
     s.add_argument("--issue-id", required=True)
     s.add_argument("--review-call", required=True, metavar="RV-ID",
                    help="fresh self-attested-trace-bound ACCEPT unit-review begun after the fix on the repaired "
@@ -210,8 +213,9 @@ def build_parser():
                    help="with --baseline: the declared repair site when the repair sits next to the defect rather "
                         "than on the recorded location; LO-HI in the line numbers of the pre-fix copy, which is then "
                         "the copy of PATH. The closure records both the issue location and the repair site")
-    s = add("convergence-verdict", "post-repair P6: derive CONVERGED / NOT CONVERGED from the returned convergence "
-                                   "reviews of a diff and the issue states; writes CONVERGENCE_VERDICT.json/.md")
+    s = add("convergence-verdict", "post-repair P6: derive the mechanical CONVERGED / NOT CONVERGED from the "
+                                   "returned convergence reviews of the current sources, the issue and unit states "
+                                   "and the lock lint; writes CONVERGENCE_VERDICT.json/.md")
     s.add_argument("--diff-id", required=True, metavar="D-ID")
     s.add_argument("--lock-lint", metavar="ABS", help="JSON output of cache_queue_lint.py --json-out (FAIL must be 0)")
     s.add_argument("--no-lock-manifest", action="store_true", help="the paper has no cited-results lock manifest")

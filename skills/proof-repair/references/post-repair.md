@@ -12,7 +12,7 @@ Invoked as `/proof-repair --from-reaudit papers/<paper-name>/`. This is a focuse
 
 ### Pre-conditions
 
-- `audit/08_post_repair/CONVERGENCE_VERDICT` (json, view md) exists and reports `NOT CONVERGED — RE-REPAIR REQUIRED` (not `HUMAN INTERVENTION REQUIRED` — that one requires the user to first decide whether to revert, restate, or change venue before any re-repair makes sense).
+- `audit/08_post_repair/RE-AUDIT_REPORT.md` records the terminal state `NOT CONVERGED — RE-REPAIR REQUIRED`: the CLI's `CONVERGENCE_VERDICT` (json, view md) is `NOT CONVERGED`, or it is `CONVERGED` and a manual check of Step P6 (diff ledger, lock rows) failed. Not `HUMAN INTERVENTION REQUIRED`, which requires the user to first decide whether to revert, restate, or change venue before any re-repair makes sense.
 - The user has read `audit/08_post_repair/RE-AUDIT_REPORT.md` and confirmed the residual issues are within scope for another mechanical repair pass.
 
 ### Inputs

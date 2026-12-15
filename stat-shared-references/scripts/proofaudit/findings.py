@@ -19,7 +19,7 @@ from .codec import canonical_sha256, parse_json_strict, read_source, sha256_byte
 from .errors import GateError, SchemaError, UsageError
 from .freeze import check_fresh
 from .registry import ENUMS
-from .state import check_transition, input_receipt_ok, is_hi, main_ids
+from .state import check_transition, input_receipt_ok, is_hi, main_ids, request_seq
 from .store import now_iso
 
 SEMANTIC_EDGE_TYPES = ["semantic_dependency", "assumption_dependency", "definition_dependency",
@@ -32,7 +32,8 @@ ISSUE_STATE_MOVES = {
     "SUSPECT": {"CONFIRMED", "DISMISSED", "WAIVED", "FIXED_PENDING_REAUDIT"},
     "CONFIRMED": {"FIXED_PENDING_REAUDIT", "WAIVED", "DISMISSED"},
     "FIXED_PENDING_REAUDIT": {"CONFIRMED", "SUSPECT", "CLOSED"},
-    "DISMISSED": set(), "CLOSED": set(), "WAIVED": set(),
+    # reopening: a closed, dismissed or waived issue that a convergence review (or the author) finds still open
+    "DISMISSED": {"SUSPECT"}, "CLOSED": {"SUSPECT"}, "WAIVED": {"SUSPECT"},
 }
 USER_ATTESTATION = "I, the user, personally authorize this action."
 SNAPSHOT_RESTORE_CAP = 200 * 1024 * 1024
@@ -366,7 +367,23 @@ def evidence_gate(tx_or_ws, issue):
 
 
 # ---------------------------------------------------------------- user receipts (waivers / hi-sev dismissals)
-def check_user_receipt(ws, path, issue, action):
+def _receipt_time(stamp):
+    """signed_at: an ISO-8601 time with a time zone, not later than the moment the CLI records the decision"""
+    import datetime as _dt
+    try:
+        t = _dt.datetime.fromisoformat(str(stamp).replace("Z", "+00:00"))
+    except ValueError:
+        raise SchemaError("user receipt signed_at is not an ISO-8601 time", errors=["signed_at: %r" % stamp])
+    if t.tzinfo is None:
+        raise SchemaError("user receipt signed_at needs a time zone (e.g. 2026-12-15T09:00:00Z)",
+                          errors=["signed_at: %r" % stamp])
+    now = _dt.datetime.now(_dt.timezone.utc)
+    if t > now:
+        raise GateError("user receipt signed_at %s lies in the future" % stamp)
+    return t
+
+
+def check_user_receipt(ws, path, issue, action, issues_doc=None):
     """A receipt file written by the user (outside the LLM inbox). The CLI cannot prove who typed it; it binds
     the issue id, summary hash and a fixed attestation, and records the file hash in the event log."""
     p = Path(path)
@@ -401,18 +418,41 @@ def check_user_receipt(ws, path, issue, action):
                                                                   action))
     if r["issue_summary_sha256"] != sha256_text(issue["summary"]):
         raise GateError("user receipt does not match the current issue summary")
-    return sha256_bytes(p.read_bytes())
+    signed = _receipt_time(r["signed_at"])
+    sha, canon = sha256_bytes(p.read_bytes()), canonical_sha256(r)
+    if issues_doc is not None and any(canon == h.get("user_receipt_canonical_sha256")
+                                      or sha == h.get("user_receipt_sha256")
+                                      for i in issues_doc["issues"] for h in i.get("history", [])):
+        raise GateError("this user receipt (same content) was used before: a new decision needs a new receipt")
+    return {"user_receipt_sha256": sha, "user_receipt_canonical_sha256": canon,
+            "user_receipt_signed_at": r["signed_at"]}
 
 
-def _independent_confirmation(tx, issue, call_ids):
-    """Second reviewer: a RETURNED, trace-bound, fresh (not the raising call) unit-review ACCEPT of the same unit
-    begun after the issue was created."""
+def reopened_seq(issue):
+    """event seq of the issue's latest reopening (CLOSED/DISMISSED/WAIVED -> SUSPECT), 0 when never reopened"""
+    return max((h.get("event_seq") or 0 for h in issue.get("history", []) if h.get("to") == "SUSPECT"
+                and h.get("from") in ("CLOSED", "DISMISSED", "WAIVED")), default=0)
+
+
+def _closing_calls(issue):
+    out = {(issue.get("closed_by") or {}).get("review_call")}
+    out |= {(h.get("previous_closed_by") or {}).get("review_call") for h in issue.get("history", [])}
+    return out - {None}
+
+
+def _independent_confirmation(tx, issue, call_ids, source_set=None):
+    """Second reviewer: a RETURNED, trace-bound, fresh (not the raising call, not a closing call) unit-review ACCEPT
+    of the same unit, of the current sources, begun after the issue was created and after its latest reopening."""
+    since = max(issue["created_event_seq"], reopened_seq(issue))
     for cid in call_ids:
         c = tx.calls["calls"].get(cid)
-        if (c and c["state"] == "RETURNED" and c.get("trace_status") == "SELF_ATTESTED_TRACE_BOUND" and c["role"] == "unit-review"
+        if (c and c["state"] == "RETURNED" and c.get("trace_status") == "SELF_ATTESTED_TRACE_BOUND"
+                and c["role"] == "unit-review"
                 and c.get("kind") != "reply" and c["unit_id"] == issue["unit_id"]
                 and c.get("reviewer_verdict") == "ACCEPT" and not c.get("superseded_by")
-                and cid not in issue["review_call_ids"] and c["created_event_seq"] > issue["created_event_seq"]):
+                and cid not in issue["review_call_ids"] and cid not in _closing_calls(issue)
+                and request_seq(tx.calls["calls"], c) > since
+                and (source_set is None or c.get("source_set_sha256") == source_set)):
             return cid
     return None
 
@@ -436,6 +476,9 @@ def _rec_issue_state(ws, tx, sub):
     if new not in ISSUE_STATE_MOVES[cur]:
         raise GateError("illegal issue transition %s -> %s" % (cur, new))
     disp = sub.get("disposition", issue["disposition"])
+    reopen = cur in ("CLOSED", "DISMISSED", "WAIVED")
+    if reopen:
+        disp = sub.get("disposition", "NONE")         # a reopened issue is undecided again
     hi = is_hi(issue)
     receipt_sha = None
     for cid in sub.get("review_call_ids", []):
@@ -446,14 +489,22 @@ def _rec_issue_state(ws, tx, sub):
                         "--diff-id D-NNNN (diff-record from a pre-repair snapshot; re-audit receipt + non-empty "
                         "statement/proof diff of the current source set)" % issue["issue_id"])
     unconfirmed_fix = cur == "FIXED_PENDING_REAUDIT" and issue.get("fixed_from", "CONFIRMED") != "CONFIRMED"
-    if new == "SUSPECT" and cur == "FIXED_PENDING_REAUDIT" and not unconfirmed_fix:
-        raise GateError("%s was CONFIRMED before the repair: reopen it as CONFIRMED, not SUSPECT" % issue["issue_id"])
-    if new == "CONFIRMED" and hi and (cur != "FIXED_PENDING_REAUDIT" or unconfirmed_fix):
-        if not evidence_gate(tx, issue):
-            raise GateError("%s is %s: CONFIRMED needs VALIDATED exact evidence of an allowed kind (%s) with an "
-                            "independent evidence-review receipt (evidence-validate); candidate evidence only "
-                            "yields CANDIDATE" % (issue["issue_id"], issue["severity"],
-                                                  ", ".join(ENUMS["s0s1_allowed_evidence_kind"])))
+    # an S0/S1 is CONFIRMED exactly when validated evidence binds its CURRENT statement, also on reopening (the
+    # repair may have changed the statement, or the severity may have risen since the fix)
+    bound = evidence_gate(tx, issue) if hi and new in ("CONFIRMED", "SUSPECT") else None
+    if new == "SUSPECT" and cur == "FIXED_PENDING_REAUDIT":
+        if hi and bound:
+            raise GateError("%s has validated evidence for its current statement: reopen it as CONFIRMED"
+                            % issue["issue_id"])
+        if not hi and not unconfirmed_fix:
+            raise GateError("%s was CONFIRMED before the repair: reopen it as CONFIRMED, not SUSPECT"
+                            % issue["issue_id"])
+    if new == "CONFIRMED" and hi and not bound:
+        raise GateError("%s is %s: CONFIRMED needs VALIDATED exact evidence of an allowed kind (%s) with an "
+                        "independent evidence-review receipt for the current statement (evidence-validate); "
+                        "candidate evidence only yields CANDIDATE, and a reopened issue whose evidence no longer "
+                        "binds the statement goes to SUSPECT" % (issue["issue_id"], issue["severity"],
+                                                                 ", ".join(ENUMS["s0s1_allowed_evidence_kind"])))
     if new == "WAIVED":
         if hi:
             raise GateError("an S0/S1 issue cannot be waived through issue-state; use issue-waive with a "
@@ -468,14 +519,19 @@ def _rec_issue_state(ws, tx, sub):
                 raise GateError("a CONFIRMED S0/S1 issue cannot be DISMISSED directly; repair it "
                                 "(FIXED_PENDING_REAUDIT -> issue-close) or use issue-waive with a user receipt")
             if sub.get("user_receipt"):
-                receipt_sha = check_user_receipt(ws, sub["user_receipt"], issue, "DISMISS")
-            elif not _independent_confirmation(tx, issue, sub.get("review_call_ids", [])):
+                receipt_sha = check_user_receipt(ws, sub["user_receipt"], issue, "DISMISS", tx.issues)
+            elif not _independent_confirmation(tx, issue, sub.get("review_call_ids", []),
+                                               (ws.read_json("frozen_manifest") or {}).get("source_set_sha256")):
                 raise GateError("dismissing an S0/S1 issue needs a second, independent unit-review ACCEPT "
                                 "(fresh thread, begun after the issue; pass its id in review_call_ids) or a "
                                 "user-signed receipt (user_receipt)")
     hist = {"from": cur, "to": new, "event_seq": tx.results["event_head"] + 1, "note": sub.get("note", "")}
     if receipt_sha:
-        hist["user_receipt_sha256"] = receipt_sha
+        hist.update(receipt_sha)
+    if reopen and issue.get("closed_by"):
+        hist["previous_closed_by"] = issue.pop("closed_by")      # the old closure stays on record, inactive
+    if reopen and issue.get("waived_by"):
+        hist["previous_waived_by"] = issue.pop("waived_by")
     issue["history"].append(hist)
     if new == "FIXED_PENDING_REAUDIT":
         issue["fix_event_seq"] = tx.results["event_head"] + 1
@@ -484,6 +540,15 @@ def _rec_issue_state(ws, tx, sub):
         issue.pop("fixed_from", None)
     issue["state"], issue["disposition"] = new, disp
     issue["review_call_ids"] = sorted(set(issue["review_call_ids"]) | set(sub.get("review_call_ids", [])))
+    if reopen:
+        # open again: no repair yet, a verdict that relied on the closure is void, and the impact (hence severity)
+        # is re-derived for the current graph before any further decision
+        issue["repair_status"] = "NOT_STARTED"
+        res = tx.results["results"].get(issue["unit_id"])
+        if res and res["workflow_state"] == "FINALIZED":
+            from . import diffing
+            diffing.mark_stale(tx.results, [issue["unit_id"]], "reopen:" + issue["issue_id"])
+        recompute_impacts(tx, "reopen %s" % issue["issue_id"])
     tx.touch("issues")
     ev = tx.commit("record_issue_state", "issue", issue["issue_id"], from_state=cur, to_state=new)
     return {"issue_id": issue["issue_id"], "state": new, "event_head": ev["seq"],
@@ -630,6 +695,24 @@ def _location_basis(ws, diff, issue, baseline, fix_location=None):
     return out
 
 
+def _path_key(p):
+    s = str(Path(p).resolve())
+    if s.startswith("\\\\?\\"):
+        s = s[4:]
+    return os.path.normcase(os.path.normpath(s))
+
+
+def _closing_files_unread(ws, tx, uid, basis, call):
+    """Source files a closing review must have read: the unit's statement file, every file of its proof and, for
+    a location closure, the file of the issue's location and of the repair site."""
+    need = {(tx.results["results"].get(uid) or {}).get("source_path")}
+    node = next((n for n in tx.doc("graph").get("nodes", []) if n["unit_id"] == uid), {}) or {}
+    need |= {s.get("path") for s in node.get("proof_spans") or []}
+    need |= {(basis.get("location") or {}).get("path"), (basis.get("repair_site") or {}).get("path")}
+    have = {_path_key(p) for p in call.get("input_paths") or {}}
+    return sorted(r for r in need if r and _path_key(ws.abs_of(r)) not in have)
+
+
 def issue_close(ws, issue_id, review_call, diff_id, baseline=None, fix_location=None):
     """repair-close: FIXED_PENDING_REAUDIT -> CLOSED only with (1) a diff AUTHORITY object (--diff-id) the CLI
     recomputes from the recorded snapshot and that targets the CURRENT source set, (2) a non-empty change of the
@@ -664,6 +747,17 @@ def issue_close(ws, issue_id, review_call, diff_id, baseline=None, fix_location=
             raise GateError("the baseline snapshot must be taken BEFORE the fix was recorded (snapshot at event "
                             "%s, fix at event %s)" % (diff.get("from_snapshot_event_head"),
                                                       issue.get("fix_event_seq")))
+        # a reopened issue closes only through a repair made after it was reopened, never its earlier one
+        reopened = reopened_seq(issue)
+        if reopened and diff["from_snapshot_event_head"] < reopened:
+            raise GateError("%s was reopened at event %s: close it with a diff from a snapshot taken after that "
+                            "(snapshot at event %s)" % (issue_id, reopened, diff["from_snapshot_event_head"]))
+        # ... and a repair of this round closes from a snapshot of this round, so that the round's diff contains it
+        from . import convergence
+        base = convergence.round_baseline(ws)
+        if base and diff["from_snapshot_event_head"] < convergence._snap_head(ws, base):
+            raise GateError("%s starts at %s, before the round's baseline %s: record the closing diff from %s or a "
+                            "later snapshot taken before the fix" % (diff_id, diff["from_snapshot_id"], base, base))
         uid = issue["unit_id"]
         changed = {c["unit_id"] for c in diff.get("statements_changed", [])} | set(diff.get("proofs_changed", [])) \
             | set(diff.get("statements_added", []))
@@ -679,12 +773,18 @@ def issue_close(ws, issue_id, review_call, diff_id, baseline=None, fix_location=
                 or c.get("reviewer_verdict") != "ACCEPT" or c.get("superseded_by")):
             raise GateError("re-audit receipt must be a RETURNED, self-attested-trace-bound, ACCEPT unit-review "
                             "of %s" % uid)
-        if c["created_event_seq"] <= issue.get("fix_event_seq", 0) or review_call in issue["review_call_ids"]:
+        if (request_seq(tx.calls["calls"], c) <= issue.get("fix_event_seq", 0)
+                or review_call in issue["review_call_ids"]):
             raise GateError("the re-audit must be a fresh review begun after the fix was recorded")
         if c.get("source_set_sha256") != diff["to_source_set_sha256"]:
             raise GateError("the closing review bound source set %s, not the diff target %s: re-run the review "
                             "on the repaired sources" % (str(c.get("source_set_sha256"))[:19],
                                                          diff["to_source_set_sha256"][:19]))
+        unread = _closing_files_unread(ws, tx, uid, basis, c)
+        if unread:
+            raise GateError("the closing review did not read %s (the unit's statement and proof files and, for a "
+                            "closure by location, the files of the issue's location and of the repair site): "
+                            "re-run the unit-review with --paths ABS for each" % unread)
         issue["history"].append({"from": issue["state"], "to": "CLOSED", "event_seq": tx.results["event_head"] + 1,
                                  "note": "repair-close", "review_call": review_call, "diff_id": diff_id,
                                  "diff_sha256": diff["diff_sha256"], "basis": basis["basis"],
@@ -710,9 +810,13 @@ def issue_waive(ws, issue_id, user_receipt, disposition="ACCEPTED_BY_AUTHOR"):
             raise GateError("unknown issue %s" % issue_id)
         if issue["state"] not in ENUMS["open_issue_states"]:
             raise GateError("issue %s is not open (%s)" % (issue_id, issue["state"]))
-        sha = check_user_receipt(ws, user_receipt, issue, "WAIVE")
-        issue["history"].append({"from": issue["state"], "to": "WAIVED", "event_seq": tx.results["event_head"] + 1,
-                                 "note": "issue-waive", "user_receipt_sha256": sha})
+        if "WAIVED" not in ISSUE_STATE_MOVES.get(issue["state"], ()):
+            raise GateError("issue-waive: %s -> WAIVED is not a move (move the issue back to CONFIRMED or SUSPECT "
+                            "first)" % issue["state"])
+        rec = check_user_receipt(ws, user_receipt, issue, "WAIVE", tx.issues)
+        sha = rec["user_receipt_sha256"]
+        issue["history"].append(dict({"from": issue["state"], "to": "WAIVED",
+                                      "event_seq": tx.results["event_head"] + 1, "note": "issue-waive"}, **rec))
         issue["state"], issue["disposition"] = "WAIVED", disposition
         issue["waived_by"] = {"user_receipt_sha256": sha}
         tx.touch("issues")

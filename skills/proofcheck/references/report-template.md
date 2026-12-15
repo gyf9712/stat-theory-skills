@@ -104,7 +104,7 @@ A proof check is complete only when (and a passing result is labelled `AUDIT_PAS
 
 A repair cycle is complete only when, after `/proof-repair`:
 - `/proofcheck --post-repair` has been invoked (HARD GATE if any S0 or S1 issue existed in the original audit)
-- `CONVERGENCE_VERDICT` reports `CONVERGED` (reached by a fresh `medium` convergence review, not self-declared)
+- `CONVERGENCE_VERDICT` reports `CONVERGED` (reached by a fresh `medium` convergence review, not self-declared) and `RE-AUDIT_REPORT.md` records the terminal state `CONVERGED` (diff-ledger and lock-row checks included)
 - Every original S0/S1 issue has a terminal closure status (`CLOSED-VERIFIED`, `CLOSED-WEAKENED`, or `CLOSED-BLOCKAGE`)
 - The diff ledger has no unjustified rows
 - No `NEW-S0` or `NEW-S1` issues introduced by patches remain open

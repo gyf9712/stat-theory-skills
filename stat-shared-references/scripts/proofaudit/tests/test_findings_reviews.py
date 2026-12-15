@@ -1094,9 +1094,16 @@ class ConvergenceFindingTests(common.WS):
         self.lem, self.thm = self.uid("lem:id"), self.uid("thm:main")
 
     def convergence_call(self, findings):
-        r = self.ok("review-begin", "--role", "convergence")
+        # a convergence review is bound to a diff of a repair round (diff-record from a pre-repair snapshot)
+        snap = self.ok("snapshot", "--kind", "pre-apply")["snapshot_id"]
+        self.paper.write_bytes(self.paper.read_bytes().replace(b"Expand the square.",
+                                                               b"Expand the square and collect terms."))
+        self.ok("freeze", "--new-revision")
+        did = self.ok("diff-record", "--from", snap)["diff_id"]
+        r = self.ok("review-begin", "--role", "convergence", "--diff-id", did)
         self.ok("review-bind", "--call-id", r["call_id"], "--thread-id", "th-" + r["call_id"])
-        out = self.complete(r["call_id"], "th-" + r["call_id"], "FINDINGS", findings)
+        out = self.complete(r["call_id"], "th-" + r["call_id"], "FINDINGS", findings,
+                            extra={"convergence_check": {"diff_id": did, "entries": []}})
         return r["call_id"], out
 
     def test_unit_less_review_can_be_cited_by_any_unit(self):

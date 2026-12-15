@@ -204,7 +204,8 @@ def refreeze_pending(ws):
     return last_sem if last_sem and not frozen else 0
 
 
-STATEMENT_STALE_CAUSES = ("macro_or_definition_used_in_statement_changed", "stale_all")
+STATEMENT_STALE_CAUSES = ("macro_or_definition_used_in_statement_changed", "stale_all",
+                          "statement_cites_a_label_inside_a_changed_proof")
 
 
 def _check_gate_carry_over(ws, tx, unit_id, res):

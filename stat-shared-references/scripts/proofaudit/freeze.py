@@ -389,11 +389,12 @@ def freeze(ws, new_revision=False, allow_ambiguous=False, strict_crosscheck=Fals
                                            "state": res["workflow_state"], "event": "formatting_only_revision"})
                     res["revision"], res["source_statement_id"] = rev, st["statement_id"]
                 elif st is not None:
-                    _reset_for_new_revision(res, st, rev)
+                    _reset_for_new_revision(res, st, rev, results.get("event_head", 0) + 1)
         for uid in removed:
             res = results["results"][uid]
             res["history"].append({"revision": res.get("revision"), "verdict": res.get("verdict"),
-                                   "state": res["workflow_state"], "event": "removed_from_source"})
+                                   "state": res["workflow_state"], "event": "removed_from_source",
+                                   "event_seq": results.get("event_head", 0) + 1})
             res["workflow_state"], res["verdict"], res["reviewed"] = "SUPERSEDED", None, False
         # statements: immutable revision files + current pointer
         for uid, st in stmt_new.items():
@@ -459,8 +460,12 @@ def freeze(ws, new_revision=False, allow_ambiguous=False, strict_crosscheck=Fals
                            if u not in created and sorted(before) != results["results"][u]["dependency_ids"]}
             # a proof change reaches the units that cite a label inside that proof
             proof_cons = tex_index.proof_ref_consumers(both["edges"], set(proof_changed) | impact["proof_units"])
+            # a statement that cites a label inside a changed proof changed its meaning: its consumers rely on it
+            stmt_cites = tex_index.statement_proof_ref_units(
+                both["edges"], set(proof_changed) | impact["proof_units"] | proof_cons)
+            stmt_cons = tex_index.transitive_consumers(both, sem, stmt_cites) - stmt_cites
             targets = (cons | seeds | set(proof_changed) | impact["proof_units"] | dep_changed
-                       | proof_cons) - set(created)
+                       | proof_cons | stmt_cites | stmt_cons) - set(created)
             if impact["stale_all"]:
                 targets |= {u for u, r in results["results"].items() if r.get("auditable")} - set(created)
             why = {}
@@ -478,8 +483,12 @@ def freeze(ws, new_revision=False, allow_ambiguous=False, strict_crosscheck=Fals
                 gone = sorted(set(old_deps[u]) - set(results["results"][u]["dependency_ids"]))
                 new = sorted(set(results["results"][u]["dependency_ids"]) - set(old_deps[u]))
                 why.setdefault(u, []).append("dependency_set_changed (removed %s, added %s)" % (gone, new))
-            for u in proof_cons:
+            for u in proof_cons - stmt_cites:
                 why.setdefault(u, []).append("cites_a_label_inside_a_changed_proof")
+            for u in stmt_cites:
+                why.setdefault(u, []).append("statement_cites_a_label_inside_a_changed_proof")
+            for u in stmt_cons - cons - seeds:
+                why.setdefault(u, []).append("depends_on_a_changed_unit")
             if impact["stale_all"]:
                 for u in targets:
                     why.setdefault(u, []).append("stale_all: " + "; ".join(impact["reasons"]))
@@ -636,9 +645,12 @@ def _rebind_local_checks(ws, items):
     return sorted(rebound), stale
 
 
-def _reset_for_new_revision(res, st, rev):
-    res["history"].append({"revision": res.get("revision"), "verdict": res.get("verdict"),
-                           "state": res["workflow_state"], "event": "new_statement_revision"})
+def _reset_for_new_revision(res, st, rev, event_seq=None):
+    h = {"revision": res.get("revision"), "verdict": res.get("verdict"), "state": res["workflow_state"],
+         "event": "new_statement_revision"}
+    if event_seq:
+        h["event_seq"] = event_seq
+    res["history"].append(h)
     if res["workflow_state"] not in ("STALE", "SUPERSEDED"):
         check_transition(res["workflow_state"], "STALE")
     check_transition("STALE", "STATEMENT_FROZEN")

@@ -21,11 +21,19 @@ def mark_stale(results_doc, unit_ids, reason, skip=(), why=None):
         if uid in skip:
             continue
         res = results_doc["results"].get(uid)
-        if res is None or res["workflow_state"] in ("SUPERSEDED", "STALE"):
+        if res is None or res["workflow_state"] == "SUPERSEDED":
+            continue
+        if res["workflow_state"] == "STALE":
+            # already STALE: the new cause stays on record (a later source change renews a re-audit duty)
+            res["history"].append({"revision": res.get("revision"), "verdict": None, "state": "STALE",
+                                   "event": "stale:" + reason, "event_seq": results_doc.get("event_head", 0) + 1})
+            old = [x for x in (res.get("stale_reason") or "").split("; ") if x]
+            res["stale_reason"] = "; ".join(old + [x for x in ((why or {}).get(uid) or [reason]) if x not in old])
             continue
         check_transition(res["workflow_state"], "STALE")
         res["history"].append({"revision": res.get("revision"), "verdict": res.get("verdict"),
-                               "state": res["workflow_state"], "event": "stale:" + reason})
+                               "state": res["workflow_state"], "event": "stale:" + reason,
+                               "event_seq": results_doc.get("event_head", 0) + 1})
         res["last_verdict"] = res.get("verdict")
         res.update({"workflow_state": "STALE", "stale": True, "verdict": None, "reviewed": False})
         res["stale_reason"] = "; ".join((why or {}).get(uid) or []) or reason
@@ -227,8 +235,11 @@ def invalidate(ws, diff_doc):
         both = {"edges": list(graph.get("edges", [])) + list(old_edges)}
         cons = tex_index.transitive_consumers(both, sem, full)
         proof_cons = tex_index.proof_ref_consumers(graph.get("edges", []), proof_only) - full - cons
+        # a statement that cites a label inside a changed proof changed its meaning: its consumers rely on it
+        stmt_cites = tex_index.statement_proof_ref_units(graph.get("edges", []), proof_only | proof_cons)
+        stmt_cons = tex_index.transitive_consumers(both, sem, stmt_cites) - full - cons - stmt_cites
         every = ({u for u, r in tx.results["results"].items() if r.get("auditable")} if stale_all else set())
-        targets = sorted((full | cons | proof_only | proof_cons | every) & set(tx.results["results"]))
+        targets = sorted((full | cons | proof_only | proof_cons | stmt_cons | every) & set(tx.results["results"]))
         why = {}
         for u in full:
             why.setdefault(u, []).append("statement_changed_or_removed")
@@ -236,8 +247,12 @@ def invalidate(ws, diff_doc):
             why.setdefault(u, []).append("depends_on_a_changed_unit")
         for u in proof_only:
             why.setdefault(u, []).append("proof_changed")
-        for u in proof_cons:
+        for u in proof_cons - stmt_cites:
             why.setdefault(u, []).append("cites_a_label_inside_a_changed_proof")
+        for u in stmt_cites:
+            why.setdefault(u, []).append("statement_cites_a_label_inside_a_changed_proof")
+        for u in stmt_cons - proof_only - proof_cons:
+            why.setdefault(u, []).append("depends_on_a_changed_unit")
         if stale_all:
             for u in every:
                 why.setdefault(u, []).append("stale_all: " + "; ".join(diff_doc.get("stale_all_reasons", [])))
@@ -245,11 +260,12 @@ def invalidate(ws, diff_doc):
         tx.write_json("invalidation", {
             "schema_version": "2.0", "diff_sha256": diff_doc.get("diff_sha256"),
             "seed_units": sorted(full), "proof_only_units": sorted(proof_only),
-            "transitive_consumers": sorted(cons), "marked_stale": stale,
+            "transitive_consumers": sorted(cons | proof_cons | stmt_cons), "marked_stale": stale,
             "stale_all": stale_all, "stale_all_reasons": diff_doc.get("stale_all_reasons", []),
             "macros_changed": diff_doc.get("macros_changed", []),
             "edge_policy": "union(syntactic, semantic); conservative, no narrowing without reviewer receipt"})
         ev = tx.commit("invalidate", "workspace", None, detail={"marked_stale": stale})
     return {"seed_units": sorted(full), "proof_only_units": sorted(proof_only),
-            "transitive_consumers": sorted(cons), "marked_stale": stale, "stale_all": stale_all,
+            "transitive_consumers": sorted(cons | proof_cons | stmt_cons), "marked_stale": stale,
+            "stale_all": stale_all,
             "stale_all_reasons": diff_doc.get("stale_all_reasons", []), "event_head": ev["seq"]}

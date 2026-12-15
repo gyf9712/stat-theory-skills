@@ -22,10 +22,12 @@ model, effort, sandbox and cwd. What that means for callers:
   never reaches the reviewer. Put it in the prompt.
 - Pin `model: gpt-6.3-astra` on the first call of every thread. It needs codex-cli 0.172 or
   later; an older CLI fails with `model_not_in_accessible_catalog`.
-  The pin is not optional: `proofaudit` accepts a review only when it was recorded under the
-  `review_fixed` model in `enums.json` at medium, so an unpinned call produces a review the audit
-  rejects. If the pinned model errors, record a failed call and report it; never substitute
-  another model and present its output as the pinned review.
+  The pin is not optional: `proofaudit` begins every fresh thread under the `review_fixed` model in
+  `enums.json` at medium and accepts a receipt only under the pin its call was begun with, so an
+  unpinned call produces a review the audit rejects. Retired pins that stay valid, and the upgrade
+  step for calls in flight, are in `proof-review-protocol.md` ("Retired pins"). If the pinned
+  model errors, record a failed call and report it; never substitute another model and present
+  its output as the pinned review.
 - A failed turn comes back with `isError: true` and codex's own error text. Record it as a failed
   call, never as a verdict.
 

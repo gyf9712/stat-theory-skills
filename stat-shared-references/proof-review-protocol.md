@@ -28,11 +28,12 @@ mcp__codex__codex:
 ```
 
 - Always pin both fields in the first call of a thread; never rely on `~/.codex/config.toml`.
-- Every proof-pipeline review is `medium`. There is no `high`, `xhigh`, or `ultra` proof review: every
-  Codex call in every skill runs the one pinned tier, so content classes (theorem, rate, quantifier,
+- Every fresh proof-pipeline thread is `medium`. There is no `high`, `xhigh`, or `ultra` proof review:
+  every fresh Codex thread in every skill runs the one pinned tier ("Retired pins" below covers calls
+  begun earlier), so content classes (theorem, rate, quantifier,
   assumption, dependency edge, convergence verdict) get no separate escalation; the prompt names the
   failure classes to check (`reviewer-routing.md` lists `/proof-checker` as `medium`).
-- **No model fallback.** The pair is `gpt-6.3-astra` at `medium`, nothing else (round 2 policy). If the
+- **No model fallback.** A fresh thread uses `gpt-6.3-astra` at `medium`, nothing else (round 2 policy). If the
   model or `medium` is unavailable, or any error names the model as unknown, the call ends with
   `error_code REVIEW_UNAVAILABLE` and the gate stays blocked; the executor does not try another model
   or a lower effort. Timeout, rate limit, quota, transport, server, sandbox, context-length and parse
@@ -41,9 +42,19 @@ mcp__codex__codex:
   never from a CLI default: `review-complete --receipt ABS` carries
   `{provider, tool_call_id, thread_id, model, reasoning, prompt_sha256, response_sha256,
   provider_trace_sha256?}` (required; `--trace ABS` supplies the trace file). A receipt whose model or reasoning
-  differs from the pinned pair gives `error_code CONFIG_MISMATCH`; a call without a verifiable receipt
-  is provisional (`DECLARED`) and can never support a submission-assurance `AUDIT_PASS`. A call whose
-  recorded reasoning is not `medium` cannot be accepted.
+  differs from the pair its call was begun under gives `error_code CONFIG_MISMATCH`; a call without a
+  verifiable receipt is provisional (`DECLARED`) and can never support a submission-assurance
+  `AUDIT_PASS`.
+- **Retired pins.** Every fresh thread begins at the pinned pair. A call begun under a retired pin that
+  `enums.json` still accepts (`review_legacy_accepted_*`, for example `gpt-6.3-astra` at `xhigh`) stays
+  valid, may complete, and its replies and corrections continue its thread under that same pin. Any
+  other recorded pin cannot be accepted.
+- **Upgrading with calls in flight.** A call is bound to the template bytes it was begun with, so a call
+  still `PENDING` when an install changes its template cannot complete (`PROMPT_TAMPERED`,
+  `template_changed_since_begin`). Finish the pending calls before installing, or afterwards fail each
+  (`review-fail --call-id <id> --error-code NOT_RUN`) and reissue it with `review-begin --supersedes
+  <id>`. A pending statement-gate call may be superseded directly; a pending unit review must be failed
+  first.
 - **Trust model.** There is no broker and no provider signature: the receipt and the trace file are produced
   by the executor. A trace that names the thread id, the tool call id and the prompt and response sha256 of
   the call makes the call `SELF_ATTESTED_TRACE_BOUND`; that is consistency evidence in a cooperative,
@@ -107,8 +118,9 @@ Verdict and findings. `ACCEPT` means nothing remains at `INVALID`, `UNJUSTIFIED`
 lists any other axis under `ACCEPT` is `MALFORMED_RESPONSE`. A cosmetic remark does not block the closing review of a
 repaired issue, but it is still a finding of a unit review and needs its disposition before the unit finalizes. Only
 unit reviews and statement-gate replies are in that disposition universe. The findings of a call tied to no unit
-(`convergence`, `report-factcheck`) are not gated; `record --kind issue` accepts them in `finding_refs` for an issue of
-any unit, while a call tied to a unit can be cited only by an issue of that unit.
+(`convergence`, `report-factcheck`) are outside the finalize gate; `record --kind issue` accepts them in `finding_refs`
+for an issue of any unit, while a call tied to a unit can be cited only by an issue of that unit. Convergence findings
+still need that disposition: `convergence-verdict` refuses `CONVERGED` until every one is cited.
 
 Cluster: one complex result per call, or at most 2-3 simple results on one dependency edge. Long
 papers are sharded by result or cluster so one call finishes well inside the 1800-second MCP idle

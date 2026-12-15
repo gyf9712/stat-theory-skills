@@ -21,9 +21,14 @@ id in the claim inventory file (status SUPPORTED, UNSUPPORTED or CONTRADICTED; r
 written as U-, I-, IN-, E-, RV-, FRZ-, SNAP- or D- followed by digits).
 If your role is evidence-review also return "evidence_check": {"evidence_id", "witness_satisfies_hypotheses",
 "failing_step_location", "statement_sha256"}.
+For evidence-review the verdict judges the witness, not the paper: ACCEPT with an empty findings list when the
+witness meets every hypothesis and the failure is real (witness_satisfies_hypotheses true); REJECT with findings
+saying why when it is not (witness_satisfies_hypotheses false if a hypothesis fails, true if every hypothesis
+holds but the conclusion or the identified step does not fail). FINDINGS is not valid for this role.
 If your role is input-review also return "input_check": {"input_id", "statement_sha256", "source_locator",
 "check_level", "status"} (check_level EXACT_STATEMENT or INDEPENDENT, status VALIDATED or NOT_VALIDATED).
 If your role is convergence also return "convergence_check": {"diff_id", "entries"} where "entries" has one object
 {"issue_id", "verdict", "location"} for every entry of the closure matrix file (verdict CLOSED, NO_DEFECT,
-STILL_OPEN or UNCLEAR; location is the current file and line that decides it).
+STILL_OPEN or UNCLEAR; location is the current file and line that decides it, or "removed" for an entry
+the matrix marks as removed).
 Do not include a severity field; severity is computed downstream.

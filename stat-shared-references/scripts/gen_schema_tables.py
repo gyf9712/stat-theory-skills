@@ -64,6 +64,7 @@ ENUM_BLOCKS = {
         "review_blocking_error_codes", "review_trace_status", "review_providers", "review_state_changing_roles",
         "review_unit_roles",
         "review_reviewer_verdict", "review_acceptance", "review_fixed", "review_legacy_accepted_models", "review_legacy_accepted_reasoning",
+        "review_legacy_accepted_pins",
         "workflow_state",
     ],
     "enum_evidence": [

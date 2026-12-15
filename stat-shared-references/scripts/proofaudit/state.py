@@ -43,6 +43,17 @@ def check_transition(frm, to):
                         allowed=sorted(TRANSITIONS[frm]))
 
 
+def request_seq(calls, call):
+    """Event seq of the request a call answers: a correction repeats its root request, so "begun after X" is measured
+    from the root of the correction chain (also for corrections recorded before they inherited it)."""
+    seq, seen, c = call.get("created_event_seq") or 0, set(), call
+    while c.get("correction_of") and c["correction_of"] not in seen:
+        seen.add(c["correction_of"])
+        c = calls.get(c["correction_of"]) or {}
+        seq = min(seq, c.get("created_event_seq") or seq)
+    return seq
+
+
 def blocking_calls(calls_doc, unit_id=None, roles=None):
     out = []
     for cid, c in sorted(calls_doc.get("calls", {}).items()):
