@@ -25,7 +25,7 @@
     "audit/state/ISSUES.json": "sha256:<hex>"
   },
   "trace_path": "audit/state/reviews/",
-  "thread_id": "<reviewer thread id of the last accepted unit-review call, or null>",
+  "thread_id": "<thread id of the cited review, or null>",
   "executor_model": "<recorded at init or null>",
   "executor_family": "anthropic",
   "reviewer_model": "gpt-6.3-astra",
@@ -56,12 +56,13 @@
     "not_finalized_reasons": [],
     "anchor_waived": false,
     "trust_model": "cooperative: review traces are self-attested (SELF_ATTESTED_TRACE_BOUND)",
-    "source_set_sha256": "<hex or null>"
+    "source_set_sha256": "<hex or null>",
+    "reviewer_pins": ["gpt-6.3-astra/medium"]
   }
 }
 ```
 
-`counts` is `compute_summary` output. The exact key set of this example is machine-checked against the exporter by the contract lint (`export_example_keys`): if you change one side, change the other.
+`counts` is `compute_summary` output. `thread_id`, `reviewer_model` and `reviewer_reasoning` come from the cited review (the last accepted unit-review call, else the last accepted call); `details.reviewer_pins` lists every `model/reasoning` pin of the accepted reviews, so an audit that spans a pin change shows more than one. The exact key set of this example is machine-checked against the exporter by the contract lint (`export_example_keys`): if you change one side, change the other.
 
 ## `audited_input_hashes`
 
